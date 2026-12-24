@@ -1,6 +1,7 @@
 import { dread, threat } from '../../shared/ai';
-import { alive, area, blinkSpot, conducts, DUO_REACH, duos, SPARK, canStop, Ctx, dashPath, Forecast, forecast, healAmount, inRange, maxHp, maxMp, moveRange, skillOf, stats, targetsOf, validAct, TOSS, tossHits, validToss, pushPath, unpushable, weapon } from '../../shared/combat';
+import { alive, area, blinkSpot, conducts, DUO_REACH, duos, SPARK, canStop, Ctx, dashPath, Forecast, ROUGH, forecast, healAmount, inRange, maxHp, maxMp, moveRange, skillOf, stats, targetsOf, validAct, TOSS, tossHits, validToss, pushPath, unpushable, weapon } from '../../shared/combat';
 import { ITEMS, STATUS } from '../../shared/content';
+import { beacons } from '../../shared/content/bosses';
 import { at, BREAKABLE, DIRS, dirTo, dist, key, los, Node, pathOf } from '../../shared/grid';
 import { turnKey } from '../../shared/session';
 import type { Item, Pt, SkillDef, Unit } from '../../shared/types';
@@ -23,7 +24,7 @@ class BattleCtl {
   ready = false;
   /** May the player give orders right now? */
   get open() { return !!this.b && this.b.phase === 0 && !G.waiting && this.ready; }
-  ctx(): Ctx { const r = run()!; return { map: r.scene.map, units: r.units, battle: r.battle, rng: null as any, ev: [], spark: r.spark || 0 }; }
+  ctx(): Ctx { const r = run()!; return { map: r.scene.map, units: r.units, battle: r.battle, rng: null as any, ev: [], spark: r.spark || 0, rough: ROUGH[r.area] }; }
   private ghost(u: Unit, p: Pt): { c: Ctx; g: Unit } { const g: Unit = { ...u, x: p.x, y: p.y, moved: u.moved || !same(u, p), flags: { ...u.flags, walked: u.flags?.walked || +!same(u, p) } }, c = this.ctx(); c.units = c.units.map(q => (q === u ? g : q)); return { c, g }; }
   todo() { return (run()?.units || []).filter(u => mine(u) && alive(u) && !u.acted); }
 
@@ -115,9 +116,11 @@ class BattleCtl {
   end() { if (!this.open) return; this.lock(); this.select(null); G.send({ a: 'end', at: this.when }); }
 
   // ───────── touching the map ─────────
+  /** The lit tiles that are of any use to this player. */
+  private golden(): Pt[] { const h = this.b?.hold, u = this.me; return !this.b || (h && u && (u.id === h.u || (h.two && unit(h.u)?.owner === u.owner))) ? [] : beacons(this.ctx()); }
   /** Snaps a finger to the nearest thing that makes sense, so small tiles are hard to miss. */
   snap(p: { x: number; y: number; unit?: string } | null, sx: number, sy: number, touch: boolean): { x: number; y: number; unit?: string } | null {
-    if (!touch) return p; const u = this.me, sp = u && !this.mode && !this.aim && !u.moved ? this.near((this.b?.spots || []).filter(q => this.stops(u).some(n => same(n, q))), sx, sy, 30) || this.near((this.b?.spots || []).filter(q => this.stops(u).some(n => same(n, q))).map(q => ({ ...q, id: 'up' })), sx, sy, 30) : null; if (sp) return { x: sp.x, y: sp.y }; // the marked tiles come first, whatever is standing in front of them
+    if (!touch) return p; const u = this.me, sp = u && !this.mode && !this.aim && !u.moved ? this.near(this.golden().filter(q => this.stops(u).some(n => same(n, q))), sx, sy, 30) || this.near(this.golden().filter(q => this.stops(u).some(n => same(n, q))).map(q => ({ ...q, id: 'up' })), sx, sy, 30) : null; if (sp) return { x: sp.x, y: sp.y }; // the marked tiles come first, whatever is standing in front of them
     const r = run()!, ok = (q: Pt) => this.targets.some(t => same(t, q)) || (this.mode === 'toss' && this.tossable().some(t => same(t, q))) || (!this.mode && (this.reach.has(key(q.x, q.y)) || !!this.usable(q) || r.units.some(z => same(z, q)))); if (p && ok(p)) return p; if (!u) { const n = this.near(r.units, sx, sy, 34); return n ? { x: n.x, y: n.y, unit: n.id } : p; }
     const c: (Pt & { unit?: string })[] = [...this.targets.map(t => ({ ...t, unit: unitOn(t)?.id }))]; if (!this.mode) { this.stops(u).forEach(s => c.push({ x: s.x, y: s.y })); r.units.forEach(q => c.push({ x: q.x, y: q.y, unit: q.id })); } return this.near(c, sx, sy, 32) || p;
   }

@@ -114,6 +114,8 @@ export function closeSpots(s: Scene, r: Rng, n: number): Pt[] {
 }
 /** Main paths. The veteran is always on the way: its loot decides whether the guardian is beatable. A new group meets the first one. */
 const PATHS: RoomKind[][] = [['start', 'fight', 'event', 'elite', 'camp', 'fight', 'boss'], ['start', 'event', 'fight', 'camp', 'elite', 'fight', 'boss'], ['start', 'fight', 'camp', 'fight', 'event', 'elite', 'boss'], ['start', 'fight', 'elite', 'camp', 'event', 'fight', 'boss'], ['start', 'fight', 'event', 'fight', 'elite', 'camp', 'boss']];
+/** Rooms are numbered along the main path first, so everything after that is a detour. */
+export const detour = (n: RoomNode) => +n.id.slice(1) >= PATHS[0].length;
 /** Side rooms, in the order they look for a place. */
 const SIDES: RoomKind[][] = [['fight', 'treasure', 'event'], ['elite', 'treasure', 'event'], ['fight', 'treasure', 'event', 'event'], ['fight', 'fight', 'treasure']];
 /** Floor layout: a main path on a grid with optional side rooms. */

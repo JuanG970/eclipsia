@@ -20,6 +20,8 @@ export function change(c: Ctx, u: Unit) {
   if (u.phase2 || u.hp > Math.ceil(maxHp(u) / 2)) return; u.phase2 = true; c.ev.push({ e: 'banner', text: (story.bosses as any)[u.prof].phase2, kind: 'boss' }); u.st = []; addStatus(c, u, 'bless', 3);
   const p = spawnNear(c, u); if (p) spawn(c, 'sample_melee', u.lvl, p);
 }
+/** What happens near the end of its health. */
+export function last(c: Ctx, u: Unit) { (u.flags ??= {}).last = 1; c.ev.push({ e: 'banner', text: (story.bosses as any)[u.prof].last, kind: 'boss' }); }
 /** Placeholder pattern: marks a cross around every hero, and calls a helper at half health. */
 export function bossTurn(c: Ctx, u: Unit) {
   const b = c.battle!, heroes = c.units.filter(o => o.team === 0 && alive(o)); if (!heroes.length) return;
@@ -31,3 +33,9 @@ export function bossTurn(c: Ctx, u: Unit) {
 export function callSpots(_c: Ctx, _two: boolean, _rng: Rng) {}
 /** Runs when the party ends its turn. Clears the spots and returns the owners of the units that were standing on them. */
 export function settleSpots(_c: Ctx, _two: boolean): number[] { return []; }
+/** Runs at the start of each player turn of a boss fight, after `callSpots`. It may fill `c.battle.hold` with a hero that somebody has to help (send a `hold` event too). */
+export function callHold(_c: Ctx, _two: boolean, _rng: Rng) {}
+/** Has somebody helped? `over` says that the turn ends. Returns who did. */
+export function settleHold(_c: Ctx, _two: boolean, _over: boolean): Unit | null { return null; }
+/** The tiles that light up on the map this turn. */
+export const beacons = (c: Ctx): Pt[] => c.battle?.spots || [];

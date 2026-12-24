@@ -9,7 +9,8 @@ import type { Npc, Unit } from '../../shared/types';
 export function canvasOf(p: Pix, glow = false): HTMLCanvasElement { const c = document.createElement('canvas'); c.width = p.w; c.height = p.h; c.getContext('2d')!.putImageData(new ImageData((glow ? p.glowRgba() : p.rgba()) as any, p.w, p.h), 0, 0); return c; }
 export function texOf(c: HTMLCanvasElement, srgb = true): THREE.CanvasTexture { const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; }
 export interface Sheet { map: THREE.Texture; glow: THREE.Texture; w: number; h: number; foot: number; cx: number; alpha: Uint8Array; tw: number; th: number; canvas: HTMLCanvasElement }
-const sheets = new Map<string, Sheet>();
+/** The one used longest ago goes first. If somebody still wears it, their picture simply gets uploaded again. */
+const sheets = new Map<string, Sheet>(), KEEP = 72;
 const ENEMY_WEAPON: Record<string, string> = { espadachin: 'sword', arquero: 'bow', guardian: 'spear', hechicero: 'staff', sanador: 'scepter', explorador: 'machete', picaro: 'dagger', alquimista: 'flask', geomante: 'staff', cronoguardian: 'sword', armonista: 'lute' };
 /** Two companions are not exactly people. They keep a person's looks in their data, for whoever doesn't know them. */
 export const COMP_ART: Record<string, string> = Object.fromEntries((story.companions as { id: string; art?: string }[]).flatMap(c => c.art ? [[c.id, c.art]] : []));
@@ -30,12 +31,13 @@ export function hatOf(u: Partial<Unit> & Partial<Npc>): HTMLCanvasElement | null
   if (x1 < x0) return null; const s = document.createElement('canvas'), c = document.createElement('canvas'); s.width = a.w; s.height = a.h; s.getContext('2d')!.putImageData(p, 0, 0); c.width = x1 - x0 + 1; c.height = y1 - y0 + 1; c.getContext('2d')!.drawImage(s, -x0, -y0); return c;
 }
 export function sheetOf(u: Partial<Unit> & Partial<Npc>): Sheet {
-  const d = dressOf(u); let s = sheets.get(d.key); if (s) return s;
+  const d = dressOf(u); let s = sheets.get(d.key); if (s) { sheets.delete(d.key); sheets.set(d.key, s); return s; }
   const sz = d.beast ? beastSize(d.beast) : { w: FW, h: FH, foot: FOOT }, all = new Pix(sz.w * FRAMES.length, sz.h * 2);
   FRAMES.forEach((f, i) => { for (const b of [false, true]) all.blit(d.beast ? beast(d.beast, f, b) : person(d.dress!, f, b), i * sz.w, b ? sz.h : 0); });
   if (d.snow) snowy(all);
   const rg = all.rgba(), alpha = new Uint8Array(all.w * all.h); for (let i = 0; i < alpha.length; i++) alpha[i] = rg[i * 4 + 3]; const canvas = canvasOf(all);
-  s = { map: texOf(canvas), glow: texOf(canvasOf(all, true)), w: sz.w, h: sz.h, foot: sz.foot, cx: d.beast ? Math.floor(sz.w / 2) - 1 : CX, alpha, tw: all.w, th: all.h, canvas }; sheets.set(d.key, s); return s;
+  s = { map: texOf(canvas), glow: texOf(canvasOf(all, true)), w: sz.w, h: sz.h, foot: sz.foot, cx: d.beast ? Math.floor(sz.w / 2) - 1 : CX, alpha, tw: all.w, th: all.h, canvas }; sheets.set(d.key, s);
+  if (sheets.size > KEEP) { const [k, o] = sheets.entries().next().value!; o.map.dispose(); o.glow.dispose(); sheets.delete(k); } return s; // trying on clothes makes a new one each time, and phones have little room for canvases
 }
 /** Turns a drawing into the same thing made of snow: only the light and the shadows stay. */
 const SNOW = [[52, 74, 124], [84, 112, 166], [122, 152, 200], [158, 184, 220], [196, 214, 236]];

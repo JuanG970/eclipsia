@@ -41,9 +41,9 @@ export function floatText(id: string, text: string, cls = '', color?: string) {
 }
 const NUM = new Set(['dano', 'crit', 'cura']); // numbers pop over the life bar instead of on top of it
 export function say(id: string, text: string) { says.get(id)?.el.remove(); const el = h('div.globo', { onclick: () => { const s = says.get(id); if (s) s.t = 0; } }, text); root().append(el); says.set(id, { el, t: 2.4 + text.length * 0.055 }); }
-export function emoteFx(id: string, k: string) { const e = h('div.flota.emo', null, icon(k === 'fuego' ? 'fire' : k, 38)); root().append(e); floats.push({ el: e, id, t: 0, d: 2, slot: 0, up: 1.6 }); }
+export function emoteFx(id: string, k: string) { const e = h('div.flota.emo', null, icon(k === 'fuego' ? 'fire' : k, 38)); root().append(e); const pose = document.body.classList.contains('posando'); if (pose) floats.forEach(f => { if (f.id === id && f.el.classList.contains('emo')) f.t = f.d; }); floats.push({ el: e, id, t: 0, d: pose ? 5 : 2, slot: 0, up: 1.6 }); }
 /** The gestures in the air right now, for a picture. */
-export const gestures = () => floats.filter(f => f.id && f.el.classList.contains('emo')).map(f => ({ id: f.id!, img: f.el.querySelector('img')! }));
+export const gestures = () => floats.filter(f => f.id && f.t < f.d && f.el.classList.contains('emo')).map(f => ({ id: f.id!, img: f.el.querySelector('img')! }));
 export const clearTags = () => { tags.forEach(t => t.el.remove()); tags.clear(); peek?.remove(); peek = null; peekKey = ''; floats.splice(0).forEach(f => f.el.remove()); says.forEach(s => s.el.remove()); says.clear(); };
 export const maxOf = (u: Unit) => (u.look || u.gear ? maxHp(u) : 1);
 export { mine };

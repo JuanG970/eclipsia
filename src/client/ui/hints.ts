@@ -7,7 +7,7 @@ const T: [string, () => boolean, string | (() => string)][] = [
   ['mundo', () => run()!.place === 'refuge' && !run()!.battle, 'Tap the ground to walk and tap people to talk. The tree, the well and the rest can be touched too.'],
   ['partir', () => run()!.place === 'refuge' && !run()!.battle && !run()!.pending.some(p => p.player === G.you || G.solo), () => `When you’re ready, tap Set out.${G.solo ? '' : ' You only leave if you both agree.'}`],
   ['mover', () => !!run()!.battle && !!B.me && !B.me.moved, 'Blue is where you can go. Red is who you can reach. Tap an enemy to see what would happen before you decide.'],
-  ['flechas', () => !!B.aim && B.aim.rows.some(q => q.f?.adv), 'The ▲ arrow means your kind of weapon beats theirs. Blades beat reach, reach beats magic, and magic beats blades.'],
+  ['flechas', () => !!B.aim && B.aim.rows.some(q => q.f?.adv), 'The ▲ arrow means your kind of weapon beats theirs. Blades beat reach, reach beats magic, and magic beats blades. A ▼ is the other way round.'],
   ['volver', () => !!run()!.battle && !!B.me?.prev, 'You’ve moved. Now you can attack, use a skill, wait, or undo the move.'],
   ['mirar', () => B.mode === 'face', 'Face the danger. You can’t hit back at attacks from behind.'],
   ['amenaza', () => !!run()!.battle?.tele.length, 'The orange tiles will be hit on the next enemy turn. Get out of there.'],

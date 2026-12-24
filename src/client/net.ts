@@ -55,7 +55,7 @@ const db = (): Promise<IDBDatabase> => new Promise((ok, no) => { const r = index
 const tx = async <T>(m: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> => { const d = await db(); return new Promise((ok, no) => { const r = f(d.transaction('partidas', m).objectStore('partidas')); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); };
 const sum = (s: string) => { let a = 5381, b = 52711; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = ((a * 33) ^ c) >>> 0; b = ((b * 31) ^ c) >>> 0; } return a.toString(36) + b.toString(36); };
 /** Pictures stay on the phone that took them, the newest ones only. */
-export interface Photo { at: number; code: string; blob: Blob; title: string }
+export interface Photo { at: number; code: string; blob: Blob; title: string; /** which night it was taken on */ run?: number }
 const ALBUM = 'fotos', ROLL = 24;
 export const photos = async (): Promise<Photo[]> => { try { return (await tx<Photo[]>('readonly', s => s.get(ALBUM))) || []; } catch { return []; } };
 export const keepPhoto = async (p: Photo) => { try { const l = [...(await photos()), p].slice(-ROLL); await tx('readwrite', s => s.put(l, ALBUM)); } catch (e) { console.warn('could not keep the picture', e); } };

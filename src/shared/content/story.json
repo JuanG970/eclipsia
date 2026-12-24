@@ -4,7 +4,17 @@
   "gift": "Starting gift",
   "trunk": "Extra gear",
   "lost": "The run is over",
-  "bossLoot": "Boss reward"
+  "bossLoot": "Boss reward",
+  "detours": [
+   "Sample: two detours left (first area)",
+   "Sample: two detours left (second area)",
+   "Sample: two detours left (third area)"
+  ],
+  "shut": [
+   "Sample: detours closed (first area)",
+   "Sample: detours closed (second area)",
+   "Sample: detours closed (third area)"
+  ]
  },
  "intro": [
   {
@@ -315,7 +325,8 @@
     {
      "text": "Placeholder victory."
     }
-   ]
+   ],
+   "last": "Sample: boss 1 is about to fall"
   },
   "boss_b": {
    "intro": [
@@ -328,7 +339,8 @@
     {
      "text": "Placeholder victory."
     }
-   ]
+   ],
+   "last": "Sample: boss 2 is about to fall"
   },
   "boss_c": {
    "intro": [
@@ -341,7 +353,8 @@
     {
      "text": "Placeholder victory."
     }
-   ]
+   ],
+   "last": "Sample: boss 3 is about to fall"
   }
  },
  "final": {
@@ -555,12 +568,68 @@
     ]
    }
   },
-  "photo": [
-   "Placeholder caption about {who}."
-  ],
   "help": [
    "Help!"
-  ]
+  ],
+  "captions": [
+   [
+    "Sample caption about {b}.",
+    "Sample answer."
+   ],
+   [
+    "Another caption.",
+    "Another answer."
+   ],
+   [
+    "Third caption.",
+    "Third answer."
+   ]
+  ],
+  "trophies": [
+   [
+    [
+     "Sample caption, area 1.",
+     "Sample answer."
+    ],
+    [
+     "Second caption, area 1.",
+     "Second answer."
+    ]
+   ],
+   [
+    [
+     "Sample caption, area 2.",
+     "Sample answer."
+    ],
+    [
+     "Second caption, area 2.",
+     "Second answer."
+    ]
+   ],
+   [
+    [
+     "Sample caption, area 3.",
+     "Sample answer."
+    ],
+    [
+     "Second caption, area 3.",
+     "Second answer."
+    ]
+   ]
+  ],
+  "hold": {
+   "boss_a": "Sample: {who} is held",
+   "boss_b": "Sample: {who} is held",
+   "boss_c": "Sample: {who} is held",
+   "two": "Sample: the other player has to help {who}",
+   "one": "Sample: somebody has to help {who}",
+   "done": "Sample: free",
+   "label": "Held",
+   "thanks": [
+    "Sample thanks.",
+    "Another thanks."
+   ]
+  }
  },
  "toys": {
   "rockets": {
