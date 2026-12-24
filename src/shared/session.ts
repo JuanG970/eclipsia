@@ -34,7 +34,7 @@ export class Session {
   private rng = new Rng(1);
   ctx(): Ctx {
     const r = this.run;
-    return { map: r.scene.map, units: r.units, battle: r.battle, rng: this.rng, ev: this.ev, gold: n => { r.gold += n; }, loot: (_k, u) => { const g = this.rng.int(5, 12); r.gold += g; this.ev.push({ e: 'float', u: u.id, text: `+${g} gold`, color: '#ffd76a' }); }, onKill: (_by, d) => { if (d.team === 1) r.stats.kills++; } };
+    return { map: r.scene.map, units: r.units, battle: r.battle, rng: this.rng, ev: this.ev, gold: n => { r.gold += n; }, loot: (_k, u) => { const g = this.rng.int(5, 12); r.gold += g; this.ev.push({ e: 'float', u: u.id, text: `+${g} gold`, color: '#ffd76a' }); }, onHurt: (u, n) => { if (u.team === 1) { r.stats.dmg += n; r.stats.best = Math.max(r.stats.best || 0, n); } }, onKill: (_by, d) => { if (d.team === 1) r.stats.kills++; } };
   }
   online(p: number) { return !!this.c.players[p]?.online; }
   /** An absent player's units may be led by whoever is still here. */
@@ -110,7 +110,7 @@ export class Session {
   private startRun() {
     const c = this.c, seed = (hashStr(c.code) ^ (c.meta.runs * 7349 + 11) ^ (this.hooks.salt ?? Date.now() & 0xffffff)) >>> 0; c.meta.runs++;
     this.rng = new Rng(seed);
-    c.run = { n: c.meta.runs, seed, rng: this.rng.s, area: 0, place: 'refuge', diff: c.diff, solo: c.solo, gold: 40, bag: [], flags: {}, units: [], floor: null, room: 'refuge', scene: refugeScene(0), battle: null, prompt: null, pending: [], journal: [], shop: {}, seenEvents: [], stats: { kills: 0, dmg: 0, turns: 0, rooms: 0, time: Date.now() }, uid: 0, talk: {} };
+    c.run = { n: c.meta.runs, seed, rng: this.rng.s, area: 0, place: 'refuge', diff: c.diff, solo: c.solo, gold: 40, bag: [], flags: {}, units: [], floor: null, room: 'refuge', scene: refugeScene(0), battle: null, prompt: null, pending: [], journal: [], shop: {}, seenEvents: [], stats: { kills: 0, dmg: 0, best: 0, turns: 0, rooms: 0, time: Date.now() }, uid: 0, talk: {} };
     const r = c.run, un = c.meta.unlocks; c.stage = 'run';
     c.players.forEach((s, i) => { if (!s) return; s.ready = false; const h = s.hero!; r.units.push(this.heroUnit(h, i, 'hero')); if (h.background === 'aldea') this.give('pocion', 2); if (h.background === 'caravana') r.gold += 40; if (h.background === 'templo') this.give('pluma'); if (h.background === 'feria') { this.give('petardo', 2); this.give('galleta'); } });
     c.players.forEach((s, i) => { if (!s) return; const d = COMPS[s.comp!]; r.units.push(this.heroUnit({ ...d }, i, 'comp', d.id)); });

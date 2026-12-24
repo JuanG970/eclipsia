@@ -11,6 +11,7 @@ import { emoteFx, floatText, maxOf, say, clearTags } from './tags';
 
 const DMG: Record<string, string> = { fuego: '#ff9a4a', hielo: '#a8e4ff', rayo: '#ffe860', viento: '#a8f0d8', tierra: '#e0b078', luz: '#fff0b0', sombra: '#c890ff', poison: '#a8e070', fall: '#f0c8a0' };
 /** Plays what the server says happened, in order, and only then shows the resulting state. */
+const tune = (r: NonNullable<View['run']>) => music(r.scene.map.biome, r.battle ? (r.battle.kind === 'boss' ? 'boss' : 'fight') : '');
 export class Director {
   q: { ev: Ev[]; s: View }[] = []; busy = false; block = false; onState: () => void = () => {}; private loaded = ''; private gen = 0;
   push(ev: Ev[], s: View) { this.q.push({ ev, s }); if (!this.busy) void this.loop(); }
@@ -28,8 +29,8 @@ export class Director {
   }
   // ───────── state ─────────
   private load(s: View) {
-    const r = s.run!; G.s = s; G.world.setRoom(r.scene as any); clearTags(); this.loaded = this.roomKey(s); G.world.map.dark = r.scene.map.dark; r.scene.npcs.forEach(n => G.world.addUnit(n, true)); this.syncUnits(s); const h = r.units.find(u => u.kind === 'hero' && u.owner === G.you) || r.units[0]; if (h && G.world.el.clientWidth < 700) { const p = G.world.wx3(h.x, h.y); G.world.focus.copy(p); G.world.focusT.copy(p); }
-    music(r.scene.map.biome, !!r.battle); this.onState();
+    const r = s.run!; G.s = s; G.world.setRoom(r.scene as any); clearTags(); this.loaded = this.roomKey(s); G.world.map.dark = r.scene.map.dark; r.scene.npcs.forEach(n => G.world.addUnit(n, true)); this.syncUnits(s); const h = r.units.find(u => u.kind === 'hero' && u.owner === G.you) || r.units[0]; if (h && G.world.el.clientWidth < 700) { if (r.battle) G.world.fit(r.units.filter(u => !u.down)); else G.world.lookAt(h.x, h.y); G.world.focus.copy(G.world.focusT); }
+    tune(r); G.world.setOverlay('tele', r.battle ? r.battle.tele.flatMap(t => t.tiles) : []); this.onState();
   }
   private syncUnits(s: View) {
     const w = G.world, r = s.run; if (!r) return; const ids = new Set(r.units.map(u => u.id)); r.scene.npcs.forEach(n => ids.add(n.id)); for (const [id, v] of w.units) if (!ids.has(id) && !v.dead) w.removeUnit(id);
@@ -39,7 +40,7 @@ export class Director {
   private apply(s: View) {
     G.s = s; G.waiting = 0; const r = s.run; if (!r) { this.loaded = ''; this.onState(); return; } if (this.roomKey(s) !== this.loaded) { this.load(s); return; }
     const w = G.world, m = r.scene.map; w.room = r.scene; for (let i = 0; i < m.tiles.length; i++) { const a = w.map.tiles[i], b = m.tiles[i]; if (a.t !== b.t || a.h !== b.h || a.o !== b.o || a.s !== b.s) w.setTile(i % m.w, Math.floor(i / m.w), b); }
-    w.map.dark = m.dark; w.setDark(m.dark ?? 0.5); this.syncUnits(s); w.setOverlay('tele', r.battle ? r.battle.tele.flatMap(t => t.tiles) : []); w.setOverlay('exit', r.scene.cleared && !r.battle ? r.scene.exits : []); music(m.biome, !!r.battle); this.onState();
+    w.map.dark = m.dark; w.setDark(m.dark ?? 0.5); this.syncUnits(s); w.setOverlay('tele', r.battle ? r.battle.tele.flatMap(t => t.tiles) : []); w.setOverlay('exit', r.scene.cleared && !r.battle ? r.scene.exits : []); tune(r); this.onState();
   }
   // ───────── one event ─────────
   private follow(p: Pt, k = 0.55) { const w = G.world, q = w.screen(w.wx3(p.x, p.y)), W = w.el.clientWidth, H = w.el.clientHeight; if (W < 900 || q.x < W * 0.15 || q.x > W * 0.85 || q.y < H * 0.18 || q.y > H * 0.75) w.lookAt(p.x, p.y, W < 900 ? Math.max(k, 0.7) : k); }
@@ -63,7 +64,7 @@ export class Director {
       case 'up': { if (!v) return; v.hold = null; v.hpShown = e.hp; fx.beam(w, v, 0xffe8a0); sfx('levanta'); if (inBattle) await wait(0.4); return; }
       case 'tile': return this.tile(e.x, e.y, e.tile, e.why);
       case 'say': say(e.u, e.text); sfx('voz'); return;
-      case 'phase': { if (e.p === 0) { const r = s.run; banner(e.turn === 1 ? 'Your turn' : `Turn ${e.turn}`, undefined, 'turn'); sfx('turno'); void r; await wait(e.turn === 1 ? 0.2 : 0.55); } else { w.clearOverlays(['move', 'attack', 'area', 'path', 'select', 'cursor', 'dim', 'heal', 'areaheal']); banner('Enemy turn', undefined, 'turnE'); sfx('turnoE'); await wait(0.7); } return; }
+      case 'phase': { if (e.p === 0) { const r = s.run; if (r && !w.byHand) w.fit(r.units.filter(u => !u.down)); banner(e.turn === 1 ? 'Your turn' : `Turn ${e.turn}`, undefined, 'turn'); sfx('turno'); await wait(e.turn === 1 ? 0.2 : 0.55); } else { w.clearOverlays(['move', 'attack', 'area', 'path', 'select', 'cursor', 'dim', 'heal', 'areaheal']); banner('Enemy turn', undefined, 'turnE'); sfx('turnoE'); await wait(0.7); } return; }
       case 'banner': { sfx(e.kind === 'win' ? 'victoria' : e.kind === 'boss' ? 'jefe' : e.kind === 'set' ? 'set' : e.kind === 'battle' ? 'batalla' : 'cinta'); const d = banner(e.text, e.sub, e.kind || 'small'); await wait(d); return; }
       case 'spawn': { if (w.units.has(e.unit.id)) return; this.follow(e.unit); fx.beam(w, e.unit, 0xa070ff, 0.6); sfx('aparece'); await wait(0.2); const q = w.addUnit(e.unit); q.maxShown = Math.max(e.unit.base.hp, e.unit.hp); await wait(0.25); return; }
       case 'tele': w.setOverlay('tele', e.list.flatMap(t => t.tiles)); if (e.list.length) { sfx('amenaza'); e.list.forEach(t => floatText(t.by, t.name, 'nombre')); await wait(0.5); } return;

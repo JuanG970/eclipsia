@@ -46,7 +46,7 @@ let pendKey = '', wake: any = null;
 function refresh() {
   const s = G.s; if (!s || quitting) return; const settled = !D.block && !cineOpen();
   if (s.stage !== stage) { stage = s.stage; closeAll(); if (stage === 'run') { $i('sala').hidden = $i('portada').hidden = $i('final').hidden = true; } else if (stage === 'lobby') { $i('final').hidden = true; backdrop(); } }
-  if (s.stage === 'lobby') { lobby(go); redrawAll(); $i('hud').hidden = true; return; } if (s.stage === 'end') { $i('hud').hidden = true; B.settle(false); ending(go); return; }
+  if (s.stage === 'lobby') { lobby(go); redrawAll(); $i('hud').hidden = true; return; } if (s.stage === 'end') { $i('hud').hidden = true; B.settle(false); ending(go); music(s.end!.win ? 'victoria' : 'derrota'); return; }
   B.settle(settled); drawHud(); redrawAll(); watchChat(); if (!settled || D.busy) return;
   const r = s.run!; if (r.prompt && r.prompt.kind !== 'travel' && r.prompt.kind !== 'depart' && !winOpen('suceso')) eventPrompt();
   const pk = r.pending.filter(p => p.player === G.you || G.solo || !online(p.player)).map(p => p.id).join(); if (pk && pk !== pendKey && !r.battle && !r.prompt && !wins.length) { pendKey = pk; picks(); } if (!pk) pendKey = ''; hints();
@@ -61,5 +61,5 @@ w.onQuality = q => toast(q ? 'Quality adjusted to run smoother' : 'Light quality
 const code = (new URLSearchParams(location.search).get('room') || '').toUpperCase().replace(/[^A-Z]/g, '');
 document.fonts.ready.then(() => { $i('carga').classList.add('fuera'); setTimeout(() => $i('carga').remove(), 700); });
 backdrop(); const known = code.length === 5 && cfg.codes.find(c => c.code === code); if (known && cfg.name) go.join(code, cfg.name); else void title(go, code.length === 5 ? code : '');
-if (import.meta.env.DEV) Object.assign(window as any, { G, B, D, X, w, go, act });
+if (import.meta.env.DEV) Object.assign(window as any, { G, B, D, X, w, go, act, loadRun: (c: View) => start(() => new Local(c, c.players[0]!.name, hs), true) });
 export type { View };

@@ -16,5 +16,5 @@ const T: [string, () => boolean, string][] = [
   ['salidas', () => run()!.place === 'dungeon' && run()!.scene.cleared && !run()!.battle, 'Choose where to go next with the buttons below. The map shows what you already know.'],
   ['conjunto', () => run()!.bag.filter(i => i).length > 6 && !run()!.battle, 'Check the bag. Glowing pieces are an upgrade for that character, and sets are worth far more together.'],
 ];
-let cur: HTMLElement | null = null;
-export function hints() { if (!cfg.hints || !run() || cur?.isConnected) return; const t = T.find(([k, f]) => !cfg.seen[k] && f()); if (!t) return; cfg.seen[t[0]] = 1; saveCfg(); const e = (cur = h('div.consejo', { role: 'status' }, icon('help', 26), h('span', null, t[2]), h('button.cerrar', { 'aria-label': 'Got it', onclick: () => e.remove() }, icon('close', 16)))); document.getElementById('avisos')!.append(e); setTimeout(() => e.remove(), 14000); }
+let cur: HTMLElement | null = null, still: () => boolean = () => true;
+export function hints() { if (cur?.isConnected) { if (run() && still()) return; cur.remove(); } if (!cfg.hints || !run()) return; const t = T.find(([k, f]) => !cfg.seen[k] && f()); if (!t) return; cfg.seen[t[0]] = 1; saveCfg(); still = t[1]; const e = (cur = h('div.consejo', { role: 'status' }, icon('help', 26), h('span', null, t[2]), h('button.cerrar', { 'aria-label': 'Got it', onclick: () => e.remove() }, icon('close', 16)))); document.getElementById('avisos')!.append(e); setTimeout(() => e.remove(), 14000); }

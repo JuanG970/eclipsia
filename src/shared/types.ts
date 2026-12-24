@@ -80,7 +80,7 @@ export interface Pending { id: string; player: number; unit: string; kind: 'leve
 export interface Run {
   n: number; seed: number; rng: number; area: number; place: 'refuge' | 'dungeon'; diff: number; solo: boolean; gold: number; bag: Item[]; flags: Record<string, number>;
   units: Unit[]; floor: Floor | null; room: string; scene: Scene; battle: Battle | null; prompt: Prompt | null; pending: Pending[]; journal: string[]; shop: Record<string, { item: Item; price: number; sold?: boolean }[]>;
-  seenEvents: string[]; stats: { kills: number; dmg: number; turns: number; rooms: number; time: number }; uid: number; talk: Record<string, number>;
+  seenEvents: string[]; stats: { kills: number; dmg: number; best?: number; turns: number; rooms: number; time: number }; uid: number; talk: Record<string, number>;
 }
 export interface PlayerSlot { name: string; token: string; hero: HeroDef | null; comp: string | null; ready: boolean; online?: boolean; resting?: boolean }
 export interface EndInfo { win: boolean; ending?: string; title: string; text: string; ecos: number; stats: Run['stats']; area: number }

@@ -61,6 +61,6 @@ export function unlocks() { openWin('ecos', 'Echoes', { cls: 'media', draw: b =>
 // ───────── end of a run ─────────
 export function ending(go: Go) {
   const e = G.s!.end!, el = $i('final'); if (!el.hidden) return; wins.slice().forEach(w => w.close()); el.hidden = false; $i('sala').hidden = true; el.className = e.win ? 'gana' : 'pierde'; const t = Math.round(e.stats.time / 60000), n = (a: number | string, l: string) => h('div', null, h('b', null, a), h('small', null, l));
-  el.replaceChildren(h('div.panel.cierre', null, h('h2', null, e.title), h('p.relato', null, e.text), h('div.cifras', null, n(e.stats.rooms, 'places'), n(e.stats.kills, 'defeated'), n(e.stats.turns, 'turns'), n(t, 'minutes')), h('p.ecos', null, icon('lantern', 28), ` +${e.ecos} echoes`), h('div.fila', null, btn('See unlocks', unlocks, 'n'), btn('Start again', () => { resetHero(); G.send({ a: 'again' }); }, 'oro')), btn('Back to the title', go.out, 'gris'))); sfx(e.win ? 'victoria' : 'derrota');
+  el.replaceChildren(h('div.panel.cierre', null, h('h2', null, e.title), h('p.relato', null, e.text), h('div.cifras', null, n(e.stats.rooms, 'places'), n(e.stats.kills, 'defeated'), n(e.stats.best || 0, 'biggest hit'), n(t, t === 1 ? 'minute' : 'minutes')), h('p.ecos', null, icon('lantern', 28), ` +${e.ecos} echoes`), h('div.fila', null, btn('See unlocks', unlocks, 'n'), btn('Start again', () => { resetHero(); G.send({ a: 'again' }); }, 'oro')), btn('Back to the title', go.out, 'gris'))); sfx(e.win ? 'victoria' : 'derrota');
 }
 const resetHero = () => { sent = ''; };

@@ -12,13 +12,13 @@ const $i = (id: string) => document.getElementById(id)!;
 const btn = (ic: string, label: string, f: () => void, o: { cls?: string; tip?: any; dis?: boolean; sub?: string | number; k?: string; on?: boolean } = {}) => h('button.accion.' + (o.cls || 'n') + (o.on ? '.on' : ''), { onclick: f, disabled: o.dis, tip: o.tip, 'data-k': o.k || label, 'aria-label': label, 'aria-pressed': o.on ? 'true' : undefined }, icon(ic, 30), h('span', null, label), o.sub !== undefined ? h('i', null, o.sub) : null);
 const big = (label: string, f: () => void, cls = 'oro', ic?: string) => h('button.boton.' + cls, { onclick: f, 'data-k': label }, ic ? icon(ic, 22) : null, label);
 
-export function objective(): string { const b = run()?.battle; if (!b) return ''; const o = b.obj, r = run()!; return o.k === 'rout' ? `Defeat everyone (${r.units.filter(u => u.team === 1).length})` : o.k === 'boss' ? 'Defeat the guardian' : o.k === 'survive' ? `Hold out: turn ${Math.min(b.turn, o.turns)} of ${o.turns}` : o.k === 'seals' ? `Close the seals (${r.scene.map.tiles.filter(t => t.o === 'seal').length} open)` : 'Reach the exit'; }
+export function objective(): string { const b = run()?.battle; if (!b) return ''; const o = b.obj, r = run()!; return o.k === 'rout' ? `Defeat everyone (${r.units.filter(u => u.team === 1).length})` : o.k === 'boss' ? 'Defeat the guardian' : o.k === 'survive' ? `Hold out: turn ${Math.min(b.turn, o.turns)} of ${o.turns}` : o.k === 'seals' ? `Seals left: ${r.scene.map.tiles.filter(t => t.o === 'seal').length}` : 'Reach the exit'; }
 
 export function drawHud() {
   const r = run(), hud = $i('hud'); hud.hidden = !r; if (!r || !G.s) return; const b = r.battle;
   // ───────── top ─────────
   const pend = r.pending.filter(p => p.player === G.you || G.solo || !online(p.player)).length, top = $i('arriba'); top.replaceChildren();
-  add(top, [h('div.meta1', null, b ? h('button.obj', { onclick: () => act.map(), tip: () => battleTip() }, h('b', null, objective()), h('small', null, `Turn ${b.turn}`, b.cond ? [' · ', icon(CONDS[b.cond].icon, 16), ' ' + CONDS[b.cond].name] : null)) : h('button.obj', { onclick: () => act.map() }, h('b', null, r.scene.name), h('small', null, icon('coin', 16), ` ${r.gold}`, r.place === 'refuge' ? ' · Refuge' : ''))),
+  add(top, [h('div.meta1', null, b ? h('button.obj', { onclick: () => act.map(), tip: () => battleTip() }, h('b', null, objective()), h('small', null, `Turn ${b.turn}`, b.cond ? [' · ', icon(CONDS[b.cond].icon, 16), ' ' + CONDS[b.cond].name] : null)) : h('button.obj', { onclick: () => act.map() }, h('b' + (r.scene.name.length > 15 ? '.largo' : ''), null, r.scene.name), h('small', null, icon('coin', 16), ` ${r.gold}`, r.place === 'refuge' ? ' · Refuge' : ''))),
     h('div.menu1', null, pend ? h('button.redondo.pulso', { onclick: act.picks, 'aria-label': 'Choices to make' }, icon('star', 26), h('i', null, pend)) : null, h('button.redondo', { onclick: () => act.sheet(), 'aria-label': 'Gear and characters', tip: 'Gear (I)' }, icon('bag', 26)), h('button.redondo', { onclick: act.map, 'aria-label': 'Map', tip: 'Map (M)' }, icon('map', 26)), G.solo ? null : h('button.redondo#bchat', { onclick: act.chat, 'aria-label': 'Messages', tip: 'Messages (Enter)' }, icon('chat', 26)), h('button.redondo', { onclick: act.menu, 'aria-label': 'Menu', tip: 'Menu (Esc)' }, icon('settings', 26)))]);
   // ───────── party ─────────
   const pa = $i('grupo'); pa.replaceChildren(...[...r.units.filter(u => u.team === 0)].sort((a, c) => (a.owner === G.you ? 0 : 1) - (c.owner === G.you ? 0 : 1)).map(u => chip(u, !!b)));
@@ -31,7 +31,7 @@ function chip(u: Unit, fight: boolean) { const mx = maxHp(u), mm = maxMp(u), awa
 
 function battleBar(): (HTMLElement | null)[] {
   const r = run()!, b = r.battle!, u = B.me, L = unit(B.look); const card = L ? h('div.panel.info', null, h('button.cerrar', { onclick: () => B.inspect(null), 'aria-label': 'Close' }, icon('close', 18)), unitCard(L)) : null;
-  if (b.phase === 1 || !B.ready) return [card, h('div.nota', null, b.phase === 1 ? 'Enemy turn' : '…')];
+  if (b.phase === 1 || !B.ready) return [card];
   if (B.aim) return [forecastCard(), h('div.fila', null, big('Back', () => B.cancel(), 'gris'), big(B.aim.kind === 'use' ? B.aim.label : B.aim.skill && B.aim.skill.kind !== 'attack' ? 'Use' : B.aim.kind === 'item' ? 'Use' : 'Attack', () => B.confirm(), 'oro', B.aim.kind === 'use' ? 'hand' : B.aim.skill?.icon || 'check'))];
   if (B.going) return [h('div.fila', null, big('Back', () => B.cancel(), 'gris'), big('Move here', () => B.confirm(), 'oro', 'stat_mov'))];
   const left = B.todo();
@@ -55,7 +55,7 @@ function forecastCard(): HTMLElement {
       h('div.notas', null, h('span.nom', null, a.label), f0.lethal ? h('span.oro', null, 'Defeats them') : null, !c && !f0.lethal && a.skill!.shape === 'single' ? h('span.bien', null, 'Can’t hit back') : null, f0.notes.map(n => h('span', null, n)), f0.push ? h('span.oro', null, f0.push) : null, f0.pincer ? h('span.bien', null, `Pincer +${f0.pincer.dmg}`) : null), a.stands.length > 1 ? h('small.pista', null, 'Tap another blue tile to attack from there') : null);
   }
   const row = (w: Row) => h('li' + (w.u.team === u.team && w.f ? '.amigo' : ''), null, face(w.u, 1), h('b', null, w.u.name), w.f ? [h('span', null, h('strong', null, w.f.dmg), w.f.hits > 1 ? `×${w.f.hits}` : '', ' damage'), h('span', null, `${Math.round(w.f.hit)}%`), w.f.lethal ? h('span.oro', null, 'falls') : w.f.push ? h('span.oro', null, w.f.push) : h('span')] : [h('span', null, w.heal !== undefined ? h('strong.cura', null, `+${w.heal}`) : '', w.text ? ' ' + w.text : '')]);
-  return h('div.panel.pron', null, h('div.notas', null, h('span.nom', null, a.label), moved ? h('span', null, 'Moves first') : null, a.rows.some(w => w.u.team === u.team && w.f) ? h('span.mal', null, 'Hits your own side') : null), a.rows.length ? h('ul.varios', null, a.rows.map(row)) : h('p.desc', null, a.skill?.desc || ITEMS[a.item!.id].desc));
+  return h('div.panel.pron', null, h('div.notas', null, h('span.nom', null, a.label), moved ? h('span', null, 'Moves first') : null, a.rows.some(w => w.u.team === u.team && w.f) ? h('span.mal', null, 'Hits your own side') : null), a.rows.length ? h('ul.varios', null, a.rows.map(row)) : h('p.desc', null, a.label.startsWith('Break') ? 'Clears the way. Barrels explode and crates can hide something.' : a.skill?.desc || ITEMS[a.item!.id].desc));
 }
 /** Buttons around someone who is about to choose where to look. */
 export function facePad() {

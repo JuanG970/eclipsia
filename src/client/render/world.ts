@@ -17,9 +17,9 @@ interface Mood { top: string; bot: string; sky: number; ground: number; hemi: nu
 const MOODS: Record<Biome, Mood> = {
   nieve: { top: '#0d1436', bot: '#4b4a86', sky: 0x8ea2ea, ground: 0x4a3f6a, hemi: 1.5, sun: 0xbccaff, sunI: 1.5, mist: 0x9fb0ee, bloom: 0.5 },
   bosque: { top: '#071a24', bot: '#1d5350', sky: 0x6fc4b8, ground: 0x2a3a4a, hemi: 1.35, sun: 0xc8f0d8, sunI: 1.35, mist: 0x58c0a8, bloom: 0.65 },
-  mercado: { top: '#120d2c', bot: '#54376a', sky: 0x9a86d8, ground: 0x4a3040, hemi: 1.2, sun: 0xffd8b0, sunI: 1.05, mist: 0xc88ab8, bloom: 0.65 },
+  mercado: { top: '#120d2c', bot: '#54376a', sky: 0x9a86d8, ground: 0x4a3040, hemi: 1.2, sun: 0xffd8b0, sunI: 1.05, mist: 0xc88ab8, bloom: 0.4 },
   ruinas: { top: '#3a4a80', bot: '#f0b490', sky: 0xd0d8ff, ground: 0x8a6a70, hemi: 1.7, sun: 0xffe2b4, sunI: 2.2, mist: 0xffd8c0, bloom: 0.45 },
-  posada: { top: '#1c1c48', bot: '#c07a80', sky: 0xb0a8e8, ground: 0x6a4a5a, hemi: 1.45, sun: 0xffcfa0, sunI: 1.6, mist: 0xf0b0b0, bloom: 0.5 },
+  posada: { top: '#1c1c48', bot: '#c07a80', sky: 0xb0a8e8, ground: 0x6a4a5a, hemi: 1.45, sun: 0xffcfa0, sunI: 1.6, mist: 0xf0b0b0, bloom: 0.34 },
   grieta: { top: '#0a0620', bot: '#4a2470', sky: 0x9a80f0, ground: 0x3a2458, hemi: 1.35, sun: 0xd8c0ff, sunI: 1.35, mist: 0x9a5ae0, bloom: 0.7 },
 };
 const CURVE = 0.045;
@@ -36,8 +36,10 @@ const FinalShader = { uniforms: { tDiffuse: { value: null }, res: { value: new T
   c=mix(c,flash.rgb,flash.a); gl_FragColor=vec4(c,1.); }` };
 
 export interface UnitView { id: string; u: Unit | Npc; npc: boolean; team: number; owner: number; sheet: Sheet; key: string; root: THREE.Group; flip: THREE.Group; mesh: THREE.Mesh; xray: THREE.Mesh; ring: THREE.Mesh; geo: THREE.BufferGeometry; x: number; y: number; h: number; f: number; frame: Frame; hold: Frame | null; anim: string; t: number; seed: number; hpShown: number; maxShown: number; dead: number; tint: THREE.Color; flash: number; shake: number; lift: number; scale: number; sitting: boolean; big: number; moving: boolean; token: number; hits: number; rest: number }
-export type OverlayKind = 'move' | 'attack' | 'heal' | 'tele' | 'path' | 'area' | 'areaheal' | 'cursor' | 'exit' | 'select' | 'dim' | 'ping';
-const OV: Record<OverlayKind, { c: number; fill: number; y: number; pulse?: number }> = { move: { c: 0x6ab8ff, fill: 0.3, y: 0.012 }, attack: { c: 0xff6a5a, fill: 0.24, y: 0.014 }, heal: { c: 0x7af0a0, fill: 0.26, y: 0.014 }, tele: { c: 0xffa030, fill: 0.42, y: 0.02, pulse: 5 }, path: { c: 0xffffff, fill: 0.5, y: 0.03 }, area: { c: 0xff4040, fill: 0.55, y: 0.034, pulse: 6 }, areaheal: { c: 0x50ffa0, fill: 0.5, y: 0.034, pulse: 6 }, cursor: { c: 0xfff2c0, fill: 0.06, y: 0.04 }, exit: { c: 0xffe09a, fill: 0.35, y: 0.02, pulse: 3 }, select: { c: 0xffe09a, fill: 0.2, y: 0.026, pulse: 4 }, dim: { c: 0x6ab8ff, fill: 0.1, y: 0.01 }, ping: { c: 0xffffff, fill: 0.5, y: 0.05, pulse: 10 } };
+export type OverlayKind = 'move' | 'attack' | 'heal' | 'tele' | 'path' | 'area' | 'areaheal' | 'cursor' | 'exit' | 'select' | 'dim' | 'ping' | 'prop';
+const OV: Record<OverlayKind, { c: number; fill: number; y: number; pulse?: number }> = { move: { c: 0x6ab8ff, fill: 0.3, y: 0.012 }, attack: { c: 0xff6a5a, fill: 0.24, y: 0.014 }, heal: { c: 0x7af0a0, fill: 0.26, y: 0.014 }, tele: { c: 0xffa030, fill: 0.42, y: 0.02, pulse: 5 }, path: { c: 0xffffff, fill: 0.5, y: 0.03 }, area: { c: 0xff4040, fill: 0.55, y: 0.034, pulse: 6 }, areaheal: { c: 0x50ffa0, fill: 0.5, y: 0.034, pulse: 6 }, cursor: { c: 0xfff2c0, fill: 0.06, y: 0.04 }, exit: { c: 0xffe09a, fill: 0.35, y: 0.02, pulse: 3 }, select: { c: 0xffe09a, fill: 0.2, y: 0.026, pulse: 4 }, dim: { c: 0x6ab8ff, fill: 0.1, y: 0.01 }, ping: { c: 0xffffff, fill: 0.5, y: 0.05, pulse: 10 }, prop: { c: 0xe8b860, fill: 0.12, y: 0.014 } };
+/** Characters never sink into the dark: whatever the light does, a good part of their own colour stays. */
+const readable = (s: { fragmentShader: string }) => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = max(outgoingLight, diffuseColor.rgb * 0.6);\n#include <opaque_fragment>'); };
 
 export class World {
   scene = new THREE.Scene(); cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 160); renderer: THREE.WebGLRenderer; composer: EffectComposer | null = null; final: ShaderPass; bloom: UnrealBloomPass;
@@ -70,6 +72,7 @@ export class World {
   unitScreen(id: string, up = 1.75) { const v = this.units.get(id); if (!v) return null; return this.screen(new THREE.Vector3(v.root.position.x, v.root.position.y + up * v.big, v.root.position.z)); }
   // ───────── map ─────────
   setRoom(room: RoomScene, keepCam = false) {
+    this.byHand = false;
     this.room = room; this.map = { ...room.map, tiles: room.map.tiles.map(t => ({ ...t })) }; this.biome = room.map.biome; const M = MOODS[this.biome]; this.clearFx(); this.units.forEach(v => this.dropUnit(v)); this.units.clear();
     this.darkT = this.darkNow = room.map.dark ?? 0.5; this.hemi.color.set(M.sky); this.hemi.groundColor.set(M.ground); this.sun.color.set(M.sun); this.bloom.strength = M.bloom; this.sun.position.set(-9, 17, 5); this.sun.target.position.set(0, 0, 0);
     const c = document.createElement('canvas'); c.width = 4; c.height = 256; const g = c.getContext('2d')!, G = g.createLinearGradient(0, 0, 0, 256); G.addColorStop(0, M.top); G.addColorStop(1, M.bot); g.fillStyle = G; g.fillRect(0, 0, 4, 256); this.bg?.dispose(); this.bg = new THREE.CanvasTexture(c); this.bg.colorSpace = THREE.SRGBColorSpace; this.scene.background = this.bg;
@@ -114,11 +117,11 @@ export class World {
       else if (PROPS[o]) { const a = this.art(o, v), w = a.art.pix.w / PPU, h = a.art.pix.h / PPU * YS, b = planeGeo(w, h, (a.art.pix.h - a.art.foot) / PPU * YS), q = new THREE.Mesh(b, a.mat); q.position.copy(p); q.castShadow = !['bloom', 'shroom', 'trap'].includes(o); q.receiveShadow = false; if (this.tU && ['tree', 'glowtree', 'pine', 'bush', 'rock', 'bigshroom'].includes(o)) { q.position.x += (((v * 7) % 5) - 2) * 0.05; q.position.z += (((v * 3) % 5) - 2) * 0.05; q.scale.setScalar(0.92 + ((v * 3) % 7) * 0.035); } if (['tree', 'pine', 'glowtree', 'bigshroom', 'xmas', 'pillar', 'statue', 'arch'].includes(o)) { q.userData.tall = h; q.userData.mat = a.mat; } this.bill.push(q); this.propG.add(q); }
       const L = LIGHTS[o]; if (L) cand.push({ p: p.clone().setY(p.y + (o === 'fire' ? 0.7 : o === 'house' ? 0.9 : o === 'xmas' ? 2.4 : 1.4)).add(o === 'lantern' ? new THREE.Vector3(0.2, 0.6, 0.2) : new THREE.Vector3(0.25, 0, 0.35)), c: L, i: L[3], f: o === 'fire' ? 1 : o === 'lantern' ? 0.25 : 0 }); }
     cand.sort((a, b) => b.i - a.i); const pick: typeof cand = []; for (const c of cand) if (pick.length < 8 && pick.every(q => q.p.distanceTo(c.p) > 2.2)) pick.push(c);
-    this.lights.forEach((l, i) => { const c = pick[i]; if (!c) { this.lightBase[i] = { i: 0, flick: 0 }; l.intensity = 0; return; } l.position.copy(c.p); l.color.setRGB(c.c[0], c.c[1], c.c[2]); l.distance = 5.5 + c.i * 1.2; this.lightBase[i] = { i: c.i * (m.biome === 'nieve' ? 2.7 : 5.2), flick: c.f }; });
+    this.lights.forEach((l, i) => { const c = pick[i]; if (!c) { this.lightBase[i] = { i: 0, flick: 0 }; l.intensity = 0; return; } l.position.copy(c.p); l.color.setRGB(c.c[0], c.c[1], c.c[2]); l.distance = 5.5 + c.i * 1.2; this.lightBase[i] = { i: c.i * ({ nieve: 2.7, mercado: 3.2, posada: 3 }[m.biome as string] ?? 4.6), flick: c.f }; });
   }
   // ───────── units ─────────
   addUnit(u: Unit | Npc, npc = false): UnitView {
-    const s = sheetOf(u as any), geo = planeGeo(s.w / PPU, s.h / PPU * YS, (s.h - s.foot) / PPU * YS), mat = new THREE.MeshLambertMaterial({ map: s.map, emissiveMap: s.glow, emissive: 0xffffff, emissiveIntensity: 1.5, alphaTest: 0.5, side: THREE.DoubleSide }); const mesh = new THREE.Mesh(geo, mat); mesh.castShadow = true; mesh.userData = { unit: u.id, shared: false, ownMat: true };
+    const s = sheetOf(u as any), geo = planeGeo(s.w / PPU, s.h / PPU * YS, (s.h - s.foot) / PPU * YS), mat = new THREE.MeshLambertMaterial({ map: s.map, emissiveMap: s.glow, emissive: 0xffffff, emissiveIntensity: 1.5, alphaTest: 0.5, side: THREE.DoubleSide }); mat.onBeforeCompile = readable; mat.customProgramCacheKey = () => 'unit'; const mesh = new THREE.Mesh(geo, mat); mesh.castShadow = true; mesh.userData = { unit: u.id, shared: false, ownMat: true };
     const team = npc ? 2 : (u as Unit).team, owner = npc ? -1 : (u as Unit).owner; const col = team === 1 ? 0xff5a50 : owner === 1 ? 0x58d0ff : 0xffc850; const xray = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: s.map, color: col, alphaTest: 0.5, transparent: true, opacity: 0.38, depthFunc: THREE.GreaterDepth, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); xray.renderOrder = 5; xray.userData.ownMat = true; if (npc) xray.visible = false;
     const flip = new THREE.Group(), root = new THREE.Group(); flip.add(mesh, xray); const big = (u as Unit).boss ? 1.25 : (u as Unit).elite ? 1.16 : 1; flip.scale.setScalar(big); const ring = new THREE.Mesh(ringGeo(), new THREE.MeshBasicMaterial({ map: ringTex(), color: npc ? 0x000000 : col, transparent: true, opacity: npc ? 0.3 : 0.85, depthWrite: false })); ring.position.y = 0.022; ring.renderOrder = 2; ring.scale.setScalar(big > 1.2 ? 1.6 : 1); ring.userData = { shared: true, ownMat: true }; root.add(flip, ring); this.unitG.add(root);
     const v: UnitView = { id: u.id, u, npc, team, owner, sheet: s, key: dressOf(u as any).key, root, flip, mesh, xray, ring, geo, x: u.x, y: u.y, h: this.heightAt(u.x, u.y), f: u.f, frame: 'idle0', hold: null, anim: 'idle', t: 0, seed: Math.random() * 9, hpShown: (u as Unit).hp ?? 0, maxShown: (u as Unit).hp ?? 1, dead: 0, tint: new THREE.Color(1, 1, 1), flash: 0, shake: 0, lift: 0, scale: 1, sitting: false, big: (s.foot / 46) * big, moving: false, token: 0, hits: 0, rest: 0 }; this.units.set(u.id, v); if ((u as Unit).down) v.hold = 'down'; this.placeUnit(v); return v;
@@ -152,9 +155,24 @@ export class World {
   // ───────── camera ─────────
   rotate(d: number) { this.yawT += (d * Math.PI) / 2; }
   /** Rotates screen axes into the map plane. */
-  pan(dx: number, dy: number) { const a = this.yaw + Math.PI / 4, k = this.zoom / (this.el.clientHeight || 1); const r = new THREE.Vector3(Math.cos(a), 0, -Math.sin(a)), f = new THREE.Vector3(Math.sin(a), 0, Math.cos(a)); this.focusT.addScaledVector(r, -dx * k).addScaledVector(f, -dy * k * 1.73); const L = 9; this.focusT.x = Math.max(-L, Math.min(L, this.focusT.x)); this.focusT.z = Math.max(-L, Math.min(L, this.focusT.z)); }
-  zoomBy(f: number) { this.zoomT = Math.max(5, Math.min(22, this.zoomT * f)); }
-  lookAt(x: number, y: number, strength = 1) { const p = this.wx3(x, y); this.focusT.lerp(p.setY(p.y + 0.4), strength); }
+  /** The player moved the camera by hand in this room, so it stops framing things by itself. */
+  byHand = false;
+  pan(dx: number, dy: number) { this.byHand = true; const a = this.yaw + Math.PI / 4, k = this.zoom / (this.el.clientHeight || 1); const r = new THREE.Vector3(Math.cos(a), 0, -Math.sin(a)), f = new THREE.Vector3(Math.sin(a), 0, Math.cos(a)); this.focusT.addScaledVector(r, -dx * k).addScaledVector(f, -dy * k * 1.73); const L = 9; this.focusT.x = Math.max(-L, Math.min(L, this.focusT.x)); this.focusT.z = Math.max(-L, Math.min(L, this.focusT.z)); }
+  zoomBy(f: number) { this.byHand = true; this.zoomT = Math.max(5, Math.min(22, this.zoomT * f)); }
+  /** Moves the camera to a tile, but keeps the board in the picture instead of showing empty sky, and the tile clear of the panels. */
+  lookAt(x: number, y: number, strength = 1) {
+    const p = this.wx3(x, y), a = this.yawT + Math.PI / 4, rx = Math.cos(a), rz = -Math.sin(a), fx = Math.sin(a), fz = Math.cos(a), as = (this.el.clientWidth || 16) / (this.el.clientHeight || 9), H = this.zoomT / 2, W = H * as, ext = (this.map.w + this.map.h) / 2 / Math.SQRT2;
+    const cl = (v: number, m: number) => Math.max(-m, Math.min(m, v)), r = p.x * rx + p.z * rz, f = p.x * fx + p.z * fz; const R = r + cl(cl(r, Math.max(0, ext - W * 0.8)) - r, W * 0.55), F = f + cl(cl(f, Math.max(0, ext - H * 0.8 / 0.577)) + 0.8 - f, H * 0.36 / 0.577);
+    this.focusT.lerp(new THREE.Vector3(rx * R + fx * F, p.y + 0.4, rz * R + fz * F), strength);
+  }
+  /** Fits a group of tiles in the part of the screen that the panels leave free. */
+  fit(l: Pt[]) {
+    if (!l.length) return; const a = this.yawT + Math.PI / 4, rx = Math.cos(a), rz = -Math.sin(a), fx = Math.sin(a), fz = Math.cos(a), W = this.el.clientWidth || 9, H = this.el.clientHeight || 16, low = W < H; let r0 = 1e9, r1 = -1e9, f0 = 1e9, f1 = -1e9;
+    for (const q of l) { const big = (q as Unit).boss ? 1 : 0, p = this.wx3(q.x, q.y), r = p.x * rx + p.z * rz, f = (p.x * fx + p.z * fz) * 0.577 - p.y * 0.816; r0 = Math.min(r0, r - big); r1 = Math.max(r1, r + big); f0 = Math.min(f0, f - 1.4 - big * 1.4); f1 = Math.max(f1, f + 0.3); }
+    const top = low ? 0.15 : 0.12, bot = low ? 0.3 : 0.2, z = Math.max((r1 - r0 + 2) * H / W, (f1 - f0 + 1) / (1 - top - bot)); this.zoomT = Math.max(this.fitZoom() * 0.86, Math.min(low ? 23 : 17, z));
+    const hw = this.zoomT * W / H / 2; let R = (r0 + r1) / 2; for (const q of l as Unit[]) if (q.team === 0) { const p = this.wx3(q.x, q.y), r = p.x * rx + p.z * rz; R = Math.max(r - hw + 0.8, Math.min(r + hw - (low ? 2 : 1), R)); }
+    const F = ((f0 + f1) / 2 + (bot - top) / 2 * this.zoomT) / 0.577; this.focusT.set(rx * R + fx * F, 0, rz * R + fz * F);
+  }
   private updateCam() { const a = this.yaw + Math.PI / 4, el = Math.atan(1 / Math.SQRT2), as = (this.el.clientWidth || 16) / (this.el.clientHeight || 9), h = this.zoom / 2; this.cam.left = -h * as; this.cam.right = h * as; this.cam.top = h; this.cam.bottom = -h; const d = new THREE.Vector3(Math.sin(a) * Math.cos(el), Math.sin(el), Math.cos(a) * Math.cos(el)); const s = this.shakeAmt; this.cam.position.copy(this.focus).addScaledVector(d, 60).add(new THREE.Vector3((Math.random() - 0.5) * s, (Math.random() - 0.5) * s, (Math.random() - 0.5) * s)); this.cam.lookAt(this.cam.position.clone().sub(d)); this.cam.updateProjectionMatrix(); this.cam.updateMatrixWorld(); const px = (this.el.clientHeight || 1) * this.renderer.getPixelRatio() / this.zoom; this.parts.mat.uniforms.px.value = px; if (this.wx) (this.wx.material as THREE.ShaderMaterial).uniforms.px.value = px; }
   // ───────── effects ─────────
   flashScreen(c: number, a = 0.5) { const q = new THREE.Color(c); this.flashV.set(q.r, q.g, q.b, a); }
