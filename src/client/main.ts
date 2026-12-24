@@ -12,6 +12,7 @@ import { clearTags, updateTags } from './game/tags';
 import { Handlers, Link, Local, Online, soloSave } from './net';
 import { World } from './render/world';
 import { refugeScene } from '../shared/mapgen';
+import { fishing, fishTick } from './ui/fish';
 import { act, bossBar, drawHud, edges, facePad, showAim } from './ui/hud';
 import { bindActs, chat, defaultQuality, hearthUpd, eventPrompt, picks, redrawAll, shop, watchChat, watchQuit } from './ui/panels';
 import { closeCine, cineOpen, toast } from './ui/show';
@@ -22,7 +23,7 @@ import { hints } from './ui/hints';
 const $i = (id: string) => document.getElementById(id)!, w = (G.world = new World($i('mundo'))), D = new Director(); let link: Link | null = null, stage = '';
 w.autoQuality = cfg.quality < 0; w.setQuality(cfg.quality < 0 ? defaultQuality() : cfg.quality); w.tilt = cfg.tilt; applyCrt();
 const pans = bindInput(w, () => cineOpen() || winOpen() || !run()); let spin = 0;
-w.onFrame = dt => { tick(dt); X.frame(dt); updateTags(dt); bossBar(); facePad(); edges(); pans(dt); w.lazy = document.body.classList.contains('hogar'); if (!run() || document.body.classList.contains('hogar')) { spin += dt; w.yaw = w.yawT = (run() ? w.yawT : 0) + (run() ? 0 : Math.sin(spin * 0.05) * 0.35); } };
+w.onFrame = dt => { tick(dt); X.frame(dt); updateTags(dt); bossBar(); facePad(); fishTick(); edges(); pans(dt); w.lazy = document.body.classList.contains('hogar'); if (!run() || document.body.classList.contains('hogar')) { spin += dt; w.yaw = w.yawT = (run() ? w.yawT : 0) + (run() ? 0 : Math.sin(spin * 0.05) * 0.35); } };
 
 /** Behind the menus there is a quiet view of the village. */
 function backdrop() { const sc = refugeScene(0); clearTags(); w.setRoom(sc as any); w.zoom = w.zoomT = w.fitZoom() * 0.92; w.yawT = w.yaw = 0; music('nieve'); }
@@ -51,7 +52,7 @@ function refresh() {
   const r = s.run!; if (r.prompt && r.prompt.kind !== 'travel' && r.prompt.kind !== 'depart' && !winOpen('suceso')) eventPrompt();
   const pk = r.pending.filter(p => p.player === G.you || G.solo || !present(p.player)).map(p => p.id).join(); if (pk && pk !== pendKey && !r.battle && !r.prompt && !wins.length) { pendKey = pk; picks(); } if (!pk) pendKey = ''; hints();
 }
-B.onChange = () => { if (G.s?.stage === 'run') { drawHud(); showAim(); } }; D.onState = refresh; X.onOpen = k => { if (k === 'hearth') act.hearth(); else if (run()?.place === 'refuge') shop(k === 'smith' ? 'smith' : 'shop'); };
+B.onChange = () => { if (G.s?.stage === 'run') { drawHud(); showAim(); } }; D.onState = refresh; X.onOpen = k => { if (k === 'hearth') act.hearth(); else if (k === 'fish') fishing(); else if (run()?.place === 'refuge') shop(k === 'smith' ? 'smith' : 'shop'); };
 bindActs(() => goHome()); Object.assign(keys, { menu: () => act.menu(), chat: () => { if (!G.solo) chat(); }, bag: () => B.setMode('bolsa'), danger: () => { B.danger = !B.danger; B.draw(); }, end: () => (document.querySelector('[data-k="fin"]') as HTMLElement | null)?.click(), sheet: () => act.sheet(), map: () => act.map(), journal: () => act.map(), help: () => act.help() });
 /** Keeps the phone awake while something is going on or somebody is by the fire, and lets it sleep after a while without a touch. */
 let touched = Date.now(); for (const e of ['pointerdown', 'keydown']) document.addEventListener(e, () => { touched = Date.now(); }, { passive: true, capture: true });

@@ -358,7 +358,11 @@
     "Sample miss line."
    ]
   },
-  "lights": {"award":["Sample award", "did a sample thing"],
+  "lights": {
+   "award": [
+    "Sample award",
+    "did a sample thing"
+   ],
    "label": "Spots",
    "title": "Sample title",
    "two": "Sample rule for two.",
@@ -366,5 +370,107 @@
    "done": "Sample success",
    "doneSub": "Sample effect."
   }
+ },
+ "toys": {},
+ "fish": {
+  "early": [
+   "Too soon."
+  ],
+  "late": [
+   "Too late."
+  ],
+  "boots": [
+   "A boot.",
+   "Another boot."
+  ],
+  "places": [
+   [
+    {
+     "name": "Sample fish 1a",
+     "c": "#c8d8ec",
+     "k": "fish",
+     "min": 10,
+     "max": 40,
+     "w": 6,
+     "line": "A sample fish."
+    },
+    {
+     "name": "Sample fish 1b",
+     "c": "#c8d8ec",
+     "k": "fish",
+     "min": 60,
+     "max": 110,
+     "w": 2,
+     "line": "A sample fish."
+    },
+    {
+     "name": "Sample fish 1c",
+     "c": "#7fc4e0",
+     "k": "fish",
+     "min": 20,
+     "max": 60,
+     "w": 4,
+     "line": "Another sample fish."
+    }
+   ],
+   [
+    {
+     "name": "Sample fish 2a",
+     "c": "#c8d8ec",
+     "k": "fish",
+     "min": 10,
+     "max": 40,
+     "w": 6,
+     "line": "A sample fish."
+    },
+    {
+     "name": "Sample fish 2b",
+     "c": "#c8d8ec",
+     "k": "fish",
+     "min": 60,
+     "max": 110,
+     "w": 2,
+     "line": "A sample fish."
+    },
+    {
+     "name": "Sample fish 2c",
+     "c": "#7fc4e0",
+     "k": "fish",
+     "min": 20,
+     "max": 60,
+     "w": 4,
+     "line": "Another sample fish."
+    }
+   ],
+   [
+    {
+     "name": "Sample fish 3a",
+     "c": "#c8d8ec",
+     "k": "fish",
+     "min": 10,
+     "max": 40,
+     "w": 6,
+     "line": "A sample fish."
+    },
+    {
+     "name": "Sample fish 3b",
+     "c": "#c8d8ec",
+     "k": "fish",
+     "min": 60,
+     "max": 110,
+     "w": 2,
+     "line": "A sample fish."
+    },
+    {
+     "name": "Sample fish 3c",
+     "c": "#7fc4e0",
+     "k": "fish",
+     "min": 20,
+     "max": 60,
+     "w": 4,
+     "line": "Another sample fish."
+    }
+   ]
+  ]
  }
 }

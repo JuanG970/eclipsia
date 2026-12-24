@@ -1,9 +1,9 @@
-import { BEATS, CONDS, ENEMIES, ITEMS, PROFS, SETS, SKILLS, SPECIES } from './content';
+import { BEATS, CONDS, DUOS, ENEMIES, ITEMS, PROFS, SETS, SKILLS, SPECIES } from './content';
 import { at, BREAKABLE, dirTo, DIRS, dist, FLAMMABLE, flood, inside, key, los, Node, pathOf, SOFT, walkable } from './grid';
 import type { Rng } from './rng';
 import type { Battle, Element, Ev, GameMap, Pt, SetBonus, SkillDef, Slot, Stat, Stats, Status, StatusId, Tile, Unit } from './types';
 
-export interface Ctx { map: GameMap; units: Unit[]; battle: Battle | null; rng: Rng; ev: Ev[]; loot?: (kind: string, u: Unit, x: number, y: number) => void; gold?: (n: number) => void; onHurt?: (u: Unit, n: number, src: Unit | null) => void; onHelp?: (kind: 'heal' | 'pinz' | 'push' | 'up' | 'broke', by: Unit, n: number) => void; onKill?: (killer: Unit | null, dead: Unit, how: string) => void }
+export interface Ctx { map: GameMap; units: Unit[]; battle: Battle | null; rng: Rng; ev: Ev[]; /** how full the shared gauge is */ spark?: number; loot?: (kind: string, u: Unit, x: number, y: number) => void; gold?: (n: number) => void; onHurt?: (u: Unit, n: number, src: Unit | null) => void; onHelp?: (kind: 'heal' | 'pinz' | 'push' | 'up' | 'broke', by: Unit, n: number) => void; onKill?: (killer: Unit | null, dead: Unit, how: string) => void }
 export type FullStats = Stats & { crit: number; eva: number; dmg: number; critMult: number; el?: Element; flags: Set<string>; heal: number };
 
 export const has = (u: Unit, id: StatusId) => u.st.find(s => s.id === id);
@@ -76,9 +76,18 @@ export const perk = (d: SkillDef): 'power' | 'turns' | 'mp' => (d.kind === 'atta
 export const ATTACK: SkillDef = { id: 'attack', name: 'Attack', desc: 'Attack with your weapon.', prof: '', kind: 'attack', stat: 'weapon', power: 0, min: 1, max: 1, shape: 'single', target: 'enemy', mp: 0, icon: 'sword' };
 export function skillOf(u: Unit, id: string): SkillDef | null {
   if (id === 'attack') { const w = weapon(u); return { ...ATTACK, min: w.min, max: w.max }; }
-  const d = SKILLS[id]; if (!d) return null;
+  const d = SKILLS[id] || DUOS[id]; if (!d) return null;
   const r = rank(u, id), k = perk(d);
   return { ...d, power: k === 'power' ? d.power + (r - 1) * 2 : d.power, turns: k === 'turns' && r > 1 ? (d.turns || 1) + 1 : d.turns, mp: Math.max(0, d.mp - (u.passives.includes('afinidad') ? 1 : 0) - (r === 3 ? 1 : 0) - (k === 'mp' && r > 1 ? 1 : 0)) };
+}
+/** How near the other one has to be for the two of them to act as one, and how full the gauge. */
+export const DUO_REACH = 4, SPARK = 100;
+/** What this unit could do with somebody from the other player (or with anyone, when playing alone). `far` ignores the distance. */
+export function duos(c: Ctx, u: Unit, far = false): { by: Unit; sk: SkillDef }[] {
+  if (u.team !== 0) return []; const us = c.units.filter(q => q.team === 0), solo = us.every(q => q.owner === u.owner), out: { by: Unit; sk: SkillDef }[] = [];
+  const l = us.filter(q => q !== u && alive(q) && (solo || q.owner !== u.owner) && !has(q, 'stun') && !has(q, 'frozen') && (far || dist(q, u) <= DUO_REACH)).sort((a, b) => +(b.kind === 'hero') - +(a.kind === 'hero') || dist(a, u) - dist(b, u));
+  for (const by of l) { const pair = [weapon(u).aspect, weapon(by).aspect].sort().join(), sk = Object.values(DUOS).find(d => d.pair.join() === pair); if (sk && !out.some(o => o.sk.id === sk.id)) out.push({ by, sk }); }
+  return out;
 }
 export function moveRange(c: Ctx, u: Unit, extra = 0): Map<number, Node> {
   const s = stats(u, c);
@@ -134,6 +143,8 @@ export function area(c: Ctx, sk: SkillDef, from: Pt, to: Pt): Pt[] {
     case 'single': add(to.x, to.y); break;
     case 'cross': add(to.x, to.y); DIRS.forEach(d => add(to.x + d.x, to.y + d.y)); break;
     case 'square': for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) add(to.x + x, to.y + y); break;
+    case 'diamond': for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) if (Math.abs(x) + Math.abs(y) <= 2) add(to.x + x, to.y + y); break;
+    case 'fork': { add(to.x, to.y); const t0 = c.units.find(o => o.x === to.x && o.y === to.y && alive(o)); if (t0) c.units.filter(o => o !== t0 && o.team === t0.team && alive(o) && dist(o, to) <= 3).sort((a, b) => dist(a, to) - dist(b, to)).slice(0, 2).forEach(o => add(o.x, o.y)); break; }
     case 'line': { const d = DIRS[dirTo(from, to)]; for (let i = 1; i <= sk.max; i++) { const t = at(c.map, from.x + d.x * i, from.y + d.y * i); if (!t) break; add(from.x + d.x * i, from.y + d.y * i); if (t.h - at(c.map, from.x, from.y)!.h > 3) break; } break; }
     case 'self1': case 'self2': { const n = sk.shape === 'self1' ? 1 : 2; for (let y = -n; y <= n; y++) for (let x = -n; x <= n; x++) if (sk.shape === 'self1' ? true : Math.abs(x) + Math.abs(y) <= 2) add(from.x + x, from.y + y); break; }
   }
@@ -155,6 +166,7 @@ export function forecast(c: Ctx, a: Unit, d: Unit, sk: SkillDef, from: Pt = a, i
   const useMag = sk.stat === 'mag' || (sk.stat === 'weapon' && w.stat === 'mag');
   const might = sk.stat === 'weapon' || (sk.stat === 'mag') === (w.stat === 'mag') ? w.might : Math.floor(w.might / 2);
   let atk = (useMag ? A.mag : A.str) + might + sk.power + A.dmg, hit = 82 + A.skl * 2 + w.hit - D.spd * 2 - D.eva, crit = A.crit + (sk.crit || 0) - Math.floor(D.skl / 4);
+  if (sk.duo) { const m = duos(c, a).find(q => q.sk.id === sk.id)?.by; if (m) { const M = stats(m, c), mw = weapon(m); atk += Math.floor((M[mw.stat] + mw.might + M.dmg) / 2); notes.push(`With ${m.name}`); } }
   let adv: -1 | 0 | 1 = 0; const da = weapon(d).aspect;
   if (BEATS[w.aspect] === da) { adv = 1; atk += 2; hit += 15; } else if (BEATS[da] === w.aspect) { adv = -1; atk -= 2; hit -= 15; }
   let side = sideOf(from, d);
@@ -190,7 +202,7 @@ export function forecast(c: Ctx, a: Unit, d: Unit, sk: SkillDef, from: Pt = a, i
   if (isCounter && a.reaction === 'sombra') crit += 20;
   const f: Forecast = { dmg: dmg + (isCounter && a.reaction === 'contragolpe' ? 7 : 0), hits, hit: sk.sure ? 100 : Math.max(5, Math.min(100, hit)), crit: Math.max(0, Math.min(100, crit)), side, adv, el, notes, lethal: false };
   f.lethal = f.dmg * f.hits >= d.hp + (has(d, 'shield')?.p || 0);
-  if (!isCounter && sk.shape === 'single') {
+  if (!isCounter && sk.shape === 'single' && !sk.duo) {
     if (canCounter(c, d, a, from, side) && !f.lethal) f.counter = forecast(c, d, a, skillOf(d, 'attack')!, d, true);
     if (dist(from, d) === 1) {
       const o = { x: d.x * 2 - from.x, y: d.y * 2 - from.y }, p = c.units.find(u => u !== a && u.team === a.team && alive(u) && u.x === o.x && u.y === o.y && !has(u, 'frozen') && !has(u, 'stun'));
@@ -353,11 +365,12 @@ function strike(c: Ctx, a: Unit, d: Unit, sk: SkillDef, f: Forecast, melee: bool
 }
 export function validAct(c: Ctx, u: Unit, id: string, x: number, y: number): string | null {
   if (!alive(u)) return 'They can’t act'; if (u.acted) return 'Already acted';
-  if (id !== 'attack' && !u.skills.includes(id)) return 'They don’t know that skill';
+  if (DUOS[id]) { if ((c.spark || 0) < SPARK) return 'The two of you aren’t ready for that yet'; if (!duos(c, u).some(d => d.sk.id === id)) return 'You’re too far from each other'; } else if (id !== 'attack' && !u.skills.includes(id)) return 'They don’t know that skill';
   const sk = skillOf(u, id); if (!sk) return 'Unknown skill';
   if (u.mp < sk.mp) return 'Not enough mana';
   if (!inRange(c, u, sk, u, { x, y })) return 'Out of range';
-  if (sk.shape === 'single' && sk.target !== 'tile') {
+  if (sk.duo && !targetsOf(c, u, sk, u, { x, y }).length) return 'There’s nobody there';
+  if ((sk.shape === 'single' || sk.shape === 'fork') && sk.target !== 'tile') {
     const t = c.units.find(o => o.x === x && o.y === y && alive(o)), tl = at(c.map, x, y)!;
     if (sk.target === 'enemy') { if (!t) { if (id !== 'attack' || !tl.o || !BREAKABLE[tl.o]) return 'No target'; } else if (t.team === u.team) return 'That’s an ally'; const tn = has(u, 'taunt'); if (tn && t) { const by = c.units.find(o => num(o) === tn.p); if (by && alive(by) && by !== t) return 'Taunted'; } }
     if (sk.target === 'ally' && (!t || t.team !== u.team)) return 'Pick an ally';
@@ -388,13 +401,14 @@ export function healAmount(c: Ctx, u: Unit, sk: SkillDef): number {
 export function act(c: Ctx, u: Unit, id: string, x: number, y: number) {
   const sk = skillOf(u, id)!, to = { x, y };
   if (sk.mp) { u.mp -= sk.mp; c.ev.push({ e: 'mp', u: u.id, mp: u.mp }); }
-  const train = () => { if (id === 'attack' || u.team !== 0) return; const r0 = rank(u, id); u.uses[id] = (u.uses[id] || 0) + 1; if (rank(u, id) > r0) c.ev.push({ e: 'float', u: u.id, text: `${sk.name} is now rank ${rank(u, id)}`, color: '#ffd76a' }); }
+  const train = () => { if (id === 'attack' || sk.duo || u.team !== 0) return; const r0 = rank(u, id); u.uses[id] = (u.uses[id] || 0) + 1; if (rank(u, id) > r0) c.ev.push({ e: 'float', u: u.id, text: `${sk.name} is now rank ${rank(u, id)}`, color: '#ffd76a' }); }
   if (x !== u.x || y !== u.y) u.f = dirTo(u, to);
   if (sk.special === 'dash') { const p = dashPath(c, u, u, to)!; if (p.length > 1) { u.x = p[p.length - 1].x; u.y = p[p.length - 1].y; c.ev.push({ e: 'move', u: u.id, path: p, f: u.f }); } }
   if (sk.special === 'blink') { const p = blinkSpot(c, u, to)!; c.ev.push({ e: 'fx', k: 'blink', x: u.x, y: u.y }); u.x = p.x; u.y = p.y; u.f = dirTo(u, to); c.ev.push({ e: 'move', u: u.id, path: [p], f: u.f }); }
   const targets = targetsOf(c, u, sk, u, to), cells = area(c, sk, u, to); if (targets.length || sk.kind === 'terrain') train(); // practising on thin air teaches nothing
   if (sk.special === 'leap') { u.x = x; u.y = y; c.ev.push({ e: 'move', u: u.id, path: [{ x, y }], f: u.f }); }
-  c.ev.push({ e: 'act', u: u.id, skill: id, x, y, name: id === 'attack' ? undefined : sk.name, f: u.f, el: sk.el ?? stats(u).el });
+  if (sk.duo) { const by = duos(c, u).find(d => d.sk.id === id)!.by; if (by.x !== x || by.y !== y) { by.f = dirTo(by, to); c.ev.push({ e: 'face', u: by.id, f: by.f }); } c.ev.push({ e: 'duo', u: u.id, by: by.id, skill: id }); }
+  c.ev.push({ e: 'act', u: u.id, skill: id, x, y, name: id === 'attack' || sk.duo ? undefined : sk.name, f: u.f, el: sk.el ?? stats(u).el });
   const melee = (t: Unit) => dist(u, t) === 1;
 
   if (sk.kind === 'attack') {
@@ -407,7 +421,7 @@ export function act(c: Ctx, u: Unit, id: string, x: number, y: number) {
         for (const o of c.units) if (o !== t0 && alive(o) && seen.has(key(o.x, o.y))) conduct.push(o); }
     }
     for (const t of targets) {
-      const f = forecast(c, u, t, sk, u); let landed = false; const side = f.side;
+      const f = forecast(c, u, t, sk, u); let landed = false; const side = f.side; if (sk.shape === 'fork') c.ev.push({ e: 'fx', k: 'bolt', x: t.x, y: t.y });
       const pin = f.pincer && c.units.find(q => q.id === f.pincer!.by), mel = melee(t);
       for (let i = 0; i < f.hits; i++) {
         landed = strike(c, u, t, sk, f, mel) || landed;
@@ -427,6 +441,7 @@ export function act(c: Ctx, u: Unit, id: string, x: number, y: number) {
       if (alive(t) && side !== 'front' && alive(u) && t.team !== u.team && landed && !has(t, 'frozen')) { t.f = dirTo(t, u); c.ev.push({ e: 'face', u: t.id, f: t.f }); }
     }
     for (const o of conduct) { const f = forecast(c, u, o, sk, u); c.ev.push({ e: 'fx', k: 'bolt', x: o.x, y: o.y }); hurt(c, o, Math.ceil(f.dmg / 2), { src: u, el: 'rayo' }); }
+    if (sk.special === 'warmth') for (const t of c.units) if (t.team === u.team && alive(t)) heal(c, t, maxHp(t) / 3, u);
     const el = sk.el ?? stats(u).el;
     for (const p of cells) { elementOnTile(c, p.x, p.y, el, sk); const t = at(c.map, p.x, p.y)!; if (sk.shape !== 'single' && t.o && (t.o === 'crystal' || t.o === 'barrel' || t.o === 'crate')) breakProp(c, p.x, p.y, u); }
   } else {

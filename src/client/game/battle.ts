@@ -1,4 +1,4 @@
-import { alive, area, blinkSpot, canStop, Ctx, dashPath, Forecast, forecast, healAmount, inRange, maxHp, maxMp, moveRange, skillOf, stats, targetsOf, validAct, TOSS, tossHits, validToss, pushPath, unpushable, weapon } from '../../shared/combat';
+import { alive, area, blinkSpot, DUO_REACH, duos, SPARK, canStop, Ctx, dashPath, Forecast, forecast, healAmount, inRange, maxHp, maxMp, moveRange, skillOf, stats, targetsOf, validAct, TOSS, tossHits, validToss, pushPath, unpushable, weapon } from '../../shared/combat';
 import { ITEMS, STATUS } from '../../shared/content';
 import { at, BREAKABLE, DIRS, dirTo, dist, key, los, Node, pathOf } from '../../shared/grid';
 import { turnKey } from '../../shared/session';
@@ -22,7 +22,7 @@ class BattleCtl {
   ready = false;
   /** May the player give orders right now? */
   get open() { return !!this.b && this.b.phase === 0 && !G.waiting && this.ready; }
-  ctx(): Ctx { const r = run()!; return { map: r.scene.map, units: r.units, battle: r.battle, rng: null as any, ev: [] }; }
+  ctx(): Ctx { const r = run()!; return { map: r.scene.map, units: r.units, battle: r.battle, rng: null as any, ev: [], spark: r.spark || 0 }; }
   private ghost(u: Unit, p: Pt): { c: Ctx; g: Unit } { const g: Unit = { ...u, x: p.x, y: p.y, moved: u.moved || !same(u, p), flags: { ...u.flags, walked: u.flags?.walked || +!same(u, p) } }, c = this.ctx(); c.units = c.units.map(q => (q === u ? g : q)); return { c, g }; }
   todo() { return (run()?.units || []).filter(u => mine(u) && alive(u) && !u.acted); }
 
@@ -35,10 +35,13 @@ class BattleCtl {
   setMode(m: string, item: Item | null = null) {
     const u = this.me; if (!u || !this.open) return; if (this.mode === m && (!item || item.uid === this.item?.uid) && m !== 'item') { if (this.aim) { this.confirm(); return; } this.cancel(); return; }
     this.aim = null; this.going = null; this.mode = m; this.item = item; sfx('elige'); if (m === 'face' || m === 'bolsa') { this.targets = []; this.draw(); return; }
-    this.targets = this.findTargets(u, m); const sk = m === 'item' ? null : skillOf(u, m); if (sk && sk.shape.startsWith('self')) { this.plan({ x: u.x, y: u.y }); return; } if (!this.targets.length) toast(sk?.heal ? 'Nobody in reach needs healing' : 'Nobody in reach from here', 'aim'); this.draw();
+    this.targets = this.findTargets(u, m); const sk = m === 'item' ? null : skillOf(u, m); if (sk && sk.shape.startsWith('self')) { this.plan({ x: u.x, y: u.y }); return; } if (!this.targets.length) toast(sk?.heal ? 'Nobody in reach needs healing' : sk?.duo ? `Get within ${DUO_REACH} tiles of each other, with an enemy in range` : 'Nobody in reach from here', 'aim'); this.draw();
   }
   /** Steps back once. Returns false when there was nothing to undo. */
   cancel(): boolean { if (this.aim || this.going) { this.aim = null; this.going = null; const s = this.me && this.mode && this.mode !== 'attack' ? skillOf(this.me, this.mode) : null; if (s?.shape.startsWith('self')) return this.cancel(); this.draw(); return true; } if (this.mode) { this.mode = ''; this.item = null; const u = this.me; this.targets = u ? this.findTargets(u, 'attack') : []; this.draw(); return true; } if (this.look) { this.look = null; this.draw(); return true; } const u = this.me; if (u?.prev && !u.acted) { this.undo(); return true; } if (this.sel) { this.select(null); return true; } return false; }
+
+  /** What the selected unit could do with the other player, once the gauge is full. */
+  pairs() { const u = this.me; return u && !u.acted && (run()!.spark || 0) >= SPARK ? duos(this.ctx(), u, true) : []; }
 
   // ───────── throwing a friend ─────────
   tossed: string | null = null;

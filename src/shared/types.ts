@@ -3,7 +3,7 @@ export type Stats = Record<Stat, number>;
 export type Aspect = 'filo' | 'alcance' | 'arcano';
 export type Element = 'fuego' | 'hielo' | 'rayo' | 'viento' | 'tierra' | 'luz' | 'sombra';
 export type Terrain = 'grass' | 'dirt' | 'stone' | 'sand' | 'snow' | 'water' | 'ice' | 'wood' | 'bridge' | 'crystal' | 'moss' | 'ash' | 'rift' | 'carpet' | 'void';
-export type Prop = 'tree' | 'pine' | 'bush' | 'rock' | 'crystal' | 'pillar' | 'crate' | 'bloom' | 'shroom' | 'chest' | 'chestOpen' | 'seal' | 'sealOff' | 'fire' | 'lantern' | 'table' | 'stall' | 'house' | 'fence' | 'barrel' | 'xmas' | 'well' | 'bench' | 'statue' | 'glowtree' | 'arch' | 'bed' | 'anvil' | 'snowman' | 'trap' | 'tent' | 'shelf' | 'gifts' | 'bigshroom' | 'cart';
+export type Prop = 'tree' | 'pine' | 'bush' | 'rock' | 'crystal' | 'pillar' | 'crate' | 'bloom' | 'shroom' | 'chest' | 'chestOpen' | 'seal' | 'sealOff' | 'fire' | 'lantern' | 'table' | 'stall' | 'house' | 'fence' | 'barrel' | 'xmas' | 'hole' | 'well' | 'bench' | 'statue' | 'glowtree' | 'arch' | 'bed' | 'anvil' | 'snowman' | 'trap' | 'tent' | 'shelf' | 'gifts' | 'bigshroom' | 'cart';
 export type Surface = 'fire' | 'poison' | 'smoke';
 export interface Tile { h: number; t: Terrain; o?: Prop; ohp?: number; s?: Surface; st?: number; br?: boolean }
 export type Biome = 'nieve' | 'bosque' | 'mercado' | 'ruinas' | 'posada' | 'grieta';
@@ -26,9 +26,9 @@ export interface SetDef { id: string; name: string; color: string; desc: string;
 
 export interface SkillDef {
   id: string; name: string; desc: string; prof: string; kind: 'attack' | 'support' | 'terrain'; stat: 'str' | 'mag' | 'weapon';
-  power: number; mult?: number; hits?: number; el?: Element; min: number; max: number; shape: 'single' | 'cross' | 'square' | 'line' | 'self1' | 'self2';
+  power: number; mult?: number; hits?: number; el?: Element; min: number; max: number; shape: 'single' | 'cross' | 'square' | 'line' | 'self1' | 'self2' | 'diamond' | 'fork';
   target: 'enemy' | 'ally' | 'tile' | 'self'; mp: number; push?: number; st?: string; status?: StatusId; turns?: number; sp?: number;
-  heal?: number; sure?: boolean; ff?: boolean; special?: string; thrown?: boolean; icon: string; crit?: number; enemyOnly?: boolean;
+  heal?: number; sure?: boolean; ff?: boolean; special?: string; thrown?: boolean; icon: string; crit?: number; enemyOnly?: boolean; /** needs two people and a full gauge */ duo?: boolean;
 }
 export interface TraitDef { id: string; name: string; desc: string; prof: string }
 export interface ProfDef {
@@ -37,7 +37,7 @@ export interface ProfDef {
 }
 export interface SpeciesDef { id: string; name: string; desc: string; mods: Partial<Stats>; trait: string }
 
-export interface Look { species: string; skin: number; hair: number; hairColor: number; c1: number; c2: number }
+export interface Look { species: string; skin: number; hair: number; hairColor: number; c1: number; c2: number; hat?: string }
 export type Pronoun = 'el' | 'ella' | 'elle';
 export interface HeroDef { name: string; pronoun: Pronoun; look: Look; prof: string; personality: string; background: string }
 
@@ -65,8 +65,8 @@ export type Ev =
   | { e: 'dmg'; u: string; n: number; crit?: boolean; hp: number; el?: Element | 'fall' | 'poison' } | { e: 'miss'; u: string } | { e: 'heal'; u: string; n: number; hp: number } | { e: 'mp'; u: string; mp: number }
   | { e: 'st'; u: string; id: StatusId; on: boolean; n?: number } | { e: 'push'; u: string; x: number; y: number; fall: number; void?: boolean } | { e: 'down'; u: string } | { e: 'die'; u: string } | { e: 'up'; u: string; hp: number }
   | { e: 'tile'; x: number; y: number; tile: Tile; why?: string } | { e: 'say'; u: string; text: string } | { e: 'phase'; p: 0 | 1; turn: number } | { e: 'banner'; text: string; sub?: string; kind?: string }
-  | { e: 'spawn'; unit: Unit } | { e: 'tele'; list: Telegraph[] } | { e: 'float'; u: string; text: string; color?: string } | { e: 'toast'; text: string; icon?: string } | { e: 'scene' } | { e: 'shake'; n: number } | { e: 'fx'; k: string; x: number; y: number } | { e: 'cine'; lines: { who?: string; text: string }[]; focus?: string } | { e: 'emote'; u: string; k: string } | { e: 'ping'; x: number; y: number; p: number }
-  | { e: 'snow'; u: string; to: string; hit: boolean } | { e: 'spots'; list: Pt[] };
+  | { e: 'spawn'; unit: Unit } | { e: 'tele'; list: Telegraph[] } | { e: 'float'; u: string; text: string; color?: string } | { e: 'toast'; text: string; icon?: string; keep?: string } | { e: 'cast'; u: string; ms: number; x: number; y: number } | { e: 'catch'; u: string; x: number; y: number; cm: number; name: string; line: string; gold?: number } | { e: 'scene' } | { e: 'shake'; n: number } | { e: 'fx'; k: string; x: number; y: number } | { e: 'cine'; lines: { who?: string; text: string }[]; focus?: string } | { e: 'emote'; u: string; k: string } | { e: 'ping'; x: number; y: number; p: number }
+  | { e: 'snow'; u: string; to: string; hit: boolean } | { e: 'spots'; list: Pt[] } | { e: 'duo'; u: string; by: string; skill: string };
 
 export interface Exit { x: number; y: number; to: string; dir: number; label: string }
 export interface Npc { id: string; name: string; x: number; y: number; f: number; look?: Look; prof?: string; sprite?: string; role: string }
@@ -81,14 +81,14 @@ export interface Pending { id: string; player: number; unit: string; kind: 'leve
 export interface Run {
   n: number; seed: number; rng: number; area: number; place: 'refuge' | 'dungeon'; diff: number; solo: boolean; gold: number; bag: Item[]; flags: Record<string, number>;
   units: Unit[]; floor: Floor | null; room: string; scene: Scene; battle: Battle | null; prompt: Prompt | null; pending: Pending[]; journal: string[]; shop: Record<string, { item: Item; price: number; sold?: boolean; /** made to order: only one of these may be bought */ order?: boolean }[]>;
-  /** wrapped presents that nobody has opened yet */ gifts?: Gift[]; /** the kinds of enemy that show up this time in this area */ cast?: string[]; /** the way chosen into this area */ road?: string; /** stories told by the fire, kept until everyone has chosen */ tales?: { who: string; text: string }[]; seenEvents: string[]; stats: { kills: number; dmg: number; best?: number; turns: number; rooms: number; time: number; /** what each player did, for the awards at the end */ by?: Record<number, Record<string, number>> }; uid: number; talk: Record<string, number>;
+  /** how full the shared gauge is, up to 100 */ spark?: number; /** wrapped presents that nobody has opened yet */ gifts?: Gift[]; /** the kinds of enemy that show up this time in this area */ cast?: string[]; /** the way chosen into this area */ road?: string; /** keepsakes found in this run */ kept?: string[]; /** stories told by the fire, kept until everyone has chosen */ tales?: { who: string; text: string }[]; seenEvents: string[]; stats: { kills: number; dmg: number; best?: number; turns: number; rooms: number; time: number; /** what each player did, for the awards at the end */ by?: Record<number, Record<string, number>> }; uid: number; talk: Record<string, number>;
 }
 export interface Gift { id: string; from: number; to: number; at: string; item?: Item; note?: string }
 export interface PlayerSlot { name: string; token: string; hero: HeroDef | null; comp: string | null; ready: boolean; online?: boolean; resting?: boolean; /** away for so long that choices no longer wait for them */ gone?: boolean; /** wants to give up this run */ quit?: boolean; /** wants another run */ again?: boolean }
-export interface EndInfo { win: boolean; ending?: string; title: string; text: string; ecos: number; stats: Run['stats']; area: number; /** the blows that ended it */ how?: string[]; awards?: { p: number; name: string; why: string }[] }
+export interface EndInfo { win: boolean; ending?: string; title: string; text: string; ecos: number; stats: Run['stats']; area: number; /** the blows that ended it */ how?: string[]; awards?: { p: number; name: string; why: string }[]; /** keepsakes found in this run */ keeps?: string[] }
 export interface Campaign {
   v: number; code: string; created: number; updated: number; solo: boolean; players: (PlayerSlot | null)[]; diff: number;
-  meta: { ecos: number; unlocks: string[]; runs: number; wins: number; endings: string[]; /** enemies met in the last run */ met?: string[] }; stage: 'lobby' | 'run' | 'end'; run: Run | null; end: EndInfo | null; chat: { p: number; text: string }[]; rev: number;
+  meta: { ecos: number; unlocks: string[]; runs: number; wins: number; endings: string[]; /** enemies met in the last run */ met?: string[]; /** keepsakes found so far */ keeps?: string[]; /** what each player has fished */ fish?: Record<number, { n: number; best: number; name: string; boots?: number }> }; stage: 'lobby' | 'run' | 'end'; run: Run | null; end: EndInfo | null; chat: { p: number; text: string }[]; rev: number;
 }
 
 /** In a fight, `at` names the turn an order belongs to (a late copy must not spend the next one) and `go` is the tile to walk to first. */
@@ -99,4 +99,4 @@ export type Action =
   | { a: 'interact'; u: string; x: number; y: number; go?: Pt; at?: string } | { a: 'wait'; u: string; f: number; at?: string } | { a: 'end'; at?: string }
   | { a: 'vote'; id: string; opt: string } | { a: 'pick'; id: string; opt: string } | { a: 'equip'; u: string; uid: string } | { a: 'unequip'; u: string; slot: Slot } | { a: 'loadout'; u: string; skills: string[]; reaction?: string }
   | { a: 'buy'; shop: string; uid: string } | { a: 'sell'; uid: string } | { a: 'upgrade'; uid: string } | { a: 'bagUse'; u: string; uid: string } | { a: 'chat'; text: string } | { a: 'emote'; k: string } | { a: 'ping'; x: number; y: number } | { a: 'rest'; v: boolean } | { a: 'abandon'; v?: boolean } | { a: 'without' }
-  | { a: 'snow'; u?: string } | { a: 'toss'; u: string; who: string; x: number; y: number; go?: Pt; at?: string } | { a: 'wrap'; uid: string; note?: string } | { a: 'unwrap'; id: string };
+  | { a: 'snow'; u?: string } | { a: 'hat'; u: string; hat?: string } | { a: 'fish'; /** how long the player took to pull; nothing when they cast */ ms?: number } | { a: 'toss'; u: string; who: string; x: number; y: number; go?: Pt; at?: string } | { a: 'wrap'; uid: string; note?: string } | { a: 'unwrap'; id: string };

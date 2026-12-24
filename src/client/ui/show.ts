@@ -9,6 +9,11 @@ export function toast(text: string, ic?: string, cls = '') { const e = h('div.av
 let bn: HTMLElement | null = null;
 /** Large ribbon over the map. Returns how long it deserves to be alone on screen. */
 export function banner(text: string, sub?: string, kind = 'small'): number { bn?.remove(); const e = h('div.cinta.' + kind, null, h('b', null, text), sub ? h('span', null, sub) : null); bn = e; top().append(e); const d = kind === 'boss' ? 2.6 : kind === 'place' ? 2.4 : kind === 'win' ? 2.6 : kind === 'set' ? 2.8 : kind === 'turn' || kind === 'turnE' ? 1.1 : kind === 'battle' ? 2.2 + (sub ? 1 : 0) : 1.7; setTimeout(() => e.classList.add('fuera'), (d * 1000) / Math.max(1, cfg.speed * 0.8)); setTimeout(() => e.remove(), (d * 1000) / Math.max(1, cfg.speed * 0.8) + 350); return kind === 'turn' || kind === 'turnE' ? 0.7 : kind === 'battle' || kind === 'boss' ? 1.5 : kind === 'set' || kind === 'win' ? 1.2 : kind === 'place' ? 0.2 : 0.7; }
+/** Two faces cut across the screen when they act as one. Returns how long it needs. */
+export function cutin(a: Partial<Unit>, b: Partial<Unit>, name: string): number {
+  bn?.remove(); const d = cfg.calm ? 0.9 : 1.25, side = (u: Partial<Unit>, c: string) => h('div.' + c, null, h('i'), portrait(u, 6)), e = h('div.corte' + (cfg.calm ? '.quieto' : ''), { role: 'status', 'aria-label': `${a.name} and ${b.name}: ${name}` }, side(a, 'uno'), side(b, 'dos'), h('b', null, h('small', null, `${a.name} & ${b.name}`), name));
+  bn = e; top().append(e); const ms = (d * 1000) / Math.max(1, cfg.speed * 0.8); setTimeout(() => e.classList.add('fuera'), ms); setTimeout(() => e.remove(), ms + 260); return d;
+}
 function faceOf(who: string): HTMLCanvasElement | null { const r = run(); const u = r?.units.find(q => q.name === who || q.name.startsWith(who)) || r?.scene.npcs.find(n => n.name.startsWith(who)); if (u) return portrait(u, 4); const all = Object.values(ENEMIES), e = all.find(q => q.name.startsWith(who + ',')) || all.find(q => q.name.startsWith(who)); return e ? portrait({ sprite: e.sprite } as Partial<Unit>, 4) : null; }
 let closeNow: (() => void) | null = null;
 /** Story text. Tap to complete the line, tap again for the next one. */

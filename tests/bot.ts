@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { Session, newCampaign } from '../src/shared/session';
 import { plan, sealTiles } from '../src/shared/ai';
-import { alive, moveRange, validAct, ATTACK } from '../src/shared/combat';
+import { alive, duos, forecast, moveRange, targetsOf, validAct, ATTACK } from '../src/shared/combat';
 import { at, dist, flood, DIRS, key, walkable } from '../src/shared/grid';
 import { PROFS, ITEMS } from '../src/shared/content';
 import { Rng } from '../src/shared/rng';
@@ -64,6 +64,11 @@ export function botUnit(s: Session, u: Unit, act: any) {
   if (b.obj.k === 'seals') { const near = DIRS.map(d => ({ x: u.x + d.x, y: u.y + d.y })).find(q => at(run.scene.map, q.x, q.y)?.o === 'seal'); if (near) { act(p, { a: 'interact', u: u.id, ...near }); return; } }
   const dn = run.units.find(z => z.team === 0 && z.down && (z.flags?.ups || 0) < 3 && dist(z, u) === 1); if (dn) { act(p, { a: 'interact', u: u.id, x: dn.x, y: dn.y }); return; }
   const pot = u.hp < u.base.hp * 0.35 && run.bag.find(i => i.id.startsWith('pocion')); if (pot) { act(p, { a: 'item', u: u.id, uid: pot.uid, x: u.x, y: u.y }); if (u.acted || !run.battle) return; }
+  if ((run.spark || 0) >= 100) { // together, as soon as it is worth it
+    const m = run.scene.map; let top = { v: b.kind === 'boss' ? 8 : 14, id: '', x: 0, y: 0 };
+    for (const { sk } of duos(c, u)) for (let i = 0; i < m.tiles.length; i++) { const x = i % m.w, y = Math.floor(i / m.w); if (validAct(c, u, sk.id, x, y)) continue; const v = targetsOf(c, u, sk, u, { x, y }).reduce((q, t) => { const f = forecast(c, u, t, sk, u); return q + Math.min(t.hp, f.dmg) + (f.lethal ? 5 : 0); }, 0); if (v > top.v) top = { v, id: sk.id, x, y }; }
+    if (top.id) { act(p, { a: 'act', u: u.id, skill: top.id, x: top.x, y: top.y }); return; }
+  }
   const pl = plan(c, u); if (!u.moved && (pl.x !== u.x || pl.y !== u.y)) act(p, { a: 'move', u: u.id, x: pl.x, y: pl.y });
   if (!s.c.run?.battle || !alive(u) || u.acted) return;
   if (pl.skill && !validAct(s.ctx(), u, pl.skill, pl.tx!, pl.ty!)) { act(p, { a: 'act', u: u.id, skill: pl.skill, x: pl.tx!, y: pl.ty! }); return; }

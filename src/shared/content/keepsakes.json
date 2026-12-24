@@ -1,0 +1,9 @@
+[
+{"id":"boss0","name":"Sample keepsake 1","desc":"Get past the first guardian.","icon":"crown","hat":"plain"},
+{"id":"dawn","name":"Sample keepsake 2","desc":"Finish a run.","icon":"lantern","hat":"tall"},
+{"id":"duet","duo":true,"name":"Sample keepsake 3","desc":"10 Duets in one run.","icon":"sword","k":"pinz","n":10},
+{"id":"snow","name":"Sample keepsake 4","desc":"Land 10 snowballs in one run.","icon":"snow","k":"snow","n":10},
+{"id":"fish","name":"Sample keepsake 5","desc":"Catch something that is alive.","icon":"hook","k":"fish","n":1},
+{"id":"bigfish","name":"Sample keepsake 6","desc":"Catch a fish of 90 cm or more.","icon":"hook"},
+{"id":"boots","name":"Sample keepsake 7","desc":"Find two boots.","icon":"boots"}
+]

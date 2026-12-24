@@ -9,6 +9,9 @@ import enemies from './content/enemies.json';
 import conditions from './content/conditions.json';
 import challenges from './content/challenges.json';
 import roads from './content/roads.json';
+import hats from './content/hats.json';
+import keeps from './content/keepsakes.json';
+import duos from './content/duos.json';
 import type { ItemDef, ProfDef, SetDef, SkillDef, SpeciesDef, TraitDef, Stats } from './types';
 
 export interface EnemyDef {
@@ -22,12 +25,17 @@ export const SPECIES = idx<SpeciesDef>(species);
 export const TRAITS = idx<TraitDef>(traits);
 export const REACTIONS = idx<TraitDef>(reactions);
 export const SKILLS = idx<SkillDef>(skills);
+/** What two characters can only do together, one for each pair of weapon kinds. */
+export const DUOS = idx<SkillDef & { pair: string[] }>(duos);
 export const SETS = idx<SetDef>(sets);
 export const ITEMS = idx<ItemDef>(items);
 export const ENEMIES = idx<EnemyDef>(enemies);
 export const CONDS = idx<{ id: string; name: string; desc: string; icon: string }>(conditions);
 /** Ways into an area: the weather that every fight on it will have, and what the party finds on the way. */
 export const ROADS = idx<{ id: string; cond: string; name: string; text: string; fx: any[] }>(roads);
+export const HATS = idx<{ id: string; name: string }>(hats);
+/** Goals that a group keeps for good. `k` and `n` count something over one run; the others are given out by name. */
+export const KEEPS = idx<{ id: string; name: string; desc: string; icon: string; k?: string; n?: number; hat?: string; /** only makes sense with somebody else */ duo?: boolean }>(keeps);
 export const CHALLENGES = idx<{ id: string; name: string; desc: string }>(challenges);
 export const PERSONALITIES: Record<string, { name: string; desc: string }> = {
   valiente: { name: 'Brave', desc: '+1 strength. You jump in first and ask later.' },

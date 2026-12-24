@@ -1,9 +1,10 @@
 import { area, maxHp, skillOf, weapon } from '../../shared/combat';
-import { ITEMS, SETS, SKILLS, STATUS } from '../../shared/content';
+import { DUOS, ITEMS, SETS, SKILLS, STATUS } from '../../shared/content';
 import { DIRS, at } from '../../shared/grid';
 import type { Ev, Pt, Tile, Unit } from '../../shared/types';
 import { duck, music, sfx } from '../audio';
-import { banner, cine, curtain, toast, wave } from '../ui/show';
+import { bite, caught } from '../ui/fish';
+import { banner, cine, curtain, cutin, toast, wave } from '../ui/show';
 import { arc, freeze, hop, lunge, pace, pose, slide, tween, wait, walk } from './anim';
 import { cfg, G, run, View } from './app';
 import * as fx from './fx';
@@ -53,7 +54,8 @@ export class Director {
         if (e.path.length === 1) { const far = Math.abs(p.x - v.x) + Math.abs(p.y - v.y); sfx('salto'); if (far > 0) await arc(w, v, p, 0.3, far > 1 ? 1.4 : 0.4); v.f = e.f; return; }
         if (v.team === 1 || v.owner !== G.you) this.follow(p); await walk(w, e.u, e.path, 7.5, () => sfx('paso', 0.5)); v.f = e.f; return; }
       case 'face': if (v) v.f = e.f; return;
-      case 'act': return this.act(e, v);
+      case 'act': return DUOS[e.skill] && v && this.mate ? this.together(e, v, this.mate) : this.act(e, v);
+      case 'duo': { const m = w.units.get(e.by); if (!v || !m) return; this.mate = m; w.clearOverlays(['move', 'attack', 'path', 'select', 'cursor', 'dim', 'heal', 'areaheal']); for (const q of [v, m]) { pose(q, 'cast', 1.6); fx.ring(w, q, q.owner ? 0x58d0ff : 0xffc850, 1.6, 0.6); fx.sparkle(w, q, q.owner ? 0x9ae0ff : 0xffe08a, 16); } duck(0.25, 2.2); sfx('junta'); if (navigator.vibrate) navigator.vibrate([20, 40, 20]); await wait(cutin(v.u as Unit, m.u as Unit, DUOS[e.skill].name)); return; }
       case 'dmg': { if (!v) return; v.hpShown = e.hp; if (!e.n) return; const el = e.el as string | undefined; floatText(e.u, String(e.n), e.crit ? 'crit' : 'dano', e.crit ? undefined : v.team === 0 ? '#ff9c90' : DMG[el || ''] || '#fff6e0'); pose(v, 'hurt', 0.28); v.flash = 1; v.shake = 0.25; sfx(e.crit ? 'critico' : 'golpe'); freeze(e.crit ? 0.11 : 0.05); const p = { x: v.x, y: v.y }; if (el && !['fall', 'poison', 'fuego', 'hielo', 'rayo', 'luz', 'sombra', 'tierra', 'viento'].includes(el)) fx.puff(w, p, 0xffffff); else fx.puff(w, p, e.crit ? 0xffe070 : 0xfff0d0, e.crit ? 22 : 9, { speed: e.crit ? 4 : 2.4, up: 1.6, life: 0.35, size: 0.075 });
         if (e.crit) { w.shakeAmt = 0.35; if (!cfg.calm) { w.punch = 1; w.lookAt(p.x, p.y, 0.25); } if (!cfg.calm) w.flashScreen(0xfff4d0, 0.28); if (navigator.vibrate) navigator.vibrate(30); } await wait(e.crit ? 0.42 : 0.24); return; }
       case 'miss': { if (!v) return; floatText(e.u, 'Miss', 'falla'); sfx('fallo'); const r = DIRS[(v.f + 1) % 4], x0 = v.x, y0 = v.y; await tween(0.22, k => { const a = Math.sin(k * Math.PI) * 0.35; v.x = x0 + r.x * a; v.y = y0 + r.y * a; }); v.x = x0; v.y = y0; return; }
@@ -70,7 +72,9 @@ export class Director {
       case 'spawn': { if (w.units.has(e.unit.id)) return; this.follow(e.unit); fx.beam(w, e.unit, 0xa070ff, 0.6); sfx('aparece'); await wait(0.2); const q = w.addUnit(e.unit); q.maxShown = Math.max(e.unit.base.hp, e.unit.hp); await wait(0.25); return; }
       case 'tele': w.setOverlay('tele', e.list.flatMap(t => t.tiles)); if (e.list.length) { sfx('amenaza'); e.list.forEach(t => floatText(t.by, t.name, 'nombre')); await wait(0.5); } return;
       case 'float': floatText(e.u, e.text, 'texto', e.color); if (inBattle) await wait(0.15); return;
-      case 'toast': toast(e.text, e.icon); if (e.icon) sfx('objeto'); return;
+      case 'cast': { if (v) { v.sitting = true; v.rest = 9; } sfx('cinta'); if (v?.owner === G.you) bite(e.ms, e); return; }
+      case 'catch': fx.puff(w, e, 0x9ad8ff, 18, { speed: 1, up: 3, grav: 6 }); sfx('objeto'); if (v?.owner === G.you) caught(e); return;
+      case 'toast': toast(e.text, e.icon, e.keep ? 'logro' : ''); if (e.keep) sfx('bien'); if (e.icon) sfx('objeto'); return;
       case 'shake': w.shakeAmt = cfg.calm ? 0 : Math.min(0.5, e.n / 20); return;
       case 'fx': return this.fx(e.k, e);
       case 'cine': await cine(e.lines); return;
@@ -79,6 +83,21 @@ export class Director {
       case 'emote': emoteFx(e.u, e.k); if (v && v.owner !== G.you && !G.solo) wave(e.u, e.k); sfx('cinta'); return;
       case 'ping': w.setOverlay('ping', [e]); fx.beam(w, e, e.p ? 0x58d0ff : 0xffc850, 0.7, 0.5); sfx('ping'); setTimeout(() => w.setOverlay('ping', []), 1800); return;
     }
+  }
+  private mate: ReturnType<typeof G.world.units.get>;
+  /** The strike that takes two. Both of them move, whoever it was that spent the turn. */
+  private async together(e: Extract<Ev, { e: 'act' }>, a: NonNullable<ReturnType<typeof G.world.units.get>>, b: NonNullable<ReturnType<typeof G.world.units.get>>) {
+    const w = G.world, to = { x: e.x, y: e.y }, k = e.skill, sk = DUOS[k], col = fx.EL[sk.el || ''], home = { x: b.x, y: b.y }, cells = area({ map: w.map, units: [], battle: null, rng: null as any, ev: [] }, sk, { x: Math.round(a.x), y: Math.round(a.y) }, to); a.f = e.f; this.follow(to, 0.8);
+    const quake = (n: number, flash = 0.5) => { if (cfg.calm) return; w.shakeAmt = n; w.flashScreen(sk.el === 'fuego' ? 0xffd0a0 : sk.el === 'rayo' ? 0xe8f4ff : 0xfff6dc, flash); if (navigator.vibrate) navigator.vibrate([30, 30, 60]); };
+    if (k === 'duo_ff') { // one from each side, the second one through the air
+      const back = { x: to.x * 2 - Math.round(a.x), y: to.y * 2 - Math.round(a.y) }, land = at(w.map, back.x, back.y) && at(w.map, back.x, back.y)!.t !== 'void' ? back : home; sfx('salto'); pose(b, 'wind', 0.5); await arc(w, b, { x: (land.x + to.x) / 2, y: (land.y + to.y) / 2 }, 0.32, 2.4); pose(a, 'hit', 0.4); pose(b, 'hit', 0.4); void lunge(a, to, 0.6); sfx('tajo'); fx.slash(w, to, 0xffd070, 2); await wait(0.07); sfx('tajo'); fx.slash(w, to, 0x8fe0ff, 2.2); fx.ring(w, to, 0xffffff, 2, 0.4); quake(0.45); freeze(0.14); void wait(0.3).then(() => arc(w, b, home, 0.3, 1.2)); return;
+    }
+    for (const q of [a, b]) pose(q, 'cast', 0.6);
+    if (k === 'duo_fl') { sfx('flecha'); fx.gust(w, b, a, 0xffe0a0); await wait(0.12); pose(a, 'hit', 0.4); sfx('lanza'); fx.gust(w, a, cells[cells.length - 1] || to, 0xffffff); quake(0.3, 0.3); for (const p of cells) { fx.slash(w, p, 0xffe8b0, 1.4); fx.puff(w, p, 0xfff0d0, 10, { speed: 3, up: 1.6 }); await wait(0.05); } return; }
+    if (k === 'duo_fa') { sfx('conjuro'); fx.beam(w, to, 0xffa040, 0.7, 1); const p = w.wx3(to.x, to.y); for (let i = 0; i < 26; i++) w.parts.add({ x: p.x + Math.random() * 0.3, y: p.y + 7 + i * 0.12, z: p.z + Math.random() * 0.3, vy: -17, max: 0.55, size: 0.16, r: 2, g: 1, b: 0.4, floor: p.y }); await wait(0.42); sfx('explosion'); fx.boom(w, to); quake(0.5, 0.45); cells.forEach(q => { fx.hitFx(w, q, 'fuego'); fx.flames(w, q); }); await wait(0.15); return; }
+    if (k === 'duo_ll') { for (const q of [a, b]) { sfx('flecha'); fx.beam(w, q, 0xfff0c0, 0.4, 0.4); await wait(0.1); } await wait(0.2); for (let r = 0; r < 3; r++) { sfx('flecha'); for (const p of cells) for (let i = 0; i < 2; i++) void this.drop({ x: p.x + Math.random() * 0.7 - 0.35, y: p.y + Math.random() * 0.7 - 0.35 }, 5.5, Math.random() * 0.12); await wait(0.13); } quake(0.35, 0.25); cells.forEach(p => fx.hitFx(w, p)); await wait(0.1); return; }
+    if (k === 'duo_la') { sfx('conjuro'); fx.puff(w, b, 0xffe860, 14, { speed: 0.8, up: 2, grav: -1 }); fx.gust(w, b, a, 0xffe860); await wait(0.16); sfx('flecha'); await fx.shoot(w, a, to, 'arrow', 0xffe860); sfx('rayo'); fx.bolt(w, to); fx.bolt(w, to, 0xffffff); quake(0.35, 0.4); await wait(0.1); return; }
+    sfx('luz'); for (const q of [a, b]) fx.beam(w, q, 0xffe8b0, 0.8, 0.8); await wait(0.25); fx.beam(w, to, 0xfff0c0, 1.4, 3.4); fx.ring(w, to, 0xffe8a0, 4, 0.8); sfx('explosion', 0.6); quake(0.3, 0.8); cells.forEach(p => { fx.sparkle(w, p, 0xffe8b0, 7); fx.hitFx(w, p, 'luz'); }); await wait(0.25); void col;
   }
   /** A guardian does not simply vanish: silence, the light escaping from it, and then one last blast. */
   private async finale(v: NonNullable<ReturnType<typeof G.world.units.get>>) {

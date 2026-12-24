@@ -2,6 +2,7 @@ import { createHash, randomBytes, randomInt } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, copyFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { WebSocket } from 'ws';
+import { mend } from '../shared/mend';
 import { newCampaign, SAVE_VERSION, Session } from '../shared/session';
 import type { Campaign, Ev } from '../shared/types';
 
@@ -27,13 +28,13 @@ export class Store {
     return null;
   }
 }
-export function migrate(c: Campaign): Campaign { if (c.v > SAVE_VERSION) throw new Error('save from a newer version'); c.v = SAVE_VERSION; c.chat ??= []; return c; }
+export function migrate(c: Campaign): Campaign { if (c.v > SAVE_VERSION) throw new Error('save from a newer version'); c.v = SAVE_VERSION; const odd = mend(c); if (odd.length) console.log('room', c.code, 'had things this version does not know:', odd.join(' · ')); return c; }
 
 class Room {
   s: Session; clients = new Set<Client>(); dirty = false; timer: NodeJS.Timeout | null = null; touched = Date.now(); grace = new Map<number, { t: NodeJS.Timeout; at: number }>();
   constructor(public c: Campaign, private store: Store, private graceMs: number) {
     c.players.forEach(p => { if (p) { p.online = false; p.gone = true; } });
-    this.s = new Session(c, { emit: ev => this.broadcast(ev), save: () => this.save() });
+    this.s = new Session(c, { emit: ev => this.broadcast(ev), save: () => this.save() }); this.s.resume(); this.s.ev = [];
   }
   save() { this.dirty = true; this.touched = Date.now(); this.timer ??= setTimeout(() => { this.timer = null; this.flush(); }, 250); }
   flush() { if (!this.dirty) return; try { this.store.write(this.c); this.dirty = false; } catch (e) { console.error('save failed', this.c.code, e); } }

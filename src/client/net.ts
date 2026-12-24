@@ -1,4 +1,5 @@
 import type { Action, Ev } from '../shared/types';
+import { mend } from '../shared/mend';
 import { newCampaign, SAVE_VERSION, Session } from '../shared/session';
 import { cfg, saveCfg, View } from './game/app';
 declare const __BUILD__: string;
@@ -59,9 +60,9 @@ export const soloDrop = async () => { await tx('readwrite', s => s.delete('solo'
 export class Local implements Link {
   private s: Session; private timer = 0; private prev: Saved | null = null;
   constructor(c: View | null, name: string, private on: Handlers) {
-    const camp = c || newCampaign('SOLO', true); camp.players[0] = { ...(camp.players[0] || { token: '', hero: null, comp: null, ready: false }), name, online: true };
+    const camp = c || newCampaign('SOLO', true); mend(camp); camp.players[0] = { ...(camp.players[0] || { token: '', hero: null, comp: null, ready: false }), name, online: true };
     this.s = new Session(camp, { emit: ev => this.on.state(JSON.parse(JSON.stringify(ev)), this.view()), save: () => { clearTimeout(this.timer); this.timer = window.setTimeout(() => this.save(), 200); } });
-    this.on.joined('SOLO', 0); this.on.net('on'); this.on.state([], this.view()); this.save(); addEventListener('pagehide', this.flush);
+    this.s.resume(); this.s.ev = []; this.on.joined('SOLO', 0); this.on.net('on'); this.on.state([], this.view()); this.save(); addEventListener('pagehide', this.flush);
   }
   private view(): View { return JSON.parse(JSON.stringify(this.s.view())); }
   private flush = () => { void this.save(); };

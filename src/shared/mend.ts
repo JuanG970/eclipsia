@@ -1,0 +1,46 @@
+import { CHALLENGES, CONDS, ENEMIES, HATS, ITEMS, KEEPS, PROFS, REACTIONS, ROADS, SKILLS, SPECIES, TRAITS } from './content';
+import events from './content/events.json';
+import story from './content/story.json';
+import type { Campaign, Item, Prompt, Run, Slot, Unit } from './types';
+
+const OBJ = ['rout', 'boss', 'seals', 'survive', 'exit'], CAMP = ['descansar', 'entrenar', 'forjar', 'historia'];
+
+/** Makes a saved room playable by this build, whichever build wrote it. Whatever it doesn't recognise is closed or left out, and the players carry on. Returns what it had to change. */
+export function mend(c: Campaign): string[] {
+  const out: string[] = [], keep = <T>(l: T[] | undefined, ok: (x: T) => boolean, what: string): T[] => (l || []).filter(x => { const y = ok(x); if (!y) out.push(`${what} ${JSON.stringify(x).slice(0, 80)}`); return y; });
+  c.chat ??= []; c.meta.unlocks ??= []; c.meta.endings ??= [];
+  for (const p of c.players) {
+    if (p?.hero && (!PROFS[p.hero.prof] || !SPECIES[p.hero.look?.species])) { out.push('hero ' + p.hero.prof); p.hero = null; p.ready = false; }
+    if (p?.hero?.look.hat && !HATS[p.hero.look.hat]) { out.push('hat ' + p.hero.look.hat); delete p.hero.look.hat; } if (p?.comp && !story.companions.some(q => q.id === p.comp)) { out.push('companion ' + p.comp); p.comp = null; p.ready = false; }
+  }
+  if (c.end?.keeps) c.end.keeps = c.end.keeps.filter(k => KEEPS[k]);
+  if (!['lobby', 'run', 'end'].includes(c.stage) || (c.stage === 'run' && !c.run) || (c.stage === 'end' && !c.end)) { out.push('stage ' + c.stage); c.stage = 'lobby'; c.run = null; }
+  const r = c.run; if (!r) return out; const item = (i?: Item) => !!i && !!ITEMS[i.id];
+  r.bag = keep(r.bag, item, 'item'); if (r.gifts) r.gifts = keep(r.gifts, g => item(g.item), 'gift'); for (const k of Object.keys(r.shop || {})) r.shop[k] = keep(r.shop[k], s => item(s.item), 'item for sale');
+  r.units = keep(r.units, u => u.team === 0 || !!ENEMIES[u.prof], 'enemy'); for (const u of r.units) if (u.team === 0) mendUnit(u, out);
+  if (r.road && !ROADS[r.road]) { out.push('road ' + r.road); delete r.road; } if (r.cast) r.cast = keep(r.cast, k => !!ENEMIES[k], 'enemy kind'); if (r.kept) r.kept = r.kept.filter(k => KEEPS[k]);
+  const b = r.battle; if (b) {
+    if (b.cond && !CONDS[b.cond]) { out.push('weather ' + b.cond); delete b.cond; } if (b.challenge && !CHALLENGES[b.challenge.id]) { out.push('challenge ' + b.challenge.id); delete b.challenge; }
+    if (!OBJ.includes(b.obj?.k) || (b.obj.k === 'boss' && !r.units.some(u => u.id === (b.obj as any).id))) { out.push('goal ' + b.obj?.k); b.obj = { k: 'rout' }; }
+  }
+  r.pending = keep(r.pending.map(q => ({ ...q, options: keep(q.options, o => known(o.k, o.v), 'choice') })), q => q.options.length > 0 && r.units.some(u => u.id === q.unit), 'empty choice');
+  if (r.prompt) { const q = promptOf(r, r.prompt); if (!q) { out.push('vote ' + r.prompt.title); dropPrompt(r); } else r.prompt = q; }
+  return out;
+}
+const known = (k: string, v: string) => (k === 'skill' ? !!SKILLS[v] : k === 'passive' ? !!TRAITS[v] : k === 'reaction' ? !!REACTIONS[v] : k === 'gear' ? !!ITEMS[v] : k === 'camp' ? CAMP.includes(v) : k === 'stat');
+function mendUnit(u: Unit, out: string[]) {
+  if (!PROFS[u.prof]) { out.push('profession ' + u.prof); u.prof = Object.keys(PROFS)[0]; } const P = PROFS[u.prof];
+  for (const s of Object.keys(u.gear) as Slot[]) if (!u.gear[s] || !ITEMS[u.gear[s]!.id]) { out.push('gear ' + u.gear[s]?.id); delete u.gear[s]; } if (!u.gear.weapon) u.gear.weapon = { uid: 'w' + u.id, id: P.weapon };
+  const n = u.known.length + u.skills.length; u.known = u.known.filter(s => SKILLS[s]); u.skills = u.skills.filter(s => SKILLS[s]); if (u.known.length + u.skills.length < n) out.push('skill of ' + u.name); if (!u.skills.length) { u.skills = [...P.start]; u.known = [...new Set([...u.known, ...P.start])]; }
+  u.passives = (u.passives || []).filter(t => TRAITS[t]); u.knownReactions = (u.knownReactions || []).filter(t => REACTIONS[t]); if (u.reaction && !REACTIONS[u.reaction]) { out.push('reaction ' + u.reaction); delete u.reaction; } if (u.look?.hat && !HATS[u.look.hat]) { out.push('hat ' + u.look.hat); delete u.look.hat; }
+}
+/** The vote with only the answers this build can carry out, or null when none is left. */
+function promptOf(r: Run, q: Prompt): Prompt | null {
+  const only = (ok: (id: string) => boolean): Prompt | null => { const options = q.options.filter(o => ok(o.id)); if (!options.some(o => !o.locked)) return null; return { ...q, options, votes: q.votes.map(v => (v && options.some(o => o.id === v) ? v : null)) }; };
+  if (q.kind === 'travel') return r.floor?.rooms.some(n => n.id === q.data?.to) ? q : null; if (q.kind === 'depart') return q.data?.to ? q : null;
+  if (q.kind === 'event') { if (q.data?.road) return only(id => !!ROADS[id]); const e = (events as { id: string; options: { id: string }[] }[]).find(z => z.id === q.data?.ev); return e ? only(id => e.options.some(o => o.id === id)) : null; }
+  if (q.kind === 'final') return q.data?.final === 'pre' ? only(id => story.final.options.some(o => o.id === id)) : q.data?.final === 'post' ? only(id => id in story.endings) : null;
+  return null;
+}
+/** Closes a vote that can't go on. The place it was in counts as finished, so the way out opens. */
+export function dropPrompt(r: Run) { const ev = r.prompt?.kind === 'event' && !r.prompt.data?.road; r.prompt = null; if (ev && !r.battle) { r.scene.cleared = true; const n = r.floor?.rooms.find(q => q.id === r.room); if (n) n.cleared = true; } }

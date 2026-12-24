@@ -155,5 +155,5 @@ export function parseMap(biome: Biome, hs: string[], ts: string[], ps: string[],
   return { w, h, tiles, biome, ...extra };
 }
 export const TM: Record<string, Terrain> = { s: 'snow', d: 'dirt', p: 'stone', w: 'wood', i: 'ice', '~': 'water', g: 'grass', m: 'moss', b: 'bridge', c: 'carpet', '.': 'void', a: 'sand' };
-export const PM: Record<string, Prop> = { X: 'xmas', P: 'pine', H: 'house', F: 'fire', B: 'bench', S: 'stall', L: 'lantern', b: 'barrel', c: 'crate', W: 'well', N: 'snowman', A: 'anvil', T: 'table', G: 'gifts', f: 'fence', t: 'tent', g: 'glowtree', M: 'bigshroom', s: 'shelf', Z: 'bed', K: 'cart', u: 'bush', o: 'bloom', p: 'pillar', q: 'crystal', a: 'arch' };
+export const PM: Record<string, Prop> = { X: 'xmas', P: 'pine', H: 'house', F: 'fire', B: 'bench', S: 'stall', L: 'lantern', b: 'barrel', c: 'crate', W: 'well', N: 'snowman', A: 'anvil', T: 'table', G: 'gifts', f: 'fence', t: 'tent', g: 'glowtree', M: 'bigshroom', s: 'shelf', Z: 'bed', K: 'cart', u: 'bush', o: 'bloom', p: 'pillar', q: 'crystal', a: 'arch', r: 'hole' };
 export { refugeScene } from './content/places';
