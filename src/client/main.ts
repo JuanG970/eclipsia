@@ -72,10 +72,10 @@ let since = Date.now(), quiet = false; for (const e of ['pointerdown', 'keydown'
 /** Is the other one waiting for something that only this phone can do? */
 const owed = () => { const s = G.s, r = run(); if (!s || !r || G.solo || !online(1 - G.you)) return false; const b = r.battle; if (b) return b.phase === 0 && !D.busy && r.units.some(u => u.team === 0 && u.owner === G.you && !u.down && !u.acted); return !!r.prompt && !r.prompt.duel && !r.prompt.votes[G.you]; };
 /** A phone left on the table with its screen on counts as one that has been put away, so the other one is never stuck waiting for it. */
-setInterval(() => { if (!owed()) since = Date.now(); else if (!quiet && !document.hidden && Date.now() - Math.max(since, G.touched) > 150_000) { quiet = true; link?.idle?.(true); } }, 5000);
+setInterval(() => { if (!owed()) since = Date.now(); else if (!quiet && !document.hidden && Date.now() - Math.max(since, G.touched) > (run()?.battle ? 80_000 : 150_000)) { quiet = true; link?.idle?.(true); } }, 5000);
 async function awake() { const r = run(), want = !!r && !document.hidden && (document.body.classList.contains('hogar') || Date.now() - G.touched < 240_000); try { if (want && !wake) { wake = await (navigator as any).wakeLock?.request('screen'); wake?.addEventListener('release', () => { wake = null; }); } else if (!want && wake) { await wake.release(); wake = null; } } catch { /* not allowed in low power mode */ } }
 /** The other one can see that you have your head in a bag, a shop or a map. */
-const LOOKS: Record<string, string> = { ficha: 'bag', eleccion: 'bag', tienda: 'coin', mapa: 'map' }; let looks: string | undefined;
+const LOOKS: Record<string, string> = { ficha: 'bag', eleccion: 'star', ajena: 'star', tienda: 'coin', mapa: 'map', chat: 'chat', nombre: 'book' }; let looks: string | undefined;
 setInterval(() => { const k = run() && !run()!.battle ? wins.map(q => LOOKS[q.id]).find(Boolean) : undefined; if (k !== looks) { looks = k; if (!run()?.battle) G.sel(undefined, undefined, undefined, k); } }, 500);
 setInterval(awake, 5000); document.addEventListener('visibilitychange', () => { unlockAudio(); void awake(); });
 w.renderer.domElement.addEventListener('webglcontextlost', e => {

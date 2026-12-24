@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { act, addStatus, alive, forecast, maxHp, moveRange, moveUnit, setCounts, skillOf, stats, validAct } from '../src/shared/combat';
+import { act, addStatus, alive, endPhase, forecast, maxHp, moveRange, moveUnit, setCounts, skillOf, stats, validAct } from '../src/shared/combat';
 import { ITEMS, SETS } from '../src/shared/content';
 import { key } from '../src/shared/grid';
 import { ctx, field, tile, unit } from './helpers';
@@ -50,5 +50,11 @@ describe('equipment sets', () => {
       const u = unit('espadachin', 0, 1, 1), pieces = Object.values(ITEMS).filter(i => i.set === s.id && i.kind !== 'weapon'); expect(pieces.length).toBe(3); const own = (n: number) => { u.gear = { weapon: u.gear.weapon }; pieces.slice(0, n).forEach(p => { (u.gear as any)[p.kind] = { uid: p.id, id: p.id }; }); return stats(u); };
       own(1); expect(setCounts(u)[s.id]).toBe(1); if (s.b3.flag) { expect(own(2).flags.has(s.b3.flag)).toBe(false); expect(own(3).flags.has(s.b3.flag)).toBe(true); expect(own(2).flags.has(s.b3.flag)).toBe(false); } expect(maxHp(u)).toBeGreaterThan(0);
     }
+  });
+});
+describe('being pinned', () => {
+  it('leaves everybody one turn to walk in between', () => {
+    const u = unit('espadachin', 0, 1, 1), c = ctx(field(), [u]), b = c.battle!, pinned = () => u.st.some(s => s.id === 'root'); addStatus(c, u, 'root', 1); expect(pinned()).toBe(true); endPhase(c, 0); expect(pinned()).toBe(false); addStatus(c, u, 'root', 1); expect(pinned()).toBe(false); b.turn++; endPhase(c, 0); addStatus(c, u, 'root', 1); expect(pinned()).toBe(true);
+    const e = unit('espadachin', 1, 3, 1); c.units.push(e); for (let i = 0; i < 2; i++) { addStatus(c, e, 'root', 1); expect(e.st.some(s => s.id === 'root')).toBe(true); endPhase(c, 1); }
   });
 });

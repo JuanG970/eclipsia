@@ -1,6 +1,6 @@
 import type { Look } from '../../shared/types';
 import { Pix } from './pix';
-export const FW = 64, FH = 56, FOOT = 51, CX = 29;
+export const FW = 64, FH = 56, FOOT = 51, CX = 29, UP = 0;
 export const CLOTH = ['#b23a3f', '#d9a441', '#3f7f56', '#3c6fae', '#6a4aa8', '#c96f3a', '#e4dcc8', '#4a4458', '#2f8d8c', '#b0528c'];
 export const HAIR = ['#2b2230', '#5a3524', '#8c5a2e', '#d2a04a', '#a8412f', '#e8d9b0', '#7a5bb8', '#dfe4ee', '#3f8f86', '#d97fa0'];
 export const SKINS: Record<string, string[]> = {
@@ -11,7 +11,7 @@ export const SKINS: Record<string, string[]> = {
 export const HAIR_NAMES = ['Shaved', 'Short', 'Messy', 'Ponytail', 'Long', 'Braid', 'Curls', 'Mane'];
 export type Frame = 'idle0' | 'idle1' | 'walk0' | 'walk1' | 'walk2' | 'walk3' | 'wind' | 'hit' | 'cast' | 'hurt' | 'down' | 'sit';
 export const FRAMES: Frame[] = ['idle0', 'idle1', 'walk0', 'walk1', 'walk2', 'walk3', 'wind', 'hit', 'cast', 'hurt', 'down', 'sit'];
-export interface Dress { look: Look; prof: string; weapon: string; metal?: string }
+export interface Dress { look: Look; prof: string; weapon: string; metal?: string; big?: boolean }
 /** Placeholder figure: head, body and legs in the chosen colours. The real drawings are not in this repository yet. */
 export function person(d: Dress, fr: Frame, back: boolean): Pix {
   const p = new Pix(FW, FH), L = d.look, skin = (SKINS[L.species] || SKINS.aureliano)[L.skin] || '#d8a888', hair = HAIR[L.hairColor] || HAIR[0], c1 = CLOTH[L.c1] || CLOTH[0], c2 = CLOTH[L.c2] || CLOTH[1], down = fr === 'down', lean = fr === 'hit' ? 3 : fr === 'wind' || fr === 'hurt' ? -2 : 0, step = fr === 'walk0' ? 2 : fr === 'walk2' ? -2 : 0, y = down ? 14 : fr === 'idle1' ? 1 : 0;

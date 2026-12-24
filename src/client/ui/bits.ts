@@ -1,15 +1,15 @@
 import { moodOf } from '../../shared/content/bosses';
 import { harmless, leadNote } from '../../shared/content/tricks';
-import { ache, blendOf, Ctx, maxHp, maxMp, perk, rank, ROUGH, setCounts, skillOf, stats, weapon } from '../../shared/combat';
+import { ache, blendOf, Ctx, maxHp, maxMp, perk, rank, ROUGH, setCounts, skillOf, stats, tier, weapon } from '../../shared/combat';
 import { ASPECT_NAME, BEATS, BLENDS, DUOS, EL_NAME, ENEMIES, ITEMS, PROFS, REACTIONS, SETS, SKILLS, SPECIES, STATUS, TRAITS, TWISTS } from '../../shared/content';
 import { STATN } from '../../shared/session';
 import type { Item, ItemDef, SkillDef, Unit } from '../../shared/types';
-import { portrait } from '../art/tex';
+import { night, portrait } from '../art/tex';
 import { h, icon } from './dom';
 import { ST_ICON } from '../game/tags';
 import { G, run } from '../game/app';
 const faces = new Map<string, HTMLCanvasElement>();
-export function face(u: Partial<Unit>, scale = 2): HTMLCanvasElement { const k = [u.id, u.prof, u.species, JSON.stringify(u.look || u.sprite), u.gear?.weapon?.id, u.comp, u.boot, u.silly, u.flakes, scale].join('|'); let c = faces.get(k); if (!c) { if (faces.size > 80) faces.clear(); c = portrait(u, scale); faces.set(k, c); } const n = document.createElement('canvas'); n.width = c.width; n.height = c.height; n.getContext('2d')!.drawImage(c, 0, 0); n.className = 'cara'; return n; }
+export function face(u: Partial<Unit>, scale = 2): HTMLCanvasElement { const k = [u.id, u.prof, u.species, JSON.stringify(u.look || u.sprite), u.gear?.weapon?.id, u.comp, u.boot, u.silly, u.flakes, night.heads, scale].join('|'); let c = faces.get(k); if (!c) { if (faces.size > 80) faces.clear(); c = portrait(u, scale); faces.set(k, c); } const n = document.createElement('canvas'); n.width = c.width; n.height = c.height; n.getContext('2d')!.drawImage(c, 0, 0); n.className = 'cara'; return n; }
 export const bar = (v: number, m: number, cls: string, after?: number) => h('div.barra.' + cls, null, after !== undefined && after < v ? h('b', { style: `width:${Math.max(0, (v / m) * 100)}%` }) : null, h('i', { style: `width:${Math.max(0, Math.min(100, ((after ?? v) / m) * 100))}%` }), after !== undefined && after > v ? h('u', { style: `left:${(v / m) * 100}%;width:${((after - v) / m) * 100}%` }) : null);
 export const btn = (l: string, f: () => void, cls = 'n', o: any = {}) => h('button.boton.' + cls, { onclick: f, 'data-k': l, ...o }, l);
 /** What this pair calls one of their moves for two. */
@@ -50,7 +50,7 @@ const plain = (k: string, d: number, own: string): string => { const up = d > 0;
 const worthy = (k: string) => ['reach', 'power', 'hp', 'str', 'mag', 'def', 'mov'].includes(k);
 export const deltaRow = (u: Unit, it: Item, short = false) => { const d = ITEMS[it.id], own = statOf(u)!, odd = d.kind === 'weapon' && d.stat !== own, all = delta(u, it).filter(q => !(odd && q.k === 'power')), top = short ? all.filter(q => worthy(q.k) || (q.k === 'crit' && Math.abs(q.b - q.a) >= 8)) : all, l = (top.length ? top : all).slice(0, short ? 3 : 99); if (short && !odd) { const w = new Map<string, boolean>(); for (const q of all) { const t = plain(q.k, q.b - q.a, own); if (t && w.size < 3) w.set(t, q.b > q.a); } if (w.size) return h('div.deltas.llano', null, [...w].map(([t, up]) => h('span.' + (up ? 'mas' : 'menos'), null, t))); } return h('div.deltas', null, odd ? h('span.menos', null, `Needs ${STATN[d.stat!]}. ${u.name} fights with ${STATN[own]}`) : null, l.length || odd ? l.map(q => h('span.' + (q.b > q.a ? 'mas' : 'menos'), null, `${STATN[q.k] || q.k} ${q.a}→${q.b}`)) : h('span', null, 'No change')); };
 export function statGrid(u: Unit): HTMLElement { const r = run(), s = stats(u, r?.battle ? { map: r.scene.map, units: r.units, battle: r.battle, rng: null as any, ev: [] } : null), w = weapon(u); return h('div.stats', null, h('span', null, icon(u.aspect === 'filo' ? 'filo' : w.aspect, 20), 'power ', h('b', null, w.might)), KEYS.filter(k => k !== 'eva' || s.eva).map(k => h('span', null, icon(k === 'crit' ? 'star' : k === 'eva' ? 'wind' : 'stat_' + k, 20), STATN[k] + ' ', h('b', null, Math.round(s[k]) + (k === 'crit' ? '%' : ''))))); }
-export const statusRow = (u: Unit) => h('div.estados', null, u.st.filter(s => STATUS[s.id]).map(s => h('span.' + (STATUS[s.id].good ? 'bien' : 'mal'), { tip: STATUS[s.id].desc.replace(/^\d+/, n => String(run()?.battle && ache({ battle: run()!.battle, rough: ROUGH[run()!.area] } as Ctx, u, s.id) || n)) }, icon(ST_ICON[s.id], 18), `${STATUS[s.id].name}${s.n < 50 ? ` (${s.n})` : ''}`)));
+export const statusRow = (u: Unit) => h('div.estados', null, u.st.filter(s => STATUS[s.id]).map(s => h('span.' + (STATUS[s.id].good ? 'bien' : 'mal'), { tip: STATUS[s.id].desc.replace(/^\d+/, n => String(run()?.battle && ache({ battle: run()!.battle, rough: ROUGH[tier(run()!)] } as Ctx, u, s.id) || n)) }, icon(ST_ICON[s.id], 18), `${STATUS[s.id].name}${s.n < 50 ? ` (${s.n})` : ''}`)));
 /** What a veteran's trick means when it is not yours. */
 const TRICKS: Record<string, string> = { contragolpe: 'Hits back much harder (+7).', replica: 'Hits back from up to 5 tiles away.', sombra: 'Hits back even from behind.', espinas: 'Every blow up close costs you 6 health.', reflejo_acido: 'Touching it poisons you.', contrapunto: 'When it gets hurt, it heals its friends within 2 tiles for 4.' };
 /** Short card with what matters about someone. */

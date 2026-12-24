@@ -120,13 +120,15 @@ export function closeSpots(s: Scene, r: Rng, n: number): Pt[] {
 }
 /** Main paths. The veteran is always on the way: its loot decides whether the guardian is beatable. A new group meets the first one. */
 const PATHS: RoomKind[][] = [['start', 'fight', 'event', 'elite', 'camp', 'fight', 'boss'], ['start', 'event', 'fight', 'camp', 'elite', 'fight', 'boss'], ['start', 'fight', 'camp', 'fight', 'event', 'elite', 'boss'], ['start', 'fight', 'elite', 'camp', 'event', 'fight', 'boss'], ['start', 'fight', 'event', 'fight', 'elite', 'camp', 'boss']];
+/** Past the end of the road an hour is shorter. */
+const HOURS: RoomKind[][] = [['start', 'fight', 'elite', 'camp', 'boss'], ['start', 'event', 'fight', 'elite', 'boss'], ['start', 'fight', 'camp', 'elite', 'boss']], ASIDE: RoomKind[][] = [['treasure', 'event'], ['fight', 'treasure'], ['event', 'treasure']];
 /** Rooms are numbered along the main path first, so everything after that is a detour. */
 export const detour = (n: RoomNode) => +n.id.slice(1) >= PATHS[0].length;
 /** Side rooms, in the order they look for a place. */
 const SIDES: RoomKind[][] = [['fight', 'treasure', 'event'], ['elite', 'treasure', 'event'], ['fight', 'treasure', 'event', 'event'], ['fight', 'fight', 'treasure']];
 /** Floor layout: a main path on a grid with optional side rooms. */
-export function genFloor(seed: number, area: number, familiar = true): Floor {
-  const r = new Rng(seed), main = familiar ? r.pick(PATHS) : PATHS[0], sides = familiar ? r.pick(SIDES) : SIDES[0];
+export function genFloor(seed: number, area: number, familiar = true, hour = false): Floor {
+  const r = new Rng(seed), main = hour ? r.pick(HOURS) : familiar ? r.pick(PATHS) : PATHS[0], sides = hour ? r.pick(ASIDE) : familiar ? r.pick(SIDES) : SIDES[0];
   for (let tries = 0; ; tries++) {
     const pos: Pt[] = [{ x: 0, y: 0 }], used = new Set(['0,0']); let ok = true, last = -1;
     for (let i = 1; i < main.length; i++) {
@@ -136,7 +138,7 @@ export function genFloor(seed: number, area: number, familiar = true): Floor {
     if (!ok && tries < 200) continue;
     const rooms: RoomNode[] = main.map((kind, i) => ({ id: 'r' + i, gx: pos[i].x, gy: pos[i].y, kind, links: [], visited: false, cleared: false, seen: false }));
     for (let i = 1; i < rooms.length; i++) { rooms[i].links.push(rooms[i - 1].id); rooms[i - 1].links.push(rooms[i].id); }
-    let n = rooms.length;
+    let n = PATHS[0].length;
     for (const kind of sides) {
       const hosts = r.shuffle(rooms.filter(q => !['boss', 'start', 'treasure'].includes(q.kind) && (kind !== 'treasure' || q.kind === 'elite' || true)));
       for (const hst of kind === 'treasure' ? [...hosts].sort((a, b) => (b.kind === 'elite' ? 1 : 0) - (a.kind === 'elite' ? 1 : 0)) : hosts) {

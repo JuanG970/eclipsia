@@ -247,3 +247,8 @@ button.enlace{background:none;border:0;padding:8px 4px;margin:-8px 0;color:var(-
 .boton.cuenta{position:relative}.boton.cuenta>i{position:absolute;left:0;right:0;bottom:-3px;height:5px;background:#5a2c12;transform-origin:left;animation:cuenta 5s linear forwards}@keyframes cuenta{to{transform:scaleX(0)}}
 .chispa::before{content:'';position:absolute;inset:-9px -6px}
 body:has(#sala:not([hidden])) #toasts{top:calc(var(--st) + 6px)}@media (max-height:520px) and (orientation:landscape){body:has(#sala:not([hidden])) #toasts{top:calc(var(--st) + 92px)}}
+.seguir:empty{display:none}.fondo .seguir{flex:1.7}#final p.pista{text-align:center;margin:12px 0 6px}
+.meta1{min-width:0;flex:0 1 auto}
+.meta1 .obj{max-width:100%}
+.meta1 .obj small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fila.apilada{flex-direction:column;margin-top:10px}

@@ -11,8 +11,13 @@ export const has = (u: Unit, id: StatusId) => u.st.find(s => s.id === id);
 export const alive = (u: Unit) => !u.down && u.hp > 0;
 /** Falls, slams, barrels, crystals and traps keep up with how tough the enemies of each area are. The party always takes the plain numbers. */
 export const ROUGH = [1, 1.7, 2.4];
+/** How far along things are: past the end of the road, everything is worth and weighs as much as it did there. */
+export const tier = (r: { area: number; deep?: number }) => (r.deep ? 2 : r.area);
 export const rough = (c: Ctx, u: Unit, n: number) => (u.team === 1 && c.rough ? Math.round(n * c.rough) : n);
 const cond = (c: Ctx | null, id: string) => c?.battle?.cond === id;
+const odd = (c: Ctx | null, id: string) => c?.battle?.odd === id;
+/** How many more tiles a push goes. */
+const gust = (c: Ctx) => (cond(c, 'ligera') ? 1 : 0) + (odd(c, 'gale') ? 1 : 0);
 /** Fire and healing that don't come from a skill still follow the rule of the day. */
 const burnt = (c: Ctx, n: number) => (cond(c, 'brasas') ? Math.round(n * 1.5) : n), kindly = (c: Ctx, n: number) => (cond(c, 'claro') ? Math.round(n * 1.5) : n);
 
@@ -55,6 +60,8 @@ export function stats(u: Unit, c: Ctx | null = null): FullStats {
   if (has(u, 'bless')) s.dmg += 3;
   if (cond(c, 'ligera')) s.jump += 2;
   if (cond(c, 'claro')) s.heal *= 1.5;
+  if (odd(c, 'feet') && !u.boss) s.mov++;
+  if (odd(c, 'heads')) s.crit += 15;
   if (c && c.map) {
     const t = at(c.map, u.x, u.y);
     if (t?.o === 'bush') s.eva += 15;
@@ -192,7 +199,7 @@ export function forecast(c: Ctx, a: Unit, d: Unit, sk: SkillDef, from: Pt = a, i
   if (BEATS[w.aspect] === da) { adv = 1; atk += 2; hit += 15; } else if (BEATS[da] === w.aspect) { adv = -1; atk -= 2; hit -= 15; }
   let side = sideOf(from, d);
   if (d.boss && !isCounter && dist(from, d) === 1 && c.units.some(u => u !== a && u.team === a.team && alive(u) && u.x === d.x * 2 - from.x && u.y === d.y * 2 - from.y)) side = 'back'; // a guardian only shows its back when it has someone on each side
-  if (side === 'side') hit += 10; if (side === 'back') { atk += BACK; hit += 25; crit += 10; notes.push(`From behind +${BACK}`); if (a.passives.includes('oportunista')) crit += 30; }
+  if (side === 'side') hit += 10; if (side === 'back') { const more = odd(c, 'backs') ? BACK * 2 : BACK; atk += more; hit += 25; crit += 10; notes.push(`From behind +${more}`); if (a.passives.includes('oportunista')) crit += 30; }
   const dh = at(c.map, from.x, from.y)!.h - at(c.map, d.x, d.y)!.h;
   if (dh > 0) { atk += Math.min(3, dh); hit += Math.min(3, dh) * 4; notes.push(`High ground +${Math.min(3, dh)}`); } else if (dh < -1) { hit -= 8; notes.push('Uphill'); }
   const allies = c.units.filter(u => u !== a && u.team === a.team && alive(u) && dist(u, from) === 1).length;
@@ -206,7 +213,7 @@ export function forecast(c: Ctx, a: Unit, d: Unit, sk: SkillDef, from: Pt = a, i
     const near = DIRS.some(v => at(c.map, from.x + v.x, from.y + v.y)?.o === 'crystal');
     if (near) { const b = a.species === 'silicario' ? 6 : 3; atk += b; notes.push(`Crystal +${b}`); }
   }
-  let mult = sk.mult ?? 1;
+  let mult = (sk.mult ?? 1) * (odd(c, 'coats') ? 1.25 : 1);
   const wet = has(d, 'wet') || at(c.map, d.x, d.y)?.t === 'water';
   if (el === 'rayo' && wet) { mult *= 2; notes.push('Wet: lightning ×2'); }
   if (el === 'hielo' && wet) notes.push('Wet: will freeze');
@@ -249,7 +256,7 @@ function ground(c: Ctx, p: Pt): string { const t = at(c.map, p.x, p.y); return t
 /** Where a skill sends whoever it hits, and how many tiles. A hook brings them closer, whatever the air is like. */
 function shove(c: Ctx, from: Pt, d: Unit, sk: SkillDef): { dir: number; n: number } | null {
   if (sk.special === 'pull') { const dx = Math.abs(d.x - from.x), dy = Math.abs(d.y - from.y), n = Math.max(dx, dy) - (!dx || !dy ? 1 : 0); return n > 0 ? { dir: dirTo(d, from), n } : null; }
-  return sk.push ? { dir: pushDir(from, d, sk), n: sk.push + (cond(c, 'ligera') ? 1 : 0) } : null;
+  return sk.push ? { dir: pushDir(from, d, sk), n: sk.push + gust(c) } : null;
 }
 /** What thorns do to whoever touches them. */
 const THORNS = 6;
@@ -305,6 +312,7 @@ export function setTile(c: Ctx, x: number, y: number, p: Partial<Tile>, why?: st
 export function addStatus(c: Ctx, u: Unit, id: StatusId, n: number, p?: number) {
   if (!alive(u)) return;
   if (u.boss && ['stun', 'frozen', 'root', 'taunt'].includes(id)) { c.ev.push({ e: 'float', u: u.id, text: 'Resists' }); return; }
+  if (id === 'root' && u.team === 0 && c.battle && !c.battle.hold && u.flags?.loose === c.battle.turn) { c.ev.push({ e: 'float', u: u.id, text: 'Not again!' }); return; } // whoever has just torn themselves loose gets one turn to walk
   if (id === 'poison' && u.species === 'virelio') return;
   if (id === 'burn' && at(c.map, u.x, u.y)?.t === 'water') return;
   const e = has(u, id); if (e) { e.n = Math.max(e.n, n); if (p) e.p = Math.max(e.p || 0, p); } else u.st.push({ id, n, p });
@@ -347,7 +355,7 @@ function kill(c: Ctx, u: Unit, by: Unit | null, how: string) {
 }
 export function push(c: Ctx, u: Unit, dir: number, n: number, src: Unit | null, exact = false) {
   if (!alive(u)) return; if (unpushable(c, u)) { c.ev.push({ e: 'float', u: u.id, text: 'Unmoved' }); return; }
-  const r = pushPath(c, u, dir, n + (!exact && cond(c, 'ligera') ? 1 : 0));
+  const r = pushPath(c, u, dir, n + (exact ? 0 : gust(c)));
   if (src && u.team !== src.team && (r.void || r.fall >= 2)) c.onHelp?.('push', src, 1);
   if (r.void) {
     c.ev.push({ e: 'push', u: u.id, x: r.x, y: r.y, fall: 9, void: true });
@@ -608,13 +616,13 @@ export function startPhase(c: Ctx, team: 0 | 1) {
     if (alive(u) && t?.t === 'water') addStatus(c, u, 'wet', 2);
     if (!alive(u)) continue;
     if (!cond(c, 'seco') || u.boss) { const m = maxMp(u), b = Math.min(m, u.mp + 1 + (u.passives.includes('pulso') ? 2 : 0)); if (b !== u.mp) { u.mp = b; c.ev.push({ e: 'mp', u: u.id, mp: b }); } }
-    for (const s of [...u.st]) if (['guard', 'haste', 'bless', 'shield', 'regen'].includes(s.id)) { if (--s.n <= 0) dropStatus(c, u, s.id); }
+    for (const s of [...u.st]) if (['guard', 'haste', 'bless', 'shield', 'regen'].includes(s.id)) { if (--s.n <= 0) { dropStatus(c, u, s.id); if (s.id === 'root' && c.battle) (u.flags ??= {}).loose = c.battle.turn; } }
     if (has(u, 'frozen') || has(u, 'stun')) { u.moved = u.acted = true; dropStatus(c, u, 'frozen'); dropStatus(c, u, 'stun'); c.ev.push({ e: 'float', u: u.id, text: 'Loses the turn' }); }
   }
   for (const u of c.units) if (u.team === team && alive(u) && stats(u).flags.has('radiant')) for (const a of c.units) if (a.team === team && alive(a) && dist(a, u) <= 2) { heal(c, a, kindly(c, 8)); const s = has(a, 'bless'); if (s) s.n = Math.max(s.n, 2); else addStatus(c, a, 'bless', 2); }
 }
 export function endPhase(c: Ctx, team: 0 | 1) {
-  for (const u of c.units) if (u.team === team) for (const s of [...u.st]) if (['burn', 'poison', 'wet', 'slow', 'mark', 'taunt', 'root', 'acid', 'cheer'].includes(s.id)) { if (--s.n <= 0) dropStatus(c, u, s.id); }
+  for (const u of c.units) if (u.team === team) for (const s of [...u.st]) if (['burn', 'poison', 'wet', 'slow', 'mark', 'taunt', 'root', 'acid', 'cheer'].includes(s.id)) { if (--s.n <= 0) { dropStatus(c, u, s.id); if (s.id === 'root' && c.battle) (u.flags ??= {}).loose = c.battle.turn; } }
 }
 /** Once per round: fire spreads and burns out, smoke clears. */
 export function tickSurfaces(c: Ctx) {

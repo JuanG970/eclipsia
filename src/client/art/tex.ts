@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Pix } from './pix';
-import { person, FRAMES, FW, FH, FOOT, CX, Dress, Frame } from './people';
+import { person, FRAMES, FW, FH, FOOT, CX, UP, Dress, Frame } from './people';
 import { beast, beastSize } from './beasts';
 import { TOPS, TS, tileSide, tileTop } from './scenery';
 import { ITEMS, SETS } from '../../shared/content';
@@ -14,13 +14,15 @@ const sheets = new Map<string, Sheet>(), KEEP = 72;
 const ENEMY_WEAPON: Record<string, string> = { espadachin: 'sword', arquero: 'bow', guardian: 'spear', hechicero: 'staff', sanador: 'scepter', explorador: 'machete', picaro: 'dagger', alquimista: 'flask', geomante: 'staff', cronoguardian: 'sword', armonista: 'lute' };
 /** Two companions are not exactly people. They keep a person's looks in their data, for whoever doesn't know them. */
 export const COMP_ART: Record<string, string> = Object.fromEntries((story.companions as { id: string; art?: string }[]).flatMap(c => c.art ? [[c.id, c.art]] : []));
+/** What kind of night it is, for whatever changes how people look. */
+export const night = { heads: false };
 /** Describes how a unit or villager should be drawn. */
 export function dressOf(u: Partial<Unit> & Partial<Npc>): { key: string; dress?: Dress; beast?: string; snow?: boolean } {
   const fl = (u as Unit).flakes || 0; if (u.snow || fl > 2) { const d = dressOf({ ...u, snow: undefined, flakes: undefined }); return { ...d, key: 'snow|' + d.key, snow: true }; }
-  if (u.sprite?.startsWith('h:')) { const [, pr, sp, c] = u.sprite.split(':'), n = +c; const d: Dress = { look: { species: sp, skin: n % 5, hair: (n * 3) % 8, hairColor: n % 8, c1: 7, c2: n % 10 }, prof: pr, weapon: ENEMY_WEAPON[pr], metal: '#c87a6a' }; return { key: u.sprite, dress: d }; }
+  if (u.sprite?.startsWith('h:')) { const [, pr, sp, c] = u.sprite.split(':'), n = +c; const d: Dress = { look: { species: sp, skin: n % 5, hair: (n * 3) % 8, hairColor: n % 8, c1: 7, c2: n % 10 }, prof: pr, weapon: ENEMY_WEAPON[pr], metal: '#c87a6a', big: night.heads }; return { key: u.sprite + (night.heads ? '|B' : ''), dress: d }; }
   const own = u.sprite || COMP_ART[(u as Unit).comp || '']; if (own) return { key: own, beast: own };
-  const on = fl > 1 ? 'snowman' : (u as Unit).boot ? 'boot' : (u as Unit).silly, L = on === 'beard' ? { ...u.look!, hat: `${u.look!.hat || ''}+beard` } : on ? { ...u.look!, hat: on } : u.look!, w = u.gear?.weapon ? ITEMS[u.gear.weapon.id] : null, wi = w ? w.icon : u.gear ? 'dagger' : '', metal = w?.set ? SETS[w.set].color : undefined;
-  return { key: ['p', u.prof, L.species, L.skin, L.hair, L.hairColor, L.c1, L.c2, wi, metal || '', L.hat || ''].join('|'), dress: { look: L, prof: u.prof!, weapon: wi, metal } };
+  const on = fl > 1 ? 'snowman' : (u as Unit).boot ? 'boot' : (u as Unit).silly, L = on === 'beard' || on === 'moustache' ? { ...u.look!, hat: `${u.look!.hat || ''}+${on}` } : on ? { ...u.look!, hat: on } : u.look!, w = u.gear?.weapon ? ITEMS[u.gear.weapon.id] : null, wi = w ? w.icon : u.gear ? 'dagger' : '', metal = w?.set ? SETS[w.set].color : undefined;
+  return { key: ['p', u.prof, L.species, L.skin, L.hair, L.hairColor, L.c1, L.c2, wi, metal || '', L.hat || '', night.heads ? 'B' : ''].join('|'), dress: { look: L, prof: u.prof!, weapon: wi, metal, big: night.heads } };
 }
 /** The same person without anything on their head. Animals and those who wear nothing give nothing. */
 export const bareOf = (u: Partial<Unit> & Partial<Npc>): Partial<Unit> | null => (u.look && !u.sprite && !COMP_ART[(u as Unit).comp || ''] ? { ...u, boot: undefined, silly: undefined, flakes: undefined, look: { ...u.look, hat: 'none' } } : null);
@@ -32,7 +34,7 @@ export function hatOf(u: Partial<Unit> & Partial<Npc>): HTMLCanvasElement | null
 }
 export function sheetOf(u: Partial<Unit> & Partial<Npc>): Sheet {
   const d = dressOf(u); let s = sheets.get(d.key); if (s) { sheets.delete(d.key); sheets.set(d.key, s); return s; }
-  const sz = d.beast ? beastSize(d.beast) : { w: FW, h: FH, foot: FOOT }, all = new Pix(sz.w * FRAMES.length, sz.h * 2);
+  const up = d.dress?.big ? UP : 0, sz = d.beast ? beastSize(d.beast) : { w: FW, h: FH + up, foot: FOOT + up }, all = new Pix(sz.w * FRAMES.length, sz.h * 2);
   FRAMES.forEach((f, i) => { for (const b of [false, true]) all.blit(d.beast ? beast(d.beast, f, b) : person(d.dress!, f, b), i * sz.w, b ? sz.h : 0); });
   if (d.snow) snowy(all);
   const rg = all.rgba(), alpha = new Uint8Array(all.w * all.h); for (let i = 0; i < alpha.length; i++) alpha[i] = rg[i * 4 + 3]; const canvas = canvasOf(all);
@@ -47,7 +49,7 @@ export function portrait(u: Partial<Unit> & Partial<Npc>, scale = 3, full = fals
   const s = sheetOf(u), c = document.createElement('canvas'), pw = full ? s.w : Math.min(s.w, 30), ph = full ? s.h : Math.min(s.h, 28); c.width = pw * scale; c.height = ph * scale; const g = c.getContext('2d')!; g.imageSmoothingEnabled = false;
   if (!full && s.h > 60) { // something this size would only show its horns: step back until the head and shoulders fit
     let x0 = s.w, x1 = 0, y0 = s.h, y1 = 0; for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) if (s.alpha[y * s.tw + x]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-    const q = Math.max(30, Math.min(x1 - x0 + 3, (y1 - y0) * 0.72)), k = ph / pw; g.imageSmoothingEnabled = q > pw * scale; g.drawImage(s.canvas, Math.max(0, Math.min(s.w - q, s.cx + 4 - q / 2)), Math.max(0, y0 - 1), q, q * k, 0, 0, c.width, c.height); return c;
+    const q = s.h === FH + UP ? 46 : Math.max(30, Math.min(x1 - x0 + 3, (y1 - y0) * 0.72)), k = ph / pw; g.imageSmoothingEnabled = q > pw * scale; g.drawImage(s.canvas, Math.max(0, Math.min(s.w - q, s.cx + 4 - q / 2)), Math.max(0, y0 - 1), q, q * k, 0, 0, c.width, c.height); return c;
   }
   const b = s.alpha; let top = s.h; for (let y = 0; y < s.h && top === s.h; y++) for (let x = 0; x < s.w; x++) if (b[y * s.tw + x]) { top = y; break; }
   const sy = full ? 0 : Math.max(0, Math.min(s.h - ph, top)), sx = full ? 0 : Math.max(0, Math.min(s.w - pw, s.cx + (u.sprite && !u.sprite.startsWith('h:') ? 4 : 1) - pw / 2)); g.drawImage(s.canvas, sx, sy, pw, ph, 0, 0, c.width, c.height); return c;

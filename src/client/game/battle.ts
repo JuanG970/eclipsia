@@ -1,5 +1,5 @@
 import { dread, threat } from '../../shared/ai';
-import { alive, area, blinkSpot, conducts, DUO_REACH, duos, SPARK, canStop, Ctx, dashPath, Forecast, ROUGH, forecast, healAmount, inRange, bursts, itemPower, maxHp, maxMp, moveRange, skillOf, stats, targetsOf, validAct, TOSS, tossHits, validToss, pushPath, rough, unpushable, weapon } from '../../shared/combat';
+import { alive, area, blinkSpot, conducts, DUO_REACH, duos, SPARK, canStop, Ctx, dashPath, Forecast, ROUGH, forecast, healAmount, inRange, bursts, itemPower, maxHp, maxMp, moveRange, skillOf, stats, targetsOf, tier, validAct, TOSS, tossHits, validToss, pushPath, rough, unpushable, weapon } from '../../shared/combat';
 import { ITEMS, STATUS } from '../../shared/content';
 import { beacons } from '../../shared/content/bosses';
 import { at, BREAKABLE, DIRS, dirTo, dist, key, los, Node, pathOf } from '../../shared/grid';
@@ -24,7 +24,7 @@ class BattleCtl {
   ready = false;
   /** May the player give orders right now? */
   get open() { return !!this.b && this.b.phase === 0 && !G.waiting && this.ready; }
-  ctx(): Ctx { const r = run()!; return { map: r.scene.map, units: r.units, battle: r.battle, rng: null as any, ev: [], spark: r.spark || 0, rough: ROUGH[r.area] }; }
+  ctx(): Ctx { const r = run()!; return { map: r.scene.map, units: r.units, battle: r.battle, rng: null as any, ev: [], spark: r.spark || 0, rough: ROUGH[tier(r)] }; }
   private ghost(u: Unit, p: Pt): { c: Ctx; g: Unit } { const g: Unit = { ...u, x: p.x, y: p.y, moved: u.moved || !same(u, p), flags: { ...u.flags, walked: u.flags?.walked || +!same(u, p) } }, c = this.ctx(); c.units = c.units.map(q => (q === u ? g : q)); return { c, g }; }
   todo() { return (run()?.units || []).filter(u => mine(u) && alive(u) && !u.acted); }
 

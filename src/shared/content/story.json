@@ -1,4 +1,6 @@
 {
+ "night": {"plain": "Placeholder.", "heard": {"title": "Placeholder", "sub": "Placeholder.", "held": ["Placeholder {a}."]}, "bet": {"title": "Placeholder?", "rules": "Placeholder.", "opts": [{"name": "Placeholder 1", "desc": "Placeholder."}, {"name": "Placeholder 2", "desc": "Placeholder."}, {"name": "Placeholder 3", "desc": "Placeholder."}], "said": ["placeholder 1", "placeholder 2", "placeholder 3"], "same": ["Placeholder {x} {n}.", "Placeholder {x} {n}."], "loss": "Placeholder {a} {x} {b} {y} {n}.", "tie": "Placeholder {a} {x} {b} {y} {n}.", "worn": ["Placeholder."]}, "post": {"go": "Placeholder", "done": "Placeholder", "how": "Placeholder {b}.", "alone": "Placeholder.", "hint": "Placeholder {b}", "picks": ["Placeholder."], "who": "Placeholder", "give": "Placeholder", "brought": ["Placeholder."], "from": "To {b}, from {a}: “{t}”", "self": "To {a}, from {a}: “{t}”"}, "late": ["Placeholder.", "Placeholder."]},
+ "more": {"go": "Placeholder", "how": "Placeholder.", "told": "Placeholder.", "intro": [{"text": "Placeholder {a} and {b}."}], "hour": ["Placeholder one.", "Placeholder two."], "toll": {"title": "Placeholder", "text": ["Placeholder one.", "Placeholder two."]}, "boss": [[{"text": "Placeholder."}]], "once": "Placeholder", "many": "Placeholder {n}", "ends": ["Placeholder {n}."]},
  "lostLine": ["Placeholder line one.", "Placeholder line two."],
  "texts": {
   "start": "The run begins.",
@@ -1181,6 +1183,7 @@
   ]
  },
  "back": {
+  "company": [],
   "home": {
    "talk0": {
     "lost": [

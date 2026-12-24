@@ -10,19 +10,20 @@ import type { Campaign, Ev, Unit } from '../src/shared/types';
 void ATTACK;
 import story from '../src/shared/content/story.json';
 const COMPS = story.companions.slice(0, 4).map(c => c.id);
-export interface BotResult { win: boolean; area: number; battles: { area: number; kind: string; obj: string; turns: number; acts: number; downs: number; hp: number }[]; errors: string[]; ecos: number; lvl: number; steps: number; endings: string[] }
-export function playRun(seed: number, o: { solo?: boolean; diff?: number; profs?: string[]; log?: boolean; vows?: string[]; /** nobody has played before */ first?: boolean; /** who starts with the second calling */ alt?: boolean[]; onStep?: (s: Session) => void } = {}): BotResult {
+export interface BotResult { win: boolean; area: number; battles: { area: number; kind: string; obj: string; turns: number; acts: number; downs: number; hp: number }[]; errors: string[]; ecos: number; /** hours past the end of the road */ deep?: number; lvl: number; steps: number; endings: string[] }
+export function playRun(seed: number, o: { solo?: boolean; diff?: number; profs?: string[]; log?: boolean; vows?: string[]; /** the rule of the night */ odd?: string; /** nobody has played before */ first?: boolean; /** after a win, they go on until they can't */ deep?: boolean; /** who starts with the second calling */ alt?: boolean[]; onStep?: (s: Session) => void } = {}): BotResult {
   const r = new Rng(seed), camp: Campaign = newCampaign('BOT' + seed, !!o.solo), errors: string[] = []; let last: Ev[] = [];
   const s = new Session(camp, { emit: e => { last = e; }, save: () => {}, salt: seed }); void last;
   const np = o.solo ? 1 : 2, base = Object.values(PROFS).filter(p => !p.unlock).map(p => p.id);
-  camp.diff = o.diff ?? 1; camp.meta.runs = o.first ? 0 : seed; if (!o.first) camp.meta.unlocks.push('callings', ...(seed % 2 ? ['cocina', 'ensenar', 'dudas'] : [])); if (o.vows?.length) camp.vows = o.vows;
+  camp.diff = o.diff ?? 1; camp.meta.runs = o.first ? 0 : seed; if (!o.first) camp.meta.unlocks.push('callings', ...(seed % 2 ? ['cocina', 'ensenar', 'dudas'] : [])); if (o.vows?.length) camp.vows = o.vows; if (o.odd) camp.meta.odd = o.odd;
   for (let i = 0; i < np; i++) camp.players[i] = { name: 'P' + i, token: 't' + i, hero: null, comp: null, ready: false, online: true };
   const profs = o.profs || r.shuffle(base), comps = r.shuffle(COMPS);
   const act = (p: number, a: any) => { const e = s.handle(p, a); if (e) errors.push(`${a.a}: ${e}`); return e; };
   for (let i = 0; i < np; i++) { act(i, { a: 'hero', hero: { name: 'H' + i, pronoun: 'el', prof: profs[i], personality: 'valiente', background: 'aldea', alt: !o.first && (o.alt?.[i] ?? r.chance(0.5)), look: { species: r.pick(['aureliano', 'virelio', 'ferrano', 'aeritho', 'nocthar', 'silicario']), skin: 0, hair: 0, hairColor: 0, c1: 0, c2: 0 } } }); act(i, { a: 'comp', comp: comps[i] }); }
   for (let i = 0; i < np; i++) act(i, { a: 'ready', v: true });
   const battles: BotResult['battles'] = []; let steps = 0, cur: any = null, acts = 0;
-  while (camp.stage === 'run' && steps++ < 6000 && errors.length < 20) {
+  while ((camp.stage === 'run' || (o.deep && camp.more)) && steps++ < (o.deep ? 20000 : 6000) && errors.length < 20) {
+    if (camp.stage === 'end') { for (let i = 0; i < np; i++) act(i, { a: 'stay' }); continue; }
     const run = camp.run!; o.onStep?.(s);
     if (run.pending.length) { const q = run.pending[0], best = q.options.find(z => z.k === 'gear' && ownsSet(s, ITEMS[z.v].set)) || (q.kind === 'camp' ? q.options[run.units.some(u => u.hp < 12) ? 0 : seed % 4 === 1 && q.options[4] ? 4 : 2] : r.pick(q.options)); act(q.player, { a: 'pick', id: q.id, opt: best.id }); continue; }
     if (run.prompt?.duel) { const d = run.prompt.duel; d.taps.forEach((t, i) => { if (t === null && run.prompt?.duel === d) act(i, { a: 'duel', ms: r.int(-1, 600) }); }); continue; }
@@ -43,7 +44,7 @@ export function playRun(seed: number, o: { solo?: boolean; diff?: number; profs?
     // explore everything before the boss
     const target = nextRoom(s); if (!target) { errors.push('no next room'); break; } act(0, { a: 'exit', to: target });
   }
-  return { win: !!camp.end?.win, area: camp.end?.area ?? camp.run?.area ?? -1, battles, errors, ecos: camp.end?.ecos || 0, lvl: 0, steps, endings: camp.meta.endings };
+  return { win: !!camp.end?.win, area: camp.end?.area ?? camp.run?.area ?? -1, battles, errors, ecos: camp.end?.ecos || 0, deep: camp.end?.deep, lvl: 0, steps, endings: camp.meta.endings };
 }
 function ownsSet(s: Session, set?: string) { return !!set && s.run.units.some(u => Object.values(u.gear).some(g => ITEMS[g!.id].set === set)); }
 function equipBest(s: Session, act: any) {
@@ -73,6 +74,9 @@ export function botUnit(s: Session, u: Unit, act: any) {
     const m = run.scene.map; let top = { v: b.kind === 'boss' ? 8 : 14, id: '', x: 0, y: 0 };
     for (const { sk } of duos(c, u)) for (let i = 0; i < m.tiles.length; i++) { const x = i % m.w, y = Math.floor(i / m.w); if (validAct(c, u, sk.id, x, y)) continue; const v = targetsOf(c, u, sk, u, { x, y }).reduce((q, t) => { const f = forecast(c, u, t, sk, u); return q + Math.min(t.hp, f.dmg) + (f.lethal ? 5 : 0); }, 0); if (v > top.v) top = { v, id: sk.id, x, y }; }
     if (top.id) { act(p, { a: 'act', u: u.id, skill: top.id, x: top.x, y: top.y }); return; }
+  }
+  if (b.coming && !u.moved && !run.units.some(z => z.team === 1)) { // nobody left to fight: stand in the way
+    const f = moveRange(c, u), l = b.coming.find(q => f.has(key(q.x, q.y)) && !run.units.some(z => z.x === q.x && z.y === q.y)), on = b.coming.some(q => q.x === u.x && q.y === u.y); if (on) { act(p, { a: 'wait', u: u.id, f: u.f }); return; } if (l) { act(p, { a: 'move', u: u.id, x: l.x, y: l.y }); if (!s.c.run?.battle || !alive(u)) return; act(p, { a: 'wait', u: u.id, f: u.f }); return; }
   }
   if (b.obj.k === 'escape' && !u.moved) { // towards the light, and hit whatever is in reach from there
     const o = b.obj, f = flood(run.scene.map, o, { mov: 999, jump: 3 }), far = (q: { x: number; y: number }) => f.get(key(q.x, q.y))?.cost ?? 99, z = haven(run.scene.map, o), l = [...moveRange(c, u).values()].filter(q => canStop(c, u, q.x, q.y)).sort((q, w) => far(q) - far(w)), in_ = l.filter(q => z.some(w => w.x === q.x && w.y === q.y)), to = in_.length ? in_[Math.min(in_.length - 1, 1)] : l[0]; if (to && (to.x !== u.x || to.y !== u.y)) { act(p, { a: 'move', u: u.id, x: to.x, y: to.y }); if (!s.c.run?.battle || !alive(u) || u.acted) return; }
