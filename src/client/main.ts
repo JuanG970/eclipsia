@@ -2,7 +2,7 @@ import '@fontsource/jacquard-24/latin-400.css'; import '@fontsource/jersey-15/la
 import './style.css';
 import type { Ev } from '../shared/types';
 import { music, sfx, unlockAudio } from './audio';
-import { applyCrt, cfg, G, present, run, saveCfg, View } from './game/app';
+import { applyCrt, cfg, G, online, present, run, saveCfg, View } from './game/app';
 import { tick } from './game/anim';
 import { B } from './game/battle';
 import { Director } from './game/director';
@@ -56,13 +56,19 @@ function refresh() {
   B.settle(settled); drawHud(); redrawAll(); watchChat(); hearthUpd?.(); if (settled) watchQuit(); if (!settled || D.busy) return;
   const r = s.run!; duelTick(); if (r.prompt && !r.prompt.duel && r.prompt.kind !== 'travel' && r.prompt.kind !== 'depart' && !winOpen('suceso')) eventPrompt();
   if (D.told) { D.told = false; pendKey = ''; }
-  const pk = r.pending.filter(p => p.player === G.you || G.solo || !present(p.player)).map(p => p.id).join(); if (pk && pk !== pendKey && !r.battle && !r.prompt && !wins.length) { pendKey = pk; picks(); } if (!pk) pendKey = ''; namingTick(); hints();
+  const mine = r.pending.filter(p => p.player === G.you || G.solo || !present(p.player)), pk = mine.filter(p => p.kind !== 'dare').map(p => p.id).join(); if (pk && pk !== pendKey && !r.battle && !r.prompt && !wins.length) { pendKey = pk; picks(false); } if (!pk) pendKey = '';
+  if (X.after && !winOpen('eleccion')) { const to = X.after; X.after = ''; if (!mine.length && !r.prompt) X.exit(to); }
+  namingTick(); hints();
 }
-B.onChange = () => { if (G.s?.stage === 'run') { drawHud(); showAim(); } }; D.onState = refresh; X.onOpen = k => { if (k === 'hearth') act.hearth(); else if (k === 'fish') fishing(); else if (market()) shop(k === 'smith' ? 'smith' : 'shop'); };
+B.onChange = () => { if (G.s?.stage === 'run') { drawHud(); showAim(); } }; D.onState = refresh; X.onOpen = k => { if (k === 'hearth') act.hearth(); else if (k === 'fish') fishing(); else if (k === 'dare') picks(); else if (market()) shop(k === 'smith' ? 'smith' : 'shop'); };
 bindActs(() => goHome()); Object.assign(keys, { menu: () => act.menu(), chat: () => { if (!G.solo) chat(); }, bag: () => B.setMode('bolsa'), danger: () => { B.danger = !B.danger; B.draw(); }, end: () => (document.querySelector('[data-k="fin"]') as HTMLElement | null)?.click(), sheet: () => act.sheet(), map: () => act.map(), journal: () => act.map(), help: () => act.help() });
-/** Keeps the phone awake while something is going on or somebody is by the fire, and lets it sleep after a while without a touch. */
-let touched = Date.now(); for (const e of ['pointerdown', 'keydown']) document.addEventListener(e, () => { touched = Date.now(); }, { passive: true, capture: true });
-async function awake() { const r = run(), want = !!r && !document.hidden && (!!r.battle || !!r.prompt || document.body.classList.contains('hogar') || Date.now() - touched < 300_000); try { if (want && !wake) { wake = await (navigator as any).wakeLock?.request('screen'); wake?.addEventListener('release', () => { wake = null; }); } else if (!want && wake) { await wake.release(); wake = null; } } catch { /* not allowed in low power mode */ } }
+/** Keeps the phone awake by the fire, and anywhere else until nobody has touched it for a while. */
+let touched = Date.now(), since = Date.now(), quiet = false; for (const e of ['pointerdown', 'keydown']) document.addEventListener(e, () => { touched = Date.now(); if (quiet) { quiet = false; link?.idle?.(false); } }, { passive: true, capture: true });
+/** Is the other one waiting for something that only this phone can do? */
+const owed = () => { const s = G.s, r = run(); if (!s || !r || G.solo || !online(1 - G.you)) return false; const b = r.battle; if (b) return b.phase === 0 && !D.busy && r.units.some(u => u.team === 0 && u.owner === G.you && !u.down && !u.acted); return !!r.prompt && !r.prompt.duel && !r.prompt.votes[G.you]; };
+/** A phone left on the table with its screen on counts as one that has been put away, so the other one is never stuck waiting for it. */
+setInterval(() => { if (!owed()) since = Date.now(); else if (!quiet && !document.hidden && Date.now() - Math.max(since, touched) > 150_000) { quiet = true; link?.idle?.(true); } }, 5000);
+async function awake() { const r = run(), want = !!r && !document.hidden && (document.body.classList.contains('hogar') || Date.now() - touched < 240_000); try { if (want && !wake) { wake = await (navigator as any).wakeLock?.request('screen'); wake?.addEventListener('release', () => { wake = null; }); } else if (!want && wake) { await wake.release(); wake = null; } } catch { /* not allowed in low power mode */ } }
 /** The other one can see that you have your head in a bag, a shop or a map. */
 const LOOKS: Record<string, string> = { ficha: 'bag', eleccion: 'bag', tienda: 'coin', mapa: 'map' }; let looks: string | undefined;
 setInterval(() => { const k = run() && !run()!.battle ? wins.map(q => LOOKS[q.id]).find(Boolean) : undefined; if (k !== looks) { looks = k; if (!run()?.battle) G.sel(undefined, undefined, undefined, k); } }, 500);

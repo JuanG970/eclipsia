@@ -24,6 +24,7 @@ export function mend(c: Campaign): string[] {
   if (r.vows) r.vows = keep(r.vows, v => !!VOWS[v], 'vow');
   const b = r.battle; if (b) {
     if (b.cond && !CONDS[b.cond]) { out.push('weather ' + b.cond); delete b.cond; } if (b.challenge && !CHALLENGES[b.challenge.id]) { out.push('challenge ' + b.challenge.id); delete b.challenge; }
+    if (b.back) b.back = keep(b.back, q => !!ENEMIES[q.id], 'reflection');
     if (!OBJ.includes(b.obj?.k) || (b.obj.k === 'boss' && !r.units.some(u => u.id === (b.obj as any).id))) { out.push('goal ' + b.obj?.k); b.obj = { k: 'rout' }; }
   }
   r.pending = keep(r.pending.map(q => ({ ...q, options: keep(q.options, o => known(o.k, o.v), 'choice') })), q => q.options.length > 0 && r.units.some(u => u.id === q.unit), 'empty choice');

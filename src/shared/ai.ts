@@ -1,6 +1,7 @@
 import { act, alive, area, breakProp, canStop, conducts, Ctx, dropStatus, addStatus, endPhase, forecast, has, healAmount, hurt, inRange, maxHp, moveRange, moveUnit, num, push, setTile, skillOf, startPhase, stats, targetsOf, tickSurfaces, validAct, weapon } from './combat';
 import { ENEMIES } from './content';
 import { bossTurn } from './content/bosses';
+import { fallWorth, harmless, ownTurn, returning } from './content/tricks';
 import { at, DIRS, dirTo, dist, flood, key, walkable } from './grid';
 import type { Pt, Telegraph, Unit } from './types';
 
@@ -55,7 +56,8 @@ function evalAct(c: Ctx, u: Unit, id: string, p: Pt, ai: string): number {
   if (sk.kind === 'attack') {
     for (const t of ts) {
       const f = forecast(c, u, t, sk, u), sg = t.team === u.team ? -1.6 : 1, ex = Math.min(t.hp + 2, f.dmg * f.hits * (1 + f.crit / 100) + (f.shove || 0)) * f.hit / 100;
-      let s = ex + (f.lethal ? 14 * f.hit / 100 : 0) + (1 - t.hp / maxHp(t)) * 3;
+      let s = ex + (f.lethal ? 14 * f.hit / 100 : 0) + (1 - t.hp / maxHp(t)) * 3 - (f.thorns ? Math.min(f.thorns, u.hp) * 0.6 : 0);
+      if (f.lethal) s += fallWorth(c, u, t);
       if (f.pincer) s += f.pincer.dmg; if (f.pass) s += 3; if (f.push === 'Falls into the void') s += t.team === 1 ? 25 : 6; else if (f.push?.startsWith('Falls')) s += 6;
       if (sk.status && !has(t, sk.status)) s += { root: 2, slow: 2, burn: 3, poison: 3, acid: 2.5, mark: 1.5, stun: 7 }[sk.status as string] ?? 1;
       if (u.boss && t === soreOf(c, u)) s += 9;
@@ -86,7 +88,7 @@ export const sealTiles = (c: Ctx): Pt[] => { const o: Pt[] = []; c.map.tiles.for
 
 /** Every tile an enemy could hurt on its next turn, with whatever skill it can pay for. */
 export function threat(c: Ctx, e: Unit): Map<number, Pt> {
-  const out = new Map<number, Pt>(); if (!alive(e) || has(e, 'stun') || has(e, 'frozen')) return out;
+  const out = new Map<number, Pt>(); if (!alive(e) || has(e, 'stun') || has(e, 'frozen') || harmless(e)) return out;
   const ox = e.x, oy = e.y, sks = ['attack', ...e.skills].map(id => skillOf(e, id)!).filter(s => s?.kind === 'attack' && e.mp + 1 >= s.mp), W = c.map.w, H = c.map.h;
   for (const n of moveRange(c, e).values()) {
     if (!canStop(c, e, n.x, n.y)) continue; e.x = n.x; e.y = n.y;
@@ -107,7 +109,7 @@ function someone(c: Ctx, e: Unit, sk: ReturnType<typeof skillOf> & {}, n: Pt, p:
 }
 /** What an enemy could do to each of the others on its next turn: its best blow at every one it can reach. */
 export function dread(c: Ctx, e: Unit): { u: Unit; dmg: number; hits: number; hit: number; name: string }[] {
-  const out = new Map<Unit, { u: Unit; dmg: number; hits: number; hit: number; name: string }>(), ox = e.x, oy = e.y, of = e.f, mp = e.mp; if (!alive(e) || has(e, 'stun') || has(e, 'frozen')) return []; e.mp = mp + 1;
+  const out = new Map<Unit, { u: Unit; dmg: number; hits: number; hit: number; name: string }>(), ox = e.x, oy = e.y, of = e.f, mp = e.mp; if (!alive(e) || has(e, 'stun') || has(e, 'frozen') || harmless(e)) return []; e.mp = mp + 1;
   const foes = c.units.filter(u => u.team !== e.team && alive(u)), sks = ['attack', ...e.skills].map(id => skillOf(e, id)!).filter(s => s?.kind === 'attack' && e.mp >= s.mp);
   for (const n of moveRange(c, e).values()) {
     if (!canStop(c, e, n.x, n.y)) continue; e.x = n.x; e.y = n.y;
@@ -135,13 +137,13 @@ export function runUnit(c: Ctx, u: Unit) {
 export function enemyPhase(c: Ctx, over: () => boolean) {
   const b = c.battle!;
   resolveTelegraphs(c); if (over()) return;
-  startPhase(c, 1); if (over()) return;
+  startPhase(c, 1); if (over()) return; returning(c);
   for (const u of c.units.filter(o => o.team === 1).sort((a, z) => (a.boss ? 1 : 0) - (z.boss ? 1 : 0))) {
     if (!alive(u) || !c.units.includes(u)) continue;
     if (u.flags?.idle) { const heroes = c.units.filter(o => o.team === 0 && alive(o)); if (b.turn < 3 && !heroes.some(h => dist(h, u) <= stats(u, c).mov + weapon(u).max)) { u.moved = u.acted = true; continue; } u.flags.idle = 0; }
     if (u.flags?.late) { u.flags.late = 0; u.moved = u.acted = true; continue; }
     if (u.flags?.dazed) { u.flags.dazed = 0; u.moved = u.acted = true; c.ev.push({ e: 'float', u: u.id, text: 'Dazzled', color: '#ffe08a' }); continue; }
-    if (u.boss) bossTurn(c, u);
+    if (u.boss) bossTurn(c, u); if (ownTurn(c, u)) { if (over()) return; continue; }
     const seen = c.ev.length; runUnit(c, u); if (over()) return;
     if (alive(u)) unstick(c, u, c.ev.slice(seen).some(e => e.e === 'act'));
     if (u.boss && b.turn % 2 === 0 && u.phase2 && alive(u)) { u.acted = u.moved = false; runUnit(c, u); if (over()) return; }
@@ -149,7 +151,7 @@ export function enemyPhase(c: Ctx, over: () => boolean) {
   endPhase(c, 1);
 }
 /** Burnt bridges and raised ground can cut an enemy off. After three turns of that it leaps back in, so no fight can stall. */
-function unstick(c: Ctx, u: Unit, acted: boolean) {
+export function unstick(c: Ctx, u: Unit, acted: boolean) {
   const us = c.units.filter(o => o.team === 0 && alive(o)), f = (u.flags ??= {}); if (!us.length || !stats(u, c).mov) return;
   const ground = us.map(o => flood(c.map, o, { mov: 999, jump: stats(o, c).jump })), met = ground.some(g => DIRS.some(d => g.has(key(u.x + d.x, u.y + d.y))));
   if (acted && met) { f.lost = 0; return; } f.lost = (f.lost || 0) + 1; if (f.lost < 3) return;
@@ -162,12 +164,12 @@ function resolveTelegraphs(c: Ctx) {
     const by = c.units.find(u => u.id === t.by); if (!by) continue;
     c.ev.push({ e: 'banner', text: t.name, kind: 'small' }); for (const p of t.tiles) c.ev.push({ e: 'fx', k: 'tele:' + (t.el || ''), x: p.x, y: p.y }); c.ev.push({ e: 'shake', n: 6 });
     const set = new Set(t.tiles.map(p => key(p.x, p.y)));
-    for (const u of [...c.units]) if (u.team === 0 && alive(u) && set.has(key(u.x, u.y))) { const s = stats(u, c), k = 1 + 0.1 * Math.max(0, b.turn - 7), raw = t.dmg * k; hurt(c, u, Math.max(3, raw * 0.4, raw - Math.floor((t.el ? s.res : s.def) / 2)), { src: by, el: t.el }); if (t.push && alive(u)) push(c, u, dirTo(by, u), t.push, by); if (t.st) addStatus(c, u, t.st, 2); }
+    for (const u of [...c.units]) if ((u.team === 0 || (t.all && u !== by)) && alive(u) && set.has(key(u.x, u.y))) { const s = stats(u, c), k = 1 + 0.1 * Math.max(0, b.turn - 7), raw = t.dmg * k; hurt(c, u, Math.max(3, raw * 0.4, raw - Math.floor((t.el ? s.res : s.def) / 2)), { src: by, el: t.el }); if (t.push && alive(u)) push(c, u, dirTo(by, u), t.push, by); if (t.st) addStatus(c, u, t.st, 2); }
     for (const p of t.tiles) if (at(c.map, p.x, p.y)?.o === 'crystal' && t.el) breakProp(c, p.x, p.y, by);
   }
 }
 export const spawnNear = (c: Ctx, p: Pt, r = 5): Pt | null => { const f: Pt[] = []; for (let y = 0; y < c.map.h; y++) for (let x = 0; x < c.map.w; x++) { const t = at(c.map, x, y)!; if (dist(p, { x, y }) <= r && dist(p, { x, y }) > 1 && walkable(t) && !t.o && t.t !== 'water' && !c.units.some(u => u.x === x && u.y === y)) f.push({ x, y }); } return f.length ? c.rng.pick(f) : null; };
 let spawner: ((id: string, lvl: number, p: Pt) => Unit) | null = null;
 export const setSpawner = (f: typeof spawner) => { spawner = f; };
-export function spawn(c: Ctx, id: string, lvl: number, p: Pt) { const u = spawner!(id, lvl, p); u.moved = u.acted = true; c.units.push(u); c.ev.push({ e: 'spawn', unit: JSON.parse(JSON.stringify(u)) }); return u; }
+export function spawn(c: Ctx, id: string, lvl: number, p: Pt, fix?: (u: Unit) => void) { const u = spawner!(id, lvl, p); u.moved = u.acted = true; fix?.(u); c.units.push(u); c.ev.push({ e: 'spawn', unit: JSON.parse(JSON.stringify(u)) }); return u; }
 export { ENEMIES, tickSurfaces, dropStatus, area, inRange };

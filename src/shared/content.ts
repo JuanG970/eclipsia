@@ -20,7 +20,7 @@ import type { ItemDef, ProfDef, SetDef, SkillDef, SpeciesDef, TraitDef, Stats, T
 export interface EnemyDef {
   id: string; name: string; sprite: string; aspect: 'filo' | 'alcance' | 'arcano'; ai: string; boss?: boolean; stats: Stats;
   range: number[]; might: number; stat: 'str' | 'mag'; skills: string[]; area: number; w: number; cost: number;
-  /** Takes extra damage from this element. */ weak?: string; /** Walks through mushrooms unharmed. */ spores?: boolean;
+  /** Takes extra damage from this element. */ weak?: string; /** Walks through mushrooms unharmed. */ spores?: boolean; /** Something it does that no other does. */ trick?: { k: string; name: string; desc: string };
 }
 const idx = <T extends { id: string }>(a: unknown): Record<string, T> => Object.fromEntries((a as T[]).map(x => [x.id, x]));
 export const PROFS = idx<ProfDef>(profs);

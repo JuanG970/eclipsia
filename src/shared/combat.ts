@@ -1,6 +1,7 @@
 import { BEATS, CONDS, DUOS, ENEMIES, ITEMS, PROFS, SETS, SKILLS, SPECIES, TWISTS } from './content';
 import { at, BREAKABLE, dirTo, DIRS, dist, FLAMMABLE, flood, inside, key, los, Node, pathOf, SOFT, walkable } from './grid';
 import type { Rng } from './rng';
+import { fallNote, fell } from './content/tricks';
 import type { Battle, Element, Ev, GameMap, Pt, SetBonus, SkillDef, Slot, Stat, Stats, Status, StatusId, Tile, TwistDef, Unit } from './types';
 
 export interface Ctx { map: GameMap; units: Unit[]; battle: Battle | null; rng: Rng; ev: Ev[]; /** how full the shared gauge is */ spark?: number; /** how hard the scenery hits enemies here */ rough?: number; loot?: (kind: string, u: Unit, x: number, y: number) => void; gold?: (n: number) => void; onHurt?: (u: Unit, n: number, src: Unit | null) => void; onHelp?: (kind: 'pass' | 'heal' | 'pinz' | 'push' | 'up' | 'broke', by: Unit, n: number) => void; onKill?: (killer: Unit | null, dead: Unit, how: string) => void }
@@ -173,7 +174,7 @@ export function sideOf(att: Pt, def: Unit): Side {
   if (dot > 0 && dot >= cross) return 'front';
   return 'side';
 }
-export interface Forecast { dmg: number; hits: number; hit: number; crit: number; side: Side; adv: -1 | 0 | 1; el?: Element; notes: string[]; counter?: Forecast; pincer?: { by: string; dmg: number; /** the two players did it together */ duet?: boolean }; /** counts everything: every blow, the push, the shield in the way */ lethal: boolean; push?: string; /** what being pushed costs on top of the blows */ shove?: number; /** a friend gets a free blow out of the push */ pass?: string }
+export interface Forecast { dmg: number; hits: number; hit: number; crit: number; side: Side; adv: -1 | 0 | 1; el?: Element; notes: string[]; counter?: Forecast; pincer?: { by: string; dmg: number; /** the two players did it together */ duet?: boolean }; /** counts everything: every blow, the push, the shield in the way */ lethal: boolean; push?: string; /** what being pushed costs on top of the blows */ shove?: number; /** a friend gets a free blow out of the push */ pass?: string; /** what the attacker gets for touching thorns */ thorns?: number }
 
 export function forecast(c: Ctx, a: Unit, d: Unit, sk: SkillDef, from: Pt = a, isCounter = false): Forecast {
   const A = stats(a, c), D = stats(d, c), w = weapon(a), notes: string[] = [];
@@ -224,6 +225,11 @@ export function forecast(c: Ctx, a: Unit, d: Unit, sk: SkillDef, from: Pt = a, i
       if (p) { const pf = forecast(c, p, d, skillOf(p, 'attack')!, p, true); const duet = a.team === 0 && p.owner !== a.owner; f.pincer = { by: p.id, dmg: Math.max(1, duet ? pf.dmg : Math.ceil(pf.dmg / 2)), duet }; }
     }
   }
+  if (!isCounter && a.team !== d.team && dist(from, d) === 1) {
+    if (d.reaction === 'espinas') { f.thorns = THORNS * (f.lethal ? Math.ceil(left / f.dmg) : f.hits); notes.push(`Thorns: ${f.thorns} back at you`); }
+    if (d.reaction === 'reflejo_acido') notes.push('Touching it poisons you');
+  }
+  if (f.lethal) { const n = fallNote(c, d, from); if (n) notes.push(n); }
   const pu = (sk.push || 0);
   if (pu && !unpushable(c, d)) { const r = pushPath(c, d, pushDir(from, d, sk), pu + (cond(c, 'ligera') ? 1 : 0)); const mate = r.bump && !isCounter ? catcher(c, a, d, r.other) : null;
     if (r.void) f.push = 'Falls into the void'; else if (r.fall >= 2) { f.shove = rough(c, d, r.fall * 3); f.push = `Falls ${r.fall} levels (+${f.shove})`; }
@@ -232,6 +238,8 @@ export function forecast(c: Ctx, a: Unit, d: Unit, sk: SkillDef, from: Pt = a, i
     if (!f.lethal && !floor && d.team === 1 && (r.void || (f.shove && f.dmg * f.hits + f.shove >= left))) f.lethal = true; }
   return f;
 }
+/** What thorns do to whoever touches them. */
+const THORNS = 6;
 /** Extra damage for hitting somebody who is looking the other way. */
 const BACK = 3;
 /** Skills that land twice when the attacker is much faster, like a plain attack does. */
@@ -319,6 +327,7 @@ function kill(c: Ctx, u: Unit, by: Unit | null, how: string) {
   if (u.team === 0) { u.down = true; u.acted = u.moved = true; c.ev.push({ e: 'down', u: u.id }); if (c.battle) { c.battle.downs++; if (u.kind === 'hero') c.battle.fell ??= u.id; } }
   else { c.ev.push({ e: 'die', u: u.id }); c.units.splice(c.units.indexOf(u), 1); if (c.battle) c.battle.tele = c.battle.tele.filter(t => t.by !== u.id); }
   c.onKill?.(by, u, how);
+  fell(c, u, by, how);
   if (by && by.team === 0 && u.team === 1 && alive(by) && stats(by).flags.has('reap') && !has(by, 'used')) { by.st.push({ id: 'used', n: 1 }); (by.flags ??= {}).again = 1; }
 }
 export function push(c: Ctx, u: Unit, dir: number, n: number, src: Unit | null, exact = false) {
@@ -375,13 +384,19 @@ export function elementOnTile(c: Ctx, x: number, y: number, el: Element | undefi
   if (el === 'hielo') { if (t.t === 'water') setTile(c, x, y, { t: 'ice' }, 'freeze'); else if (t.s === 'fire') setTile(c, x, y, { s: undefined, st: undefined }, 'out'); }
   if (el === 'viento' && (t.s === 'smoke' || t.s === 'poison')) setTile(c, x, y, { s: undefined, st: undefined }, 'blow');
 }
+/** Gunpowder: everybody next to it, whichever side they are on, and whatever burns. */
+export function blast(c: Ctx, x: number, y: number, by: Unit | null) {
+  c.ev.push({ e: 'fx', k: 'boom', x, y }); if (!c.battle) return;
+  for (const u of [...c.units]) if (dist(u, { x, y }) <= 1) { hurt(c, u, rough(c, u, burnt(c, 7)), { src: by, el: 'fuego' }); addStatus(c, u, 'burn', 2); }
+  DIRS.forEach(d => ignite(c, x + d.x, y + d.y));
+}
 export function breakProp(c: Ctx, x: number, y: number, by: Unit | null) {
   const t = at(c.map, x, y); if (!t?.o) return; const o = t.o;
   const hp = (t.ohp ?? BREAKABLE[o] ?? 1) - 1; if (by) c.onHelp?.('broke', by, 1);
   if (hp > 0) { setTile(c, x, y, { ohp: hp }, 'hitprop'); return; }
   setTile(c, x, y, { o: undefined, ohp: undefined }, 'break:' + o);
   if (o === 'crystal') { c.ev.push({ e: 'fx', k: 'burst', x, y }); for (const u of [...c.units]) if (c.battle && Math.max(Math.abs(u.x - x), Math.abs(u.y - y)) <= 1) hurt(c, u, rough(c, u, 7), { src: by, el: 'luz' }); }
-  if (o === 'barrel') { c.ev.push({ e: 'fx', k: 'boom', x, y }); for (const u of [...c.units]) if (c.battle && dist(u, { x, y }) <= 1) { hurt(c, u, rough(c, u, burnt(c, 7)), { src: by, el: 'fuego' }); addStatus(c, u, 'burn', 2); } if (c.battle) DIRS.forEach(d => ignite(c, x + d.x, y + d.y)); }
+  if (o === 'barrel') blast(c, x, y, by);
   if (o === 'crate' && by) c.loot?.('crate', by, x, y);
 }
 function strike(c: Ctx, a: Unit, d: Unit, sk: SkillDef, f: Forecast, melee: boolean): boolean {
@@ -404,7 +419,7 @@ function strike(c: Ctx, a: Unit, d: Unit, sk: SkillDef, f: Forecast, melee: bool
     if (sk.special === 'pierce') { tgt.mp = Math.max(0, tgt.mp - 3); a.mp = Math.min(maxMp(a), a.mp + 3); c.ev.push({ e: 'mp', u: a.id, mp: a.mp }); }
   }
   if (melee && alive(a) && d.team !== a.team) {
-    if (d.reaction === 'espinas') hurt(c, a, 6, { src: d, el: 'tierra' });
+    if (d.reaction === 'espinas') hurt(c, a, THORNS, { src: d, el: 'tierra' });
     if (d.reaction === 'reflejo_acido') addStatus(c, a, 'poison', 2);
     if (stats(d).flags.has('chill') && !a.boss) (a.flags ??= {}).chill = 1;
   }
@@ -561,10 +576,10 @@ export function startPhase(c: Ctx, team: 0 | 1) {
     if (alive(u) && t?.t === 'water') addStatus(c, u, 'wet', 2);
     if (!alive(u)) continue;
     if (!cond(c, 'seco') || u.boss) { const m = maxMp(u), b = Math.min(m, u.mp + 1 + (u.passives.includes('pulso') ? 2 : 0)); if (b !== u.mp) { u.mp = b; c.ev.push({ e: 'mp', u: u.id, mp: b }); } }
-    if (stats(u).flags.has('radiant')) for (const a of c.units) if (a.team === team && dist(a, u) <= 2) heal(c, a, kindly(c, 5));
     for (const s of [...u.st]) if (['guard', 'haste', 'bless', 'shield', 'regen'].includes(s.id)) { if (--s.n <= 0) dropStatus(c, u, s.id); }
     if (has(u, 'frozen') || has(u, 'stun')) { u.moved = u.acted = true; dropStatus(c, u, 'frozen'); dropStatus(c, u, 'stun'); c.ev.push({ e: 'float', u: u.id, text: 'Loses the turn' }); }
   }
+  for (const u of c.units) if (u.team === team && alive(u) && stats(u).flags.has('radiant')) for (const a of c.units) if (a.team === team && alive(a) && dist(a, u) <= 2) { heal(c, a, kindly(c, 5)); const s = has(a, 'bless'); if (s) s.n = Math.max(s.n, 2); else addStatus(c, a, 'bless', 2); }
 }
 export function endPhase(c: Ctx, team: 0 | 1) {
   for (const u of c.units) if (u.team === team) for (const s of [...u.st]) if (['burn', 'poison', 'wet', 'slow', 'mark', 'taunt', 'root', 'acid', 'cheer'].includes(s.id)) { if (--s.n <= 0) dropStatus(c, u, s.id); }

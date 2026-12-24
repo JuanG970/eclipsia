@@ -6,7 +6,7 @@ import type { Ev, Pt, Tile, Unit } from '../../shared/types';
 import { duck, music, sfx } from '../audio';
 import { bite, caught } from '../ui/fish';
 import { posers } from '../ui/panels';
-import { shoot } from '../ui/photo';
+import { prank, shoot, snap, together } from '../ui/photo';
 import { vignette } from '../art/vignette';
 import { wins } from '../ui/dom';
 import { verdict } from '../ui/duel';
@@ -28,23 +28,28 @@ const lit = (r: NonNullable<View['run']>) => (r.battle ? beacons({ map: r.scene.
 export class Director {
   q: { ev: Ev[]; s: View }[] = []; busy = false; block = false; /** a story has just closed whatever was open */ told = false; onState: () => void = () => {}; private loaded = ''; private gen = 0;
   push(ev: Ev[], s: View) {
-    for (const e of ev) if (e.e === 'photo' && e.p >= 0) void shoot(e); // it can't wait for whatever this phone is still showing: the other one is counting too
+    // some things can't wait for whatever this phone is still showing: the other one is counting too
+    for (const e of ev) {
+      if (e.e === 'photo' && e.p >= 0) { if (e.p !== G.you && (cineOpen() || (this.busy && run()?.battle))) toast(`${G.s?.players[e.p]?.name} took a picture while you were busy`, 'camera'); else void shoot(e); }
+      else if (e.e === 'snap') snap(e.ms); else if (e.e === 'prank') prank(e.p, e.k);
+      else if (e.e === 'emote' && document.body.classList.contains('posando')) { this.early.add(e); emoteFx(e.u, e.k); }
+    }
     this.q.push({ ev, s }); if (!this.busy) void this.loop();
   }
-  reset() { this.q = []; this.loaded = ''; this.gen++; clearTags(); }
+  reset() { document.body.classList.remove('caido'); this.fallen = undefined; this.q = []; this.loaded = ''; this.gen++; clearTags(); }
   private async loop() {
     this.busy = true; const g = this.gen;
     while (this.q.length && g === this.gen) { const b = this.q.shift()!; pace.v = document.hidden ? 50 : this.q.length > 5 ? 4 : this.q.length > 2 ? 2 : 1; try { await this.play(b.ev, b.s); } catch (e) { console.error('escena', e); } if (g !== this.gen) break; try { this.apply(b.s); } catch (e) { console.error('estado', e); } }
-    this.block = false; this.busy = false; pace.v = 1; this.onState();
+    this.block = false; this.busy = false; pace.v = 1; if (this.q.length) { void this.loop(); return; } this.onState();
   }
   private roomKey(s: View) { const r = s.run; return r ? [r.n, r.area, r.room].join('/') : ''; }
   private async play(ev: Ev[], s: View) {
     const inBattle = !!run()?.battle || !!s.run?.battle, enemy = ev.some(e => e.e === 'phase' && e.p === 1); this.block = enemy || ev.some(e => e.e === 'cine' || e.e === 'scene' || (e.e === 'back' && e.p === G.you)); if (this.block) this.onState();
     let scened = false;
     for (const e of ev) { if (e.e === 'scene') { if (!scened) { scened = true; if (this.roomKey(s) !== this.loaded) await curtain(() => this.load(s)); else this.syncUnits(s); } continue; } await this.one(e, s, inBattle); }
-    this.leave();
+    this.leave(); document.body.classList.remove('caido');
   }
-  private fallen?: UnitView;
+  private early = new WeakSet<Ev>(); private fallen?: UnitView;
   /** The guardian stays where it fell until its story has been told. */
   private leave() { const v = this.fallen, w = G.world; if (!v) return; this.fallen = undefined; v.lying = false; v.dead = 0.9; if (w.units.get(v.id) !== v) return; sfx('muere'); fx.beam(w, v, 0xfff0b0, 1.3, 2); fx.puff(w, v, 0xffe8b0, 34, { speed: 1.4, up: 3, grav: -0.8, life: 1.1, size: 0.1 }); setTimeout(() => { if (w.units.get(v.id) === v) w.removeUnit(v.id); }, 900); }
   // ───────── state ─────────
@@ -84,7 +89,7 @@ export class Director {
       case 'st': { if (!v || e.id === 'used') return; const d = STATUS[e.id]; if (!d) return; const u = v.u as Unit; u.st = [...(u.st || []).filter(q => q.id !== e.id), ...(e.on ? [{ id: e.id, n: e.n || 1 }] : [])]; if (e.on) { floatText(e.u, d.name, d.good ? 'bien' : 'mal'); sfx(d.good ? 'bien' : 'mal'); if (e.id === 'frozen') { v.tint.setRGB(0.55, 0.85, 1.5); fx.chunks(w, v, 0x9fe0ff, 4, 0.4); } if (d.good) fx.ring(w, v, 0xffe08a, 0.8); await wait(0.12); } else if (e.id === 'frozen') { v.tint.setScalar(1); fx.puff(w, v, 0xc8f0ff, 12); } return; }
       case 'push': { if (!v) return; sfx('empuje'); if (e.void) { await slide(w, v, { x: e.x, y: e.y }, 0.18); sfx('caida'); const h0 = v.h; await tween(0.45, k => { v.h = h0 - k * k * 14; }); if (v.team === 1) { floatText(e.u, 'Into the void', 'crit'); v.dead = 1.6; } return; } const h0 = v.h; await slide(w, v, { x: e.x, y: e.y }, e.fall >= 2 ? 0.34 : 0.2); if (e.fall >= 2) { fx.puff(w, e, 0xb0a090, 16, { speed: 2, up: 1, size: 0.12 }); w.shakeAmt = 0.18; sfx('caida'); } void h0; return; }
       case 'down': { if (!v) return; v.hold = 'down'; v.hits++; v.hpShown = 0; sfx('derrota'); fx.puff(w, v, 0x8a7a9a, 12); if (v.team === 0) toast(`${v.u.name} fell. ${s.run?.vows?.includes('down') ? 'Only a feather can get them up' : 'Get them up from the tile next to them'}`, 'heal', 'malo'); await wait(0.5); return; }
-      case 'die': { if (!v) return; v.hpShown = 0; if ((v.u as Unit).boss) { await this.finale(v); this.leave(); v.hold = 'down'; v.dead = 1; v.lying = true; this.fallen = v; sfx('caida'); fx.puff(w, v, 0xc0b0a0, 26, { speed: 2.4, up: 0.9, size: 0.12 }); await wait(1); return; } if (!v.dead) { v.dead = 0.9; v.hold = 'hurt'; } fx.puff(w, v, 0xc0a0ff, 22, { speed: 1.4, up: 2.6, grav: -0.6, life: 0.9, size: 0.09 }); sfx('muere'); await wait(0.22); const id = e.u; setTimeout(() => { const q = w.units.get(id); if (q === v) w.removeUnit(id); }, 900); return; }
+      case 'die': { if (!v) return; v.hpShown = 0; if ((v.u as Unit).boss) { document.body.classList.add('caido'); w.setOverlay('tele', []); await this.finale(v); this.leave(); v.hold = 'down'; v.dead = 1; v.lying = true; this.fallen = v; sfx('caida'); fx.puff(w, v, 0xc0b0a0, 26, { speed: 2.4, up: 0.9, size: 0.12 }); await wait(1); return; } if (!v.dead) { v.dead = 0.9; v.hold = 'hurt'; } fx.puff(w, v, 0xc0a0ff, 22, { speed: 1.4, up: 2.6, grav: -0.6, life: 0.9, size: 0.09 }); sfx('muere'); await wait(0.22); const id = e.u; setTimeout(() => { const q = w.units.get(id); if (q === v) w.removeUnit(id); }, 900); return; }
       case 'up': { if (!v) return; v.hold = null; v.hpShown = e.hp; fx.beam(w, v, 0xffe8a0); sfx('levanta'); if (inBattle) await wait(0.4); return; }
       case 'tile': return this.tile(e.x, e.y, e.tile, e.why);
       case 'say': if (e.late) setTimeout(() => { if (G.world.units.has(e.u)) { say(e.u, e.text); sfx('voz'); } }, e.late); else { say(e.u, e.text); sfx('voz'); } return;
@@ -101,12 +106,12 @@ export class Director {
       case 'fx': return this.fx(e.k, e);
       case 'back': if (e.p === G.you) await cine([{ who: 'While you were away', text: e.text }]); return;
       case 'cine': for (const id of ['suceso', 'eleccion']) wins.find(q => q.id === id)?.close(); this.told = true; await cine(e.lines, e.pic && run() ? vignette(e.pic.art, run()!.area, posers(), e.pic.after, e.pic.mood) : undefined, e.note); if (this.fallen) { this.leave(); await wait(0.7); } return;
-      case 'snow': { const t = w.units.get(e.to); if (!v || !t) return; v.f = Math.abs(t.x - v.x) >= Math.abs(t.y - v.y) ? (t.x > v.x ? 0 : 2) : t.y > v.y ? 1 : 3; v.sitting = false; pose(v, 'hit', 0.3); sfx('lanza', 0.7); void fx.snowball(w, v, t, e.hit).then(() => { if (!e.hit) { sfx('paso'); return; } sfx('bola'); if (t.owner === G.you && !G.solo && (wins.length || cineOpen())) splat(); w.knock(t, v); pose(t, 'hurt', 0.35); t.shake = 0.25; t.sitting = false; if (navigator.vibrate && t.owner === G.you) navigator.vibrate(20); }); return; }
+      case 'snow': { const t = w.units.get(e.to); if (!v || !t) return; v.f = Math.abs(t.x - v.x) >= Math.abs(t.y - v.y) ? (t.x > v.x ? 0 : 2) : t.y > v.y ? 1 : 3; v.sitting = false; if (v.hold === 'down') v.shake = 0.2; else pose(v, 'hit', 0.3); sfx('lanza', 0.7); void fx.snowball(w, v, t, e.hit).then(() => { if (!e.hit) { sfx('paso'); return; } sfx('bola'); if (t.owner === G.you && !G.solo && (wins.length || cineOpen())) splat(); w.knock(t, v); pose(t, 'hurt', 0.35); t.shake = 0.25; t.sitting = false; if (navigator.vibrate && t.owner === G.you) navigator.vibrate(20); }); return; }
       case 'hold': if (!v) return; if (!e.end) { sfx('amenaza'); w.shakeAmt = cfg.calm ? 0 : 0.2; fx.beam(w, v, 0xb890ff, 1.1, 1); fx.puff(w, v, 0xb890ff, 20, { speed: 1.6 }); await wait(0.4); return; }
         this.lights([]); if (e.end === 'hurt') { sfx('amenaza'); fx.puff(w, v, 0xb890ff, 26, { speed: 3 }); return; } sfx('luz'); fx.beam(w, v, 0xffe070, 1.1, 1); { const b = w.units.get(e.by!); if (b) b.f = dirTo(b, v); fx.puff(w, v, 0xffe070, 30, { speed: 3 }); await arc(w, v, { x: v.x, y: v.y }, 0.35, 0.8); } return;
       case 'spots': this.lights(e.list); if (e.list.length) { sfx('luz'); e.list.forEach(p => fx.beam(w, p, 0xffe070, 1.1, 1)); } return;
-      case 'photo': if (e.p >= 0 || document.hidden) return; if (e.prop) { const t = at(w.map, e.prop.x, e.prop.y); if (t) w.setTile(e.prop.x, e.prop.y, { ...t, o: 'lantern' }); w.clearOverlays(['move', 'attack', 'path', 'select', 'cursor', 'dim', 'heal', 'areaheal']); this.lights([]); w.lookAt(e.prop.x, e.prop.y); } await shoot(e); return;
-      case 'emote': emoteFx(e.u, e.k); if (v && v.owner !== G.you && !G.solo) wave(e.u, e.k); sfx('cinta'); return;
+      case 'photo': if (e.p >= 0 || document.hidden) return; if (e.prop) { const t = at(w.map, e.prop.x, e.prop.y); if (t) w.setTile(e.prop.x, e.prop.y, { ...t, o: 'lantern' }); w.clearOverlays(['move', 'attack', 'path', 'select', 'cursor', 'dim', 'heal', 'areaheal']); this.lights([]); w.lookAt(e.prop.x, e.prop.y); } await together(e); return;
+      case 'emote': if (this.early.has(e)) return; emoteFx(e.u, e.k); if (v && v.owner !== G.you && !G.solo) wave(e.u, e.k); sfx('cinta'); return;
       case 'ping': w.setOverlay('ping', [e]); fx.beam(w, e, e.p !== G.you ? 0x58d0ff : 0xffc850, 0.7, 0.5); sfx('ping'); setTimeout(() => w.setOverlay('ping', []), 1800); return;
     }
   }
@@ -133,6 +138,7 @@ export class Director {
   }
   private async fx(k: string, p: Pt) { const w = G.world; if (k === 'duet') { fx.ring(w, p, 0xffc850, 1.5, 0.45); fx.ring(w, p, 0x58d0ff, 1, 0.45); fx.sparkle(w, p, 0xffe8b0, 14); sfx('duo'); return; } if (k === 'light') { fx.beam(w, p, 0xffe070, 1.1, 1.6); fx.sparkle(w, p, 0xffe070, 24); sfx('luz'); if (!cfg.calm) w.flashScreen(0xfff4d0, 0.3); await wait(0.12); return; } if (k === 'level') { fx.beam(w, p, 0xffe070, 0.8, 1); fx.sparkle(w, p, 0xffe070, 22); fx.ring(w, p, 0xffe070, 1.2, 0.5); return; }
     if (k === 'shake') { const v = [...w.units.values()].find(q => Math.round(q.x) === p.x && Math.round(q.y) === p.y); if (v) { v.shake = 0.45; pose(v, 'cast', 0.5); } sfx('sonajero'); return; }
+    if (k === 'chime') { sfx('campanada'); const v = [...w.units.values()].find(q => q.team === 1 && Math.round(q.x) === p.x && Math.round(q.y) === p.y); if (v) { v.shake = 0.4; pose(v, 'cast', 0.7); } for (let i = 0; i < 3; i++) setTimeout(() => fx.ring(w, p, 0xc890ff, 1.4 + i * 0.7, 0.7), i * 170); await wait(0.45); return; }
     if (k === 'dinner') { sfx('platos'); for (const v of w.units.values()) if (v.team === 0 && !v.npc) { v.sitting = true; v.rest = 7; fx.sparkle(w, v, 0xffd0a0, 10); } return; }
     if (k.startsWith('toy:')) { const o = k.slice(4); if (o === 'snowman') { sfx('cinta'); fx.puff(w, p, 0xffffff, 26, { speed: 1.8, up: 2.2, size: 0.12, grav: 4 }); } else if (o === 'rockets') { sfx('lanza'); fx.puff(w, p, 0xc8c0d0, 14, { speed: 0.9, up: 0.8, grav: -0.4 }); void fx.firework(w, p).then(() => { sfx('explosion', 0.45); setTimeout(() => sfx('cristal', 0.5), 160); }); } else if (o === 'well') { sfx('hielo'); fx.puff(w, p, 0x9ad8ff, 18, { speed: 1, up: 3, grav: 6, size: 0.09 }); } else if (o === 'xmas') { sfx('cascabel'); for (const c of [0xff6a5a, 0xffe070, 0x7af0a0, 0x7ac8ff]) fx.sparkle(w, p, c, 9); } else { sfx('cascabel'); fx.sparkle(w, p, 0xffe070, 20); } return; }
     if (k === 'boom') { sfx('explosion'); fx.boom(w, p); await wait(0.15); } else if (k === 'bolt') { sfx('rayo'); fx.bolt(w, p); await wait(0.1); } else if (k === 'burst') { sfx('cristal'); fx.beam(w, p, 0xc8b0ff, 0.4, 1.2); fx.puff(w, p, 0xd8c0ff, 24, { speed: 3.4, up: 2.4 }); await wait(0.12); } else if (k === 'blink') { sfx('sombra'); fx.puff(w, p, 0x6a30b0, 20, { grav: -1 }); } else if (k.startsWith('tele:')) { fx.hitFx(w, p, k.slice(5) || 'tierra'); } else if (k.startsWith('set:')) { sfx('set'); await fx.setFx(w, p, parseInt(SETS[k.slice(4)].color.slice(1), 16)); } }

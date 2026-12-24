@@ -94,6 +94,7 @@ export class Synth {
 // ───────── sounds ─────────
 type S = Synth; const seq = (s: S, i: string, notes: number[], gap: number, v: number, d = 0.12, at = 0) => notes.forEach((m, k) => s.note(i, m, s.c.currentTime + at + k * gap, d, v)); const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const FX: Record<string, (s: S, p: number) => void> = {
+  campanada: s => { for (const [f, g, d] of [[98, 0.5, 1.5], [196.5, 0.35, 1.2], [233, 0.28, 0.9], [294, 0.16, 0.7], [523, 0.1, 0.4]] as const) s.tone('sine', f, f * 0.997, d, g, { rev: 0.35 }); s.hiss(0.04, 0.3, 'bandpass', 1400, 700); },
   sonajero: s => { for (let i = 0; i < 6; i++) { s.hiss(0.035, rnd(0.5, 0.9), 'bandpass', rnd(2200, 3600), 1800, { at: i * 0.075 }); s.tone('triangle', rnd(700, 1100), 500, 0.03, 0.06, { at: i * 0.075 + 0.02 }); } },
   platos: s => { for (let i = 0; i < 5; i++) s.tone('triangle', rnd(1500, 2600), rnd(1300, 2000), 0.09, 0.07, { at: i * 0.12 + rnd(0, 0.04) }); seq(s, 'box', [72, 76, 79, 84], 0.12, 0.6); },
   palmada: s => { s.hiss(0.05, 1, 'bandpass', 1900, 900, { rev: 0.35 }); s.tone('square', 240, 90, 0.05, 0.2, { lp: 1400 }); seq(s, 'brass', [67, 74, 79], 0.07, 0.6); },

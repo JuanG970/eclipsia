@@ -5,7 +5,7 @@ import { cfg, saveCfg, View } from './game/app';
 declare const __BUILD__: string;
 
 export interface Handlers { joined(code: string, you: number): void; state(ev: Ev[], s: View): void; err(m: string): void; net(k: 'on' | 'lost'): void; sel(m: { u?: string; x?: number; y?: number; w?: string }): void; full(code: string, slots: { i: number; name: string; online: boolean }[]): void; kicked(): void }
-export interface Link { a(a: Action): void; close(): void; free?(): void; poke?(): void; /** tells the other phone who is in hand and what they are aiming at */ sel?(u?: string, x?: number, y?: number, w?: string): void }
+export interface Link { a(a: Action): void; close(): void; free?(): void; poke?(): void; /** tells the other phone who is in hand and what they are aiming at */ sel?(u?: string, x?: number, y?: number, w?: string): void; /** nobody has touched this phone for a while, or somebody just did */ idle?(v: boolean): void }
 /** The server was updated while this page was open: load the new one, once. The room and the seat are remembered. */
 function fresh(b: string): boolean { try { if (sessionStorage.getItem('build') === b) return false; sessionStorage.setItem('build', b); } catch { return false; } location.reload(); return true; }
 
@@ -46,6 +46,7 @@ export class Online implements Link {
   /** Gives the empty seat of someone who isn't coming back to whoever opens the link next. Lobby only. */
   free() { if (this.ws?.readyState === 1) this.ws.send('{"t":"free"}'); }
   sel(u?: string, x?: number, y?: number, w?: string) { if (this.ws?.readyState === 1) this.ws.send(JSON.stringify({ t: 'sel', u, x, y, w })); }
+  idle(v: boolean) { if (this.ws?.readyState === 1) this.ws.send(v ? '{"t":"away"}' : '{"t":"hi"}'); }
   a(a: Action) { const m = JSON.stringify({ t: 'a', a }); if (this.ws?.readyState === 1 && this.code) this.ws.send(m); else if (a.a === 'chat') this.queue.push(m); else this.on.err('Reconnecting, one moment'); }
   close() { this.dead = true; clearInterval(this.beat); removeEventListener('online', this.wake); removeEventListener('pageshow', this.wake); document.removeEventListener('visibilitychange', this.wake); this.ws?.close(); }
 }
@@ -57,8 +58,10 @@ const sum = (s: string) => { let a = 5381, b = 52711; for (let i = 0; i < s.leng
 /** Pictures stay on the phone that took them, the newest ones only. */
 export interface Photo { at: number; code: string; blob: Blob; title: string; /** which night it was taken on */ run?: number }
 const ALBUM = 'fotos', ROLL = 24;
-export const photos = async (): Promise<Photo[]> => { try { return (await tx<Photo[]>('readonly', s => s.get(ALBUM))) || []; } catch { return []; } };
-export const keepPhoto = async (p: Photo) => { try { const l = [...(await photos()), p].slice(-ROLL); await tx('readwrite', s => s.put(l, ALBUM)); } catch (e) { console.warn('could not keep the picture', e); } };
+const album = async (): Promise<Photo[]> => (await tx<Photo[]>('readonly', s => s.get(ALBUM))) || [];
+export const photos = () => album().catch(() => [] as Photo[]);
+/** Says whether it worked: private windows and full phones refuse. */
+export const keepPhoto = async (p: Photo): Promise<boolean> => { try { const l = [...(await album()), p].slice(-ROLL); await tx('readwrite', s => s.put(l, ALBUM)); return true; } catch (e) { console.warn('could not keep the picture', e); return false; } };
 interface Saved { v: number; sum: string; body: string; at: number }
 export async function soloSave(): Promise<View | null> {
   for (const k of ['solo', 'solo.bak']) try { const r = await tx<Saved>('readonly', s => s.get(k)); if (r && r.v <= SAVE_VERSION && sum(r.body) === r.sum) return JSON.parse(r.body); } catch { /* try the previous copy */ }

@@ -6,7 +6,7 @@ import { TOPS, TS, tileSide, tileTop } from './scenery';
 import { ITEMS, SETS } from '../../shared/content';
 import story from '../../shared/content/story.json';
 import type { Npc, Unit } from '../../shared/types';
-export function canvasOf(p: Pix, glow = false): HTMLCanvasElement { const c = document.createElement('canvas'); c.width = p.w; c.height = p.h; c.getContext('2d')!.putImageData(new ImageData((glow ? p.glowRgba() : p.rgba()) as any, p.w, p.h), 0, 0); return c; }
+export function canvasOf(p: Pix, glow = false, c = document.createElement('canvas')): HTMLCanvasElement { c.width = p.w; c.height = p.h; c.getContext('2d')!.putImageData(new ImageData((glow ? p.glowRgba() : p.rgba()) as any, p.w, p.h), 0, 0); return c; }
 export function texOf(c: HTMLCanvasElement, srgb = true): THREE.CanvasTexture { const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; }
 export interface Sheet { map: THREE.Texture; glow: THREE.Texture; w: number; h: number; foot: number; cx: number; alpha: Uint8Array; tw: number; th: number; canvas: HTMLCanvasElement }
 /** The one used longest ago goes first. If somebody still wears it, their picture simply gets uploaded again. */

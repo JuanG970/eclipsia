@@ -83,6 +83,7 @@ function tryRoom(r: Rng, o: GenOpts, simple: boolean, flat = false): Scene | nul
   if (o.kind === 'treasure') put('chest', center);
   // somebody has been decorating the quiet rooms
   const deco = (o2: Prop, ...l: number[][]) => { for (const [dx, dy] of l) { const p = { x: center.x + dx, y: center.y + dy }, t = at(m, p.x, p.y); if (t && t.t !== 'void' && t.t !== 'water' && t.t !== 'bridge' && !['chest', 'fire', 'bench', 'xmas'].includes(t.o || '') && !near(p, 1) && Math.abs(t.h - T(center.x, center.y).h) <= 1) { t.o = o2; return; } } };
+  if (o.kind === 'camp') for (let dy = 0; dy < 4; dy++) for (let dx = 0; dx < 4; dx++) { const t = at(m, center.x + dx, center.y + dy); if (t?.o && TALL.includes(t.o)) delete t.o; } // nothing between them and the fire
   if (o.kind === 'camp') { deco('xmas', [1, -1], [-1, -1], [1, -2], [-2, 0], [0, -2]); deco('gifts', [2, -1], [-2, -1], [0, -2], [-1, 1]); } else if (['event', 'treasure', 'start'].includes(o.kind) && r.chance(0.45)) deco(o.area === 0 ? r.pick(['snowman', 'gifts'] as Prop[]) : 'gifts', [r.pick([-2, 2]), -1], [0, -2], [-2, 1]);
   if (o.kind === 'fight' && r.chance(0.3) || o.kind === 'elite') { for (let i = 0; i < 40; i++) { const p = { x: r.int(1, w - 2), y: r.int(1, h - 2) }, t = T(p.x, p.y); if (!t.o && t.t !== 'void' && t.t !== 'water' && t.t !== 'bridge' && !near(p, 3)) { t.o = 'chest'; break; } } }
   // validation: everything important reachable by the least agile unit
@@ -158,5 +159,6 @@ export function parseMap(biome: Biome, hs: string[], ts: string[], ps: string[],
   return { w, h, tiles, biome, ...extra };
 }
 export const TM: Record<string, Terrain> = { s: 'snow', d: 'dirt', p: 'stone', w: 'wood', i: 'ice', '~': 'water', g: 'grass', m: 'moss', b: 'bridge', c: 'carpet', '.': 'void', a: 'sand' };
+const TALL: Prop[] = ['pine', 'glowtree', 'bigshroom', 'pillar', 'arch', 'house'];
 export const PM: Record<string, Prop> = { X: 'xmas', P: 'pine', H: 'house', F: 'fire', B: 'bench', S: 'stall', L: 'lantern', b: 'barrel', c: 'crate', W: 'well', N: 'snowman', A: 'anvil', T: 'table', G: 'gifts', f: 'fence', t: 'tent', g: 'glowtree', M: 'bigshroom', s: 'shelf', Z: 'bed', K: 'cart', u: 'bush', o: 'bloom', p: 'pillar', q: 'crystal', a: 'arch', r: 'hole' };
 export { refugeScene } from './content/places';

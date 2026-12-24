@@ -1,19 +1,21 @@
 
 import { cfg, G, run, saveCfg } from '../game/app';
 import { B } from '../game/battle';
-import { h, icon } from './dom';
+import { h, icon, wins } from './dom';
+import { moveName } from './bits';
+import { cineOpen } from './show';
 /** One short tip at a time, the first time each thing matters. */
 const T: [string, () => boolean, string | (() => string)][] = [
-  ['mundo', () => run()!.place === 'refuge' && !run()!.battle, 'Tap the ground to walk and tap people to talk. The tree, the well and the rest can be touched too.'],
-  ['partir', () => run()!.place === 'refuge' && !run()!.battle && !run()!.pending.some(p => p.player === G.you || G.solo), () => `When you’re ready, tap Set out.${G.solo ? '' : ' You only leave if you both agree.'}`],
-  ['mover', () => !!run()!.battle && !!B.me && !B.me.moved, 'Blue is where you can go. Red is who you can reach. Tap an enemy to see what would happen before you decide.'],
+  ['mundo', () => run()!.place === 'refuge' && !run()!.battle, 'Tap the ground to walk and tap people to talk. You can touch the tree, the well and most things too.'],
+  ['partir', () => run()!.place === 'refuge' && !run()!.battle && !run()!.pending.some(p => p.kind !== 'dare' && (p.player === G.you || G.solo)), () => `When you’re ready, tap Set out.${G.solo ? '' : ' You only leave if you both agree.'}`],
+  ['mover', () => !!run()!.battle && !!B.me && !B.me.moved, 'Blue is where you can go. Tap an enemy to see what would happen: nothing is decided yet.'],
   ['flechas', () => !!B.aim && B.aim.rows.some(q => q.f?.adv), 'The ▲ arrow means your kind of weapon beats theirs. Blades beat reach, reach beats magic, and magic beats blades. A ▼ is the other way round.'],
   ['volver', () => !!run()!.battle && !!B.me?.prev, 'You’ve moved. Now you can attack, use a skill, wait, or undo the move.'],
   ['mirar', () => B.mode === 'face', 'Face the danger. You can’t hit back at attacks from behind.'],
   ['amenaza', () => !!run()!.battle?.tele.length, 'The orange tiles will be hit on the next enemy turn. Get out of there.'],
   ['lanzar', () => !!run()!.battle && run()!.battle!.turn > 1 && !!B.me && !B.mode && !B.aim && B.tossable().length > 0, 'There’s a friend next to you. Toss throws them up to three tiles, over anything, and they still get their turn.'],
   ['dueto', () => !!run()!.battle && !G.solo && !!B.me && !B.aim && !B.mode && run()!.units.some(e => e.team === 1 && run()!.units.some(p => p.team === 0 && p.owner !== G.you && !p.down && Math.abs(p.x - e.x) + Math.abs(p.y - e.y) === 1 && B.reach.has((e.y * 2 - p.y) * 64 + e.x * 2 - p.x))), 'Your partner is next to an enemy. Attack it from the opposite side and you both hit at full strength. That’s a Duet.'],
-  ['chispa', () => !!run()!.battle && !!B.me && !B.aim && B.pairs().length > 0, () => `The gauge is full. The golden button is something ${G.solo ? 'two of your people' : 'the two of you'} can only do together. It uses up one turn, and the gauge.`],
+  ['chispa', () => !!run()!.battle && !!B.me && !B.aim && !B.going && B.pairs().length > 0, () => `The gauge is full. “${moveName(B.pairs()[0]?.sk.id || 'duo_ff')}” is something ${G.solo ? 'two of your people' : 'the two of you'} can only do together. It uses up one turn, and the gauge.`],
   ['caido', () => !!run()!.battle && run()!.units.some(u => u.team === 0 && u.down), 'Someone fell. Stand next to them and tap them to help them up.'],
   ['peligro', () => !!run()!.battle && run()!.battle!.turn === 2 && !!B.me, 'Tap an enemy to see who it could hit next turn, and how hard. The red triangle shows everything they can all reach.'],
   ['pesca', () => run()!.place === 'refuge' && !run()!.battle && (run()!.area > 0 || G.s!.meta.runs > 1), () => `There’s a fishing rod by the water in every refuge. Tap it${G.solo ? '.' : ' and see which of you lands the biggest one.'}`],
@@ -23,6 +25,6 @@ const T: [string, () => boolean, string | (() => string)][] = [
   ['conjunto', () => run()!.bag.filter(i => i).length > 6 && !run()!.battle, 'Check the bag. Glowing pieces are an upgrade for that character, and sets are worth far more together.'],
 ];
 let shown = 0, cur: HTMLElement | null = null, still: () => boolean = () => true;
-export function hints() { if (cur?.isConnected) { if (run() && still()) return; cur.remove(); } if (!cfg.hints || !run()) return; const t = T.find(([k, f]) => !cfg.seen[k] && f()); if (!t) return; cfg.seen[t[0]] = 1; saveCfg(); shown = Date.now(); still = t[1]; const e = (cur = h('div.consejo', { role: 'status' }, icon('help', 26), h('span', null, typeof t[2] === 'string' ? t[2] : t[2]()), h('button.cerrar', { 'aria-label': 'Got it', onclick: () => e.remove() }, icon('close', 16)))); document.getElementById('avisos')!.append(e); setTimeout(() => e.remove(), 9000 + e.textContent!.length * 40); }
+export function hints() { if (cur?.isConnected) { if (run() && still()) return; cur.remove(); } if (!cfg.hints || !run() || wins.length || cineOpen() || /posando|hogar|caido/.test(document.body.className)) return; /* nobody would see it */ const t = T.find(([k, f]) => !cfg.seen[k] && f()); if (!t) return; cfg.seen[t[0]] = 1; saveCfg(); shown = Date.now(); still = t[1]; const e = (cur = h('div.consejo', { role: 'status' }, icon('help', 26), h('span', null, typeof t[2] === 'string' ? t[2] : t[2]()), h('button.cerrar', { 'aria-label': 'Got it', onclick: () => e.remove() }, icon('close', 16)))); document.getElementById('avisos')!.append(e); setTimeout(() => e.remove(), 9000 + e.textContent!.length * 40); }
 /** What the player does next is the best sign that they have read it. */
 document.addEventListener('pointerup', () => { const e = cur, born = shown; if (e?.isConnected && Date.now() - born > 2500) setTimeout(() => e.remove(), 250); }, { capture: true, passive: true });

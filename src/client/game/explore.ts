@@ -14,7 +14,8 @@ class ExploreCtl {
   private beside(p: Pt, max = 2): Pt | null { const f = [...this.flood().values()], h = this.me()!; for (let d = 1; d <= max; d++) { const c = f.filter(n => dist(n, p) === d && !run()!.units.some(u => u !== h && u.kind === 'hero' && u.x === n.x && u.y === n.y)).sort((a, b) => a.cost - b.cost)[0]; if (c) return { x: c.x, y: c.y }; } return null; }
   approach(p: Pt, f: () => void, max = 2) { const b = this.beside(p, max); if (!b) { toast('There’s no way there'); return; } this.go(b, f); }
   talk(id: string) { const n = run()!.scene.npcs.find(q => q.id === id); if (!n) return; this.approach(n, () => { G.send({ a: 'talk', npc: id }); if (n.role === 'shop' || n.role === 'smith') setTimeout(() => this.onOpen(n.role), 350); }, 3); }
-  exit(to: string) { const e = run()!.scene.exits.find(q => q.to === to); if (!e) return; if (!this.flood().has(key(e.x, e.y))) { G.send({ a: 'exit', to }); return; } this.go(e, () => G.send({ a: 'exit', to }), 1); }
+  /** Where they were going when they were reminded of a choice they still had to make. */ after = '';
+  exit(to: string) { const e = run()!.scene.exits.find(q => q.to === to); if (!e) return; if ((to === 'depart' || to === 'refuge') && run()!.pending.some(p => p.player === G.you || G.solo)) { this.after = to; this.onOpen('dare'); return; } if (!this.flood().has(key(e.x, e.y))) { G.send({ a: 'exit', to }); return; } this.go(e, () => G.send({ a: 'exit', to }), 1); }
   tap(p: { x: number; y: number; unit?: string }) {
     const r = run(); if (!r || !this.me()) return; const n = r.scene.npcs.find(q => q.id === p.unit || (q.x === p.x && q.y === p.y)); if (n) { this.talk(n.id); return; }
     const u = unit(p.unit); if (u && u.kind === 'comp') { G.send({ a: 'talk', npc: 'comp:' + u.id }); return; }
