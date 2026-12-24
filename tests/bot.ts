@@ -64,7 +64,7 @@ export function botUnit(s: Session, u: Unit, act: any) {
     const l = b.spots.find(q => !run.units.some(z => z.team === 0 && z.x === q.x && z.y === q.y)), other = b.spots.find(q => q !== l), mate = other && run.units.find(z => z.x === other.x && z.y === other.y); if (l && !(mate && mate.owner === u.owner && !s.c.solo) && moveRange(c, u).has(key(l.x, l.y))) { act(p, { a: 'move', u: u.id, x: l.x, y: l.y }); if (!s.c.run?.battle || !alive(u)) return; }
   }
   if (b.hold && !u.moved && b.hold.u !== u.id) { // go and pull them out
-    const h = run.units.find(z => z.id === b.hold!.u)!, to = (!b.hold.two || h.owner !== u.owner) && beacons(c).find(q => moveRange(c, u).has(key(q.x, q.y)) && canStop(c, u, q.x, q.y)); if (to) { act(p, { a: 'move', u: u.id, x: to.x, y: to.y }); if (!s.c.run?.battle || !alive(u)) return; }
+    const h = run.units.find(z => z.id === b.hold!.u)!, to = (!b.hold.two || h.owner !== u.owner) && beacons(c, u).filter(q => dist(q, h) === 1).find(q => moveRange(c, u).has(key(q.x, q.y)) && canStop(c, u, q.x, q.y)); if (to) { act(p, { a: 'move', u: u.id, x: to.x, y: to.y }); if (!s.c.run?.battle || !alive(u)) return; }
   }
   if (b.obj.k === 'seals') { const near = DIRS.map(d => ({ x: u.x + d.x, y: u.y + d.y })).find(q => at(run.scene.map, q.x, q.y)?.o === 'seal'); if (near) { act(p, { a: 'interact', u: u.id, ...near }); return; } }
   const dn = !run.vows?.includes('down') && run.units.find(z => z.team === 0 && z.down && (z.flags?.ups || 0) < 3 && dist(z, u) === 1); if (dn) { act(p, { a: 'interact', u: u.id, x: dn.x, y: dn.y }); return; }

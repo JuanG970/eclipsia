@@ -43,8 +43,8 @@ class Room {
     this.calm(slot);
     for (const o of this.clients) if (o.slot === slot && o !== cl) { o.ws.send(JSON.stringify({ t: 'kicked' })); o.room = undefined; this.clients.delete(o); o.ws.close(4001); }
     const p = this.c.players[slot]!, was = p.online; p.online = true; p.gone = false; p.resting = false; cl.room = this; cl.slot = slot; this.clients.add(cl); this.touched = Date.now();
-    cl.ws.send(JSON.stringify({ t: 'joined', code: this.c.code, token: p.token, you: slot, b: typeof __BUILD__ === 'undefined' ? '' : __BUILD__ }));
-    this.broadcast(was ? [] : [{ e: 'toast', text: `${p.name} is here` }, ...this.s.welcome(slot)]); this.save();
+    cl.ws.send(JSON.stringify({ t: 'joined', code: this.c.code, token: p.token, you: slot, b: typeof __BUILD__ === 'undefined' ? '' : __BUILD__ })); const l = this.s.missed(slot); if (l.length) cl.ws.send(JSON.stringify({ t: 'state', ev: l, state: this.s.view() }));
+    this.broadcast(was ? [] : [{ e: 'toast', text: `${p.name} is here`, own: { [slot]: '' } }, ...this.s.welcome(slot)]); this.save();
   }
   leave(cl: Client) {
     this.clients.delete(cl); const slot = cl.slot; if ([...this.clients].some(o => o.slot === slot)) return;
@@ -64,7 +64,7 @@ class Room {
   /** Any sign of life brings the player back. */
   here(cl: Client) {
     const p = this.c.players[cl.slot]; this.calm(cl.slot);
-    if (p && (!p.online || p.gone)) { p.online = true; p.gone = false; this.broadcast([{ e: 'toast', text: `${p.name} is here` }, ...this.s.welcome(cl.slot)]); this.save(); }
+    if (p && (!p.online || p.gone)) { p.online = true; p.gone = false; this.broadcast([{ e: 'toast', text: `${p.name} is here`, own: { [cl.slot]: '' } }, ...this.s.welcome(cl.slot)]); this.save(); }
   }
 }
 export class Rooms {
@@ -87,7 +87,8 @@ export class Rooms {
   }
   private onMsg(cl: Client, m: any) {
     const err = (msg: string) => cl.ws.send(JSON.stringify({ t: 'err', msg, n: m.n })), name = short(m.name);
-    if (m.t === 'hi') { cl.room?.here(cl); cl.ws.send(JSON.stringify({ t: 'hi' })); return; }
+    if (m.t === 'hi') { if (!m.still) cl.room?.here(cl); // the page asks by itself whether the line still works, and that says nothing about who is holding the phone
+      cl.ws.send(JSON.stringify({ t: 'hi' })); return; }
     if (m.t === 'away') { cl.room?.away(cl); return; }
     if (m.t === 'sel') { const n = (v: unknown) => (Number.isInteger(v) ? v : undefined), t = JSON.stringify({ t: 'sel', p: cl.slot, u: typeof m.u === 'string' ? m.u.slice(0, 12) : undefined, x: n(m.x), y: n(m.y), w: ['bag', 'coin', 'map'].includes(m.w) ? m.w : undefined }); cl.room?.clients.forEach(o => { if (o !== cl && o.ws.readyState === 1) o.ws.send(t); }); return; } // who the other one has in hand and what they are aiming at: only worth something right now, so it is never saved
     if (m.t === 'create') {

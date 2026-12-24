@@ -7,6 +7,9 @@ export const together = (_e: EnemyDef) => 1;
 export const alone = (_e: EnemyDef) => false;
 export const seasoned = (_e: EnemyDef) => true;
 export const harmless = (_u: Unit) => false;
+export const tollOf = (_u: Unit) => 0;
+export const harmNote = (_u: Unit) => 'Sample note.';
+export function opening(_c: Ctx) {}
 export function mark(_u: Unit) {}
 export function fallNote(_c: Ctx, _d: Unit, _from: Pt): string { return ''; }
 export function fallWorth(_c: Ctx, _u: Unit, _t: Unit): number { return 0; }

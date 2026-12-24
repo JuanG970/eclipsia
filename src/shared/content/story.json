@@ -566,6 +566,38 @@
       ]
      }
     ]
+   },
+   "prank": {
+    "title": "Sample question",
+    "options": [
+     {
+      "text": "Answer 1",
+      "say": [
+       "Sample answer."
+      ],
+      "back": [
+       "Sample comeback."
+      ]
+     },
+     {
+      "text": "Answer 2",
+      "say": [
+       "Sample answer."
+      ],
+      "back": [
+       "Sample comeback."
+      ]
+     },
+     {
+      "text": "Answer 3",
+      "say": [
+       "Sample answer."
+      ],
+      "back": [
+       "Sample comeback."
+      ]
+     }
+    ]
    }
   },
   "help": [
@@ -628,6 +660,63 @@
    "thanks": [
     "Sample thanks.",
     "Another thanks."
+   ],
+   "loose": "Sample: let go",
+   "looseSub": "Sample effect."
+  },
+  "secrets": {
+   "one": "Sample: one kept",
+   "both": "Sample: both kept",
+   "none": "Sample: none kept",
+   "list": [
+    {
+     "id": "last",
+     "k": "",
+     "text": "do sample thing 1 with {b}.",
+     "after": "do sample thing 1"
+    },
+    {
+     "id": "gift",
+     "k": "",
+     "text": "do sample thing 2 with {b}.",
+     "after": "do sample thing 2"
+    },
+    {
+     "id": "near",
+     "k": "",
+     "text": "do sample thing 3 with {b}.",
+     "after": "do sample thing 3"
+    },
+    {
+     "id": "far",
+     "k": "",
+     "text": "do sample thing 4 with {b}.",
+     "after": "do sample thing 4"
+    },
+    {
+     "id": "snow",
+     "k": "snowfight",
+     "text": "do sample thing 5 with {b}.",
+     "after": "do sample thing 5"
+    },
+    {
+     "id": "toss",
+     "k": "toss",
+     "text": "do sample thing 6 with {b}.",
+     "after": "do sample thing 6"
+    },
+    {
+     "id": "soft",
+     "k": "dmg",
+     "text": "do sample thing 7 with {b}.",
+     "after": "do sample thing 7"
+    },
+    {
+     "id": "hard",
+     "k": "taken",
+     "text": "do sample thing 8 with {b}.",
+     "after": "do sample thing 8"
+    }
    ]
   }
  },

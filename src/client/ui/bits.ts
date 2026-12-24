@@ -1,4 +1,5 @@
 import { moodOf } from '../../shared/content/bosses';
+import { harmless } from '../../shared/content/tricks';
 import { maxHp, maxMp, perk, rank, setCounts, skillOf, stats, weapon } from '../../shared/combat';
 import { ASPECT_NAME, BEATS, DUOS, EL_NAME, ENEMIES, ITEMS, PROFS, REACTIONS, SETS, SKILLS, SPECIES, STATUS, TRAITS, TWISTS } from '../../shared/content';
 import { STATN } from '../../shared/session';
@@ -40,10 +41,12 @@ export const statusRow = (u: Unit) => h('div.estados', null, u.st.filter(s => ST
 /** What a veteran's trick means when it is not yours. */
 const TRICKS: Record<string, string> = { contragolpe: 'Hits back much harder (+7).', replica: 'Hits back from up to 5 tiles away.', sombra: 'Hits back even from behind.', espinas: 'Every blow up close costs you 6 health.', reflejo_acido: 'Touching it poisons you.', contrapunto: 'When it gets hurt, it heals its friends within 2 tiles for 4.' };
 /** Short card with what matters about someone. */
+/** On a small screen the numbers of an enemy wait behind one line, and stay open once somebody has opened them. */
+let numbers = innerHeight > 700;
 export function unitCard(u: Unit, extra?: HTMLElement | null): HTMLElement {
   const w = weapon(u), e = u.team ? ENEMIES[u.prof] : null, mh = u.team ? Math.max(u.base.hp, u.hp) : maxHp(u);
   return h('div.tarjeta', null, h('div.cab', null, face(u), h('div', null, h('b', null, u.name), h('small', null, `Level ${u.lvl}${u.team ? '' : ' · ' + PROFS[u.prof].name + ' · ' + SPECIES[u.species].name}`), h('div.linea', null, bar(u.hp, mh, 'hp'), h('span', null, `${u.hp}/${mh}`)), u.team ? null : h('div.linea', null, bar(u.mp, maxMp(u) || 1, 'mp'), h('span', null, `${u.mp}/${maxMp(u)}`)))), e?.trick ? h('p.desc', null, h('b', null, e.trick.name + '. '), e.trick.desc) : null, e && u.reaction ? h('p.desc', null, h('b', null, REACTIONS[u.reaction].name + '. '), TRICKS[u.reaction] || '') : null, u.team ? extra : null,
-    h('div.meta', null, h('span', null, icon(w.aspect, 18), `${ASPECT_NAME[w.aspect]} beats ${ASPECT_NAME[BEATS[w.aspect]]}`), h('span', null, w.max > 1 ? `Range ${w.min}–${w.max}` : 'Melee')), statGrid(u), statusRow(u), moodOf(u) ? h('p.desc', null, h('b', null, moodOf(u).name + '. '), moodOf(u).desc) : null, e && u.skills.length ? h('div.meta', null, u.skills.map(k => h('span', { tip: () => skillTip(u, k) }, icon(SKILLS[k].icon, 18), SKILLS[k].name))) : null, !e && (u.passives.length || u.reaction) ? h('div.meta', null, u.passives.map(p => h('span', { tip: TRAITS[p].desc }, icon('passive', 18), TRAITS[p].name)), u.reaction ? h('span', { tip: REACTIONS[u.reaction].desc }, icon('reaction', 18), REACTIONS[u.reaction].name) : null) : null, u.team ? null : extra);
+    h('div.meta', null, h('span', null, icon(w.aspect, 18), `${ASPECT_NAME[w.aspect]} beats ${ASPECT_NAME[BEATS[w.aspect]]}`), h('span', null, u.team && harmless(u) ? 'Never attacks' : w.max > 1 ? `Range ${w.min}–${w.max}` : 'Melee')), u.team ? null : statGrid(u), statusRow(u), moodOf(u) ? h('p.desc', null, h('b', null, moodOf(u).name + '. '), moodOf(u).desc) : null, e && u.skills.length ? h('div.meta', null, u.skills.map(k => h('span', { tip: () => skillTip(u, k) }, icon(SKILLS[k].icon, 18), SKILLS[k].name))) : null, !e && (u.passives.length || u.reaction) ? h('div.meta', null, u.passives.map(p => h('span', { tip: TRAITS[p].desc }, icon('passive', 18), TRAITS[p].name)), u.reaction ? h('span', { tip: REACTIONS[u.reaction].desc }, icon('reaction', 18), REACTIONS[u.reaction].name) : null) : null, u.team ? h('details.numeros', { open: numbers, ontoggle: (ev: Event) => { numbers = (ev.currentTarget as HTMLDetailsElement).open; } }, h('summary', null, 'Its numbers'), statGrid(u)) : extra);
 }
 export const who = (p: number) => G.s?.players[p]?.name || (p ? 'Player 2' : 'Player 1');
 export const other = () => 1 - G.you;

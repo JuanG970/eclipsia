@@ -44,7 +44,7 @@ export const DARES = idx<{ id: string; name: string; desc: string; k: string; n:
 /** Small changes to a skill that somebody already uses. `needs` says which skills they make sense for. */
 export const TWISTS = idx<TwistDef>(twists as TwistDef[]);
 /** What a group that has already won may promise before setting out. */
-export const VOWS = idx<{ id: string; name: string; desc: string; icon: string }>(vows);
+export const VOWS = idx<{ id: string; name: string; desc: string; icon: string; /** pays in echoes only: nobody gives a present for it */ soft?: number }>(vows);
 export const CHALLENGES = idx<{ id: string; name: string; desc: string }>(challenges);
 export const PERSONALITIES: Record<string, { name: string; desc: string }> = {
   valiente: { name: 'Brave', desc: '+1 strength. You jump in first and ask later.' },

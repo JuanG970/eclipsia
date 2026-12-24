@@ -41,7 +41,7 @@ class BattleCtl {
   next(back = false) { const l = this.todo(); if (!l.length) return; const i = l.findIndex(u => u.id === this.sel); this.select(l[(i + (back ? -1 : 1) + l.length) % l.length].id); sfx('elige'); }
   setMode(m: string, item: Item | null = null) {
     const u = this.me; if (!u || !this.open) return; if (this.mode === m && (!item || item.uid === this.item?.uid) && m !== 'item') { if (this.aim) { this.confirm(); return; } this.cancel(); return; }
-    this.aim = null; this.going = null; this.mode = m; this.item = item; sfx('elige'); if (m === 'face' || m === 'bolsa') { this.targets = []; this.draw(); return; }
+    this.aim = null; this.going = null; this.mode = m; this.item = item; sfx('elige'); if (m === 'face' || m === 'bolsa') { this.targets = []; if (m === 'face') this.see(u); this.draw(); return; }
     this.targets = this.findTargets(u, m); const sk = m === 'item' ? null : skillOf(u, m); if (sk && sk.shape.startsWith('self')) { this.plan({ x: u.x, y: u.y }); return; } if (!this.targets.length) toast(sk?.heal ? 'Nobody in reach needs healing' : sk?.duo ? `Get within ${DUO_REACH} tiles of each other, with an enemy in range` : 'Nobody in reach from here', 'aim'); this.draw();
   }
   /** Steps back once. Returns false when there was nothing to undo. */
@@ -50,12 +50,18 @@ class BattleCtl {
   /** What the selected unit could do with the other player, once the gauge is full. */
   pairs() { const u = this.me; if (!u || u.acted || (run()!.spark || 0) < SPARK) return []; const c = this.ctx(), near = duos(c, u); return duos(c, u, true).map(q => near.find(n => n.sk.id === q.sk.id) || q); }
 
+  /** The full gauge is a button too: it picks somebody who can start and gets them ready. */
+  together(): boolean {
+    if (!this.open || (run()!.spark || 0) < SPARK) return false; const c = this.ctx(), l = [this.me, ...this.todo()].filter((u): u is Unit => !!u && !u.acted), go = l.map(u => ({ u, d: duos(c, u)[0] })).find(q => q.d) || l.map(u => ({ u, d: duos(c, u, true)[0] })).find(q => q.d); if (!go) return false;
+    if (this.sel !== go.u.id) this.select(go.u.id); if (this.mode !== go.d.sk.id) this.setMode(go.d.sk.id); return true;
+  }
+
   // ───────── throwing a friend ─────────
-  tossed: string | null = null;
+  tossed: string | null = null; /** landings that knock over more than one */ private lanes: Pt[] = [];
   tossable(): Unit[] { const u = this.me; return u && !u.acted ? run()!.units.filter(q => q !== u && q.team === 0 && alive(q) && dist(q, u) === 1 && !q.st.some(s => s.id === 'root')) : []; }
   startToss(id?: string) {
     const u = this.me, l = this.tossable(), t = l.find(q => q.id === id) || l.find(q => q.owner !== u?.owner) || l[0]; if (!u || !t || !this.open) return; if (this.mode === 'toss' && this.tossed === t.id && !this.aim) { this.cancel(); return; }
-    this.aim = null; this.going = null; this.item = null; this.look = null; this.mode = 'toss'; this.tossed = t.id; const c = this.ctx(); this.targets = []; for (let y = u.y - TOSS; y <= u.y + TOSS; y++) for (let x = u.x - TOSS; x <= u.x + TOSS; x++) if (!validToss(c, u, t, x, y)) this.targets.push({ x, y }); sfx('elige'); this.draw();
+    this.aim = null; this.going = null; this.item = null; this.look = null; this.mode = 'toss'; this.tossed = t.id; const c = this.ctx(); this.targets = []; this.lanes = []; for (let y = u.y - TOSS; y <= u.y + TOSS; y++) for (let x = u.x - TOSS; x <= u.x + TOSS; x++) if (!validToss(c, u, t, x, y)) { this.targets.push({ x, y }); if (tossHits(c, t, { x, y }).filter(q => q.u.team && !unpushable(c, q.u)).length > 1) this.lanes.push({ x, y }); } sfx('elige'); this.draw();
   }
   private planToss(p: Pt) { const u = this.me!, t = unit(this.tossed)!; this.aim = { kind: 'toss', x: p.x, y: p.y, stand: { x: u.x, y: u.y }, stands: [], rows: [], cells: [p], label: `Toss ${t.name}` }; sfx('elige'); this.draw(); }
   /** What the landing would do, in words. */
@@ -117,7 +123,7 @@ class BattleCtl {
 
   // ───────── touching the map ─────────
   /** The lit tiles that are of any use to this player. */
-  private golden(): Pt[] { const h = this.b?.hold, u = this.me; return !this.b || (h && u && (u.id === h.u || (h.two && unit(h.u)?.owner === u.owner))) ? [] : beacons(this.ctx()); }
+  private golden(): Pt[] { return this.b ? beacons(this.ctx(), this.me || undefined) : []; }
   /** Snaps a finger to the nearest thing that makes sense, so small tiles are hard to miss. */
   snap(p: { x: number; y: number; unit?: string } | null, sx: number, sy: number, touch: boolean): { x: number; y: number; unit?: string } | null {
     if (!touch) return p; const u = this.me, sp = u && !this.mode && !this.aim && !u.moved ? this.near(this.golden().filter(q => this.stops(u).some(n => same(n, q))), sx, sy, 30) || this.near(this.golden().filter(q => this.stops(u).some(n => same(n, q))).map(q => ({ ...q, id: 'up' })), sx, sy, 30) : null; if (sp) return { x: sp.x, y: sp.y }; // the marked tiles come first, whatever is standing in front of them
@@ -160,29 +166,29 @@ class BattleCtl {
 
   // ───────── drawing ─────────
   draw() {
-    const w = G.world, r = run(), u = this.me; if (!r || !w?.room) return; const K = ['move', 'attack', 'prop', 'heal', 'path', 'area', 'areaheal', 'select', 'dim'] as const; if (!r.battle) { w.clearOverlays([...K, 'mate']); this.onChange(); return; }
-    let mv: Pt[] = [], at_: Pt[] = [], hl: Pt[] = [], path: Pt[] = [], ar: Pt[] = [], ah: Pt[] = [], se: Pt[] = [], dim: Pt[] = [];
+    const w = G.world, r = run(), u = this.me; if (!r || !w?.room) return; const K = ['move', 'attack', 'prop', 'heal', 'path', 'area', 'areaheal', 'select', 'dim', 'gold'] as const; if (!r.battle) { w.clearOverlays([...K, 'mate']); this.onChange(); return; }
+    let mv: Pt[] = [], at_: Pt[] = [], hl: Pt[] = [], path: Pt[] = [], ar: Pt[] = [], ah: Pt[] = [], se: Pt[] = [], dim: Pt[] = [], gold: Pt[] = [];
     if (u && this.open && !u.acted) {
       se = [u]; const sk = this.item ? null : skillOf(u, this.mode || 'attack'), good = this.mode === 'toss' || (this.item ? !ITEMS[this.item.id].use!.throwDmg : sk && sk.kind !== 'attack' && sk.target !== 'enemy' && sk.target !== 'tile');
-      if (!this.mode) { mv = this.stops(u).filter(s => !same(s, u)); if (u.moved) mv = []; } if (good) hl = this.targets; else at_ = this.targets;
+      if (!this.mode) { mv = this.stops(u).filter(s => !same(s, u)); if (u.moved) mv = []; } if (good) hl = this.targets; else at_ = this.targets; if (this.mode === 'toss' && !this.aim) { gold = this.lanes; hl = hl.filter(p => !gold.some(q => same(p, q))); }
       const a = this.aim; if (a) { mv = []; dim = a.stands.filter(s => !same(s, a.stand)); if (!same(a.stand, u)) { path = pathOf(this.reach, a.stand.x, a.stand.y).slice(1); se = [u, a.stand]; } if (a.land) se = [...se, a.land]; const gd = a.kind === 'use' || a.kind === 'toss' || (a.kind === 'item' ? !ITEMS[a.item!.id].use!.throwDmg : a.skill!.kind !== 'attack' && a.skill!.target !== 'enemy'); if (gd) ah = a.cells; else ar = a.cells; hl = []; at_ = []; }
       if (this.going) path = pathOf(this.reach, this.going.x, this.going.y).slice(1);
       if (this.mode === 'face') { mv = []; at_ = []; }
     }
     const L = unit(this.look); if (L && L.team === 1) { at_ = this.threat(L); mv = []; hl = []; } else if (this.danger && !this.mode && !this.aim) { const d = new Map<number, Pt>(); r.units.filter(q => q.team === 1).forEach(e => this.threat(e).forEach(p => d.set(key(p.x, p.y), p))); at_ = [...d.values()]; }
-    const thing = (p: Pt) => !L && !this.danger && !unitOn(p) && !!BREAKABLE[at(r.scene.map, p.x, p.y)?.o as 'crate']; w.setOverlay('move', mv); w.setOverlay('attack', at_.filter(p => !thing(p))); w.setOverlay('prop', at_.filter(thing)); w.setOverlay('heal', hl); w.setOverlay('path', path); w.setOverlay('area', ar); w.setOverlay('areaheal', ah); w.setOverlay('select', se); w.setOverlay('dim', dim);
+    const thing = (p: Pt) => !L && !this.danger && !unitOn(p) && !!BREAKABLE[at(r.scene.map, p.x, p.y)?.o as 'crate']; w.setOverlay('move', mv); w.setOverlay('attack', at_.filter(p => !thing(p))); w.setOverlay('prop', at_.filter(thing)); w.setOverlay('heal', hl); w.setOverlay('path', path); w.setOverlay('area', ar); w.setOverlay('areaheal', ah); w.setOverlay('select', se); w.setOverlay('dim', dim); w.setOverlay('gold', gold);
     setTargets(new Set(this.aim ? this.aim.rows.map(q => q.u.id) : [])); this.tell(); this.mate(); this.onChange();
   }
   /** Called whenever a new state settles on screen. */
   settle(ready: boolean) {
-    this.ready = ready; const b = this.b; if (!b) { this.sel = null; this.aim = null; this.mode = ''; this.going = null; this.look = null; this.item = null; this.turn = ''; this.draw(); return; }
+    const back = ready && !this.ready; this.ready = ready; const b = this.b; if (!b) { this.sel = null; this.aim = null; this.mode = ''; this.going = null; this.look = null; this.item = null; this.turn = ''; this.draw(); return; }
     const u = this.me; if (this.look && !unit(this.look)) this.look = null; const t = run()!.scene.id + '/' + b.turn + '/' + b.phase;
     if (!this.open) { this.draw(); return; }
     if (t !== this.turn) { this.turn = t; this.acted = null; const l = this.todo(); this.select(l[0]?.id || null, G.world.byHand); return; }
     if (this.sel && (!u || !alive(u) || u.acted || !mine(u))) { const auto = this.acted === this.sel; this.acted = null; const l = this.todo(); this.select(auto && l.length ? l[0].id : null); return; }
     if (u && this.mode === 'toss') { this.mode = ''; this.aim = null; }
     if (u && this.mode.startsWith('duo_') && !this.pairs().some(q => q.sk.id === this.mode)) { this.mode = ''; this.aim = null; toast((run()!.spark || 0) < SPARK ? 'You’ve just done that one together' : 'You can’t do that together right now', 'link'); } // the other one was faster, or fell
-    if (u) { const keep = this.aim, m = this.mode, it = this.item, g = this.going; this.reach = this.moves(u); this.targets = this.findTargets(u, m && m !== 'face' && m !== 'bolsa' ? m : 'attack'); if (keep && keep.kind !== 'use') { this.mode = m; this.item = it; if (!this.plan(same(keep, u) ? u : keep, keep.stand)) this.aim = null; } if (g && !this.reach.has(key(g.x, g.y))) this.going = null; }
+    if (u) { const keep = this.aim, m = this.mode, it = this.item, g = this.going; this.reach = this.moves(u); this.targets = this.findTargets(u, m && m !== 'face' && m !== 'bolsa' ? m : 'attack'); if (keep && keep.kind !== 'use') { this.mode = m; this.item = it; if (!this.plan(same(keep, u) ? u : keep, keep.stand)) this.aim = null; } if (g && !this.reach.has(key(g.x, g.y))) this.going = null; if (back && !this.aim && !G.world.byHand) this.see(this.going || u); } // the camera went to look at somebody else's blow
     this.draw();
   }
 }

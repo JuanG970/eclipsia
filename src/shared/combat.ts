@@ -1,10 +1,10 @@
 import { BEATS, CONDS, DUOS, ENEMIES, ITEMS, PROFS, SETS, SKILLS, SPECIES, TWISTS } from './content';
 import { at, BREAKABLE, dirTo, DIRS, dist, FLAMMABLE, flood, inside, key, los, Node, pathOf, SOFT, walkable } from './grid';
 import type { Rng } from './rng';
-import { fallNote, fell } from './content/tricks';
+import { fallNote, fell, harmless } from './content/tricks';
 import type { Battle, Element, Ev, GameMap, Pt, SetBonus, SkillDef, Slot, Stat, Stats, Status, StatusId, Tile, TwistDef, Unit } from './types';
 
-export interface Ctx { map: GameMap; units: Unit[]; battle: Battle | null; rng: Rng; ev: Ev[]; /** how full the shared gauge is */ spark?: number; /** how hard the scenery hits enemies here */ rough?: number; loot?: (kind: string, u: Unit, x: number, y: number) => void; gold?: (n: number) => void; onHurt?: (u: Unit, n: number, src: Unit | null) => void; onHelp?: (kind: 'pass' | 'heal' | 'pinz' | 'push' | 'up' | 'broke', by: Unit, n: number) => void; onKill?: (killer: Unit | null, dead: Unit, how: string) => void }
+export interface Ctx { map: GameMap; units: Unit[]; battle: Battle | null; rng: Rng; ev: Ev[]; /** how full the shared gauge is */ spark?: number; /** how hard the scenery hits enemies here */ rough?: number; loot?: (kind: string, u: Unit, x: number, y: number) => void; gold?: (n: number) => void; onHurt?: (u: Unit, n: number, src: Unit | null) => void; onHelp?: (kind: 'pass' | 'heal' | 'pinz' | 'own' | 'push' | 'up' | 'broke', by: Unit, n: number) => void; onKill?: (killer: Unit | null, dead: Unit, how: string) => void }
 export type FullStats = Stats & { crit: number; eva: number; dmg: number; critMult: number; el?: Element; flags: Set<string>; heal: number };
 
 export const has = (u: Unit, id: StatusId) => u.st.find(s => s.id === id);
@@ -86,7 +86,7 @@ export function skillOf(u: Unit, id: string): SkillDef | null {
 }
 /** What this unit has made of the skill. */
 function twist(u: Unit, d: SkillDef): SkillDef {
-  for (const id of u.mods?.[d.id] || []) { const t = TWISTS[id]; if (!t) continue; if (t.max) d.max += t.max; if (t.power) d.power += t.power; if (t.push) d.push = (d.push || 0) + t.push; if (t.status && !d.status) { d.status = t.status; d.turns = t.turns; } if (t.bites) { d.hits = (d.hits || 1) + 1; d.mult = (d.mult ?? 1) * t.bites; } }
+  for (const id of u.mods?.[d.id] || []) { const t = TWISTS[id]; if (!t) continue; if (t.max) d.max += t.max; if (t.power) d.power += t.power; if (t.push) d.push = (d.push || 0) + t.push; if (t.status && !d.status) { d.status = t.status; d.turns = t.turns; } if (t.bites) { d.bites = (d.bites || 0) + 1; d.mult = (d.mult ?? 1) * t.bites; } }
   return d;
 }
 /** Does this twist do something for this skill? */
@@ -215,6 +215,7 @@ export function forecast(c: Ctx, a: Unit, d: Unit, sk: SkillDef, from: Pt = a, i
   const dmg = Math.max(1, Math.round((atk - guard) * mult));
   let hits = sk.hits ?? 1;
   if (doubles(sk) && !isCounter) { const diff = A.spd - D.spd; if (diff >= (a.passives.includes('gemela') ? 2 : 4)) hits = 2; if (A.flags.has('triple') && diff >= 12) hits = 3; }
+  hits += sk.bites || 0;
   if (isCounter && a.reaction === 'sombra') crit += 20;
   const f: Forecast = { dmg: dmg + (isCounter && a.reaction === 'contragolpe' ? 7 : 0), hits, hit: sk.sure ? 100 : Math.max(5, Math.min(100, hit)), crit: Math.max(0, Math.min(100, crit)), side, adv, el, notes, lethal: false };
   const left = d.hp + (has(d, 'shield')?.p || 0), floor = brink(d, c.battle?.turn); f.lethal = !floor && f.dmg * f.hits >= left;
@@ -261,7 +262,7 @@ export function conducts(c: Ctx, sk: SkillDef, t0?: Unit): Unit[] {
   return c.units.filter(o => o !== t0 && alive(o) && seen.has(key(o.x, o.y)));
 }
 export function canCounter(c: Ctx, d: Unit, a: Unit, from: Pt, side: Side): boolean {
-  if (!alive(d) || has(d, 'frozen') || has(d, 'stun')) return false;
+  if (!alive(d) || has(d, 'frozen') || has(d, 'stun') || harmless(d)) return false;
   if (side === 'back' && d.reaction !== 'sombra') return false;
   const w = weapon(d), n = dist(from, d);
   const mx = d.reaction === 'replica' ? 5 : w.max;
@@ -306,6 +307,7 @@ export function heal(c: Ctx, u: Unit, n: number, by?: Unit) {
 export function hurt(c: Ctx, u: Unit, n: number, o: { src?: Unit | null; el?: Element | 'fall' | 'poison'; crit?: boolean; how?: string } = {}) {
   if (!alive(u)) return 0;
   n = Math.max(0, Math.round(n));
+  if (u.boss && c.battle?.hold?.left !== undefined && !c.battle.phase) c.battle.hold.left -= n; // whatever stops the blow, it has felt it
   const sh = has(u, 'shield');
   if (sh && sh.p) { const k = Math.min(sh.p, n); sh.p -= k; n -= k; if (sh.p <= 0) dropStatus(c, u, 'shield'); if (!n) { c.ev.push({ e: 'float', u: u.id, text: 'Absorbed', color: '#a8d8ff' }); return 0; } }
   if (u.reaction === 'escudo_mana' && u.mp > 0 && o.src) { const k = Math.min(u.mp, Math.floor(n / 3)); if (k) { u.mp -= k; n -= k; c.ev.push({ e: 'mp', u: u.id, mp: u.mp }); } }
@@ -358,9 +360,10 @@ export function validToss(c: Ctx, u: Unit, who: Unit, x: number, y: number): str
 /** Everyone the landing shoves, with the direction they go. */
 export const tossHits = (c: Ctx, who: Unit, p: Pt) => c.units.filter(o => o.team !== who.team && alive(o) && dist(o, p) === 1).map(o => ({ u: o, dir: dirTo(p, o) }));
 /** Throws a friend. They land wherever you like, shove whoever is next to them, and keep their own turn. */
-export function toss(c: Ctx, u: Unit, who: Unit, x: number, y: number) {
+/** Says how many enemies got knocked away by the landing. */
+export function toss(c: Ctx, u: Unit, who: Unit, x: number, y: number): number {
   u.f = dirTo(u, { x, y }); c.ev.push({ e: 'act', u: u.id, skill: 'toss', x, y, f: u.f }); who.x = x; who.y = y; who.prev = null; (who.flags ??= {}).walked = 1; c.ev.push({ e: 'move', u: who.id, path: [{ x, y }], f: u.f });
-  for (const h of tossHits(c, who, who)) push(c, h.u, h.dir, 1, who, true); if (alive(who)) stepOn(c, who); u.acted = u.moved = true; u.prev = null;
+  const l = tossHits(c, who, who), n = l.filter(h => h.u.team !== who.team && !unpushable(c, h.u)).length; for (const h of l) push(c, h.u, h.dir, 1, who, true); if (alive(who)) stepOn(c, who); u.acted = u.moved = true; u.prev = null; return n;
 }
 /** Effects of ending up on a tile. Returns true if something happened. */
 export function stepOn(c: Ctx, u: Unit): boolean {
@@ -488,7 +491,7 @@ export function act(c: Ctx, u: Unit, id: string, x: number, y: number) {
         if (!alive(t) || !alive(u)) break;
         if (i + 1 < f.hits) c.ev.push({ e: 'act', u: u.id, skill: id, x, y, f: u.f, el: f.el });
       }
-      if (pin && alive(pin) && alive(t)) { pin.f = dirTo(pin, t); c.ev.push({ e: 'act', u: pin.id, skill: 'attack', x: t.x, y: t.y, f: pin.f, name: f.pincer!.duet ? 'Duet!' : 'Pincer!' }); if (f.pincer!.duet) c.ev.push({ e: 'fx', k: 'duet', x: t.x, y: t.y }); hurt(c, t, f.pincer!.dmg, { src: pin }); harvest(c, pin); c.onHelp?.('pinz', pin, 1); if (c.battle && u.team === 0) { (c.battle as any).pinz = ((c.battle as any).pinz || 0) + 1; if (c.battle.challenge?.id === 'pinza' && (c.battle as any).pinz >= 2) c.battle.challenge.ok = true; } }
+      if (pin && alive(pin) && alive(t)) { pin.f = dirTo(pin, t); c.ev.push({ e: 'act', u: pin.id, skill: 'attack', x: t.x, y: t.y, f: pin.f, name: f.pincer!.duet ? 'Duet!' : 'Pincer!' }); if (f.pincer!.duet) c.ev.push({ e: 'fx', k: 'duet', x: t.x, y: t.y }); hurt(c, t, f.pincer!.dmg, { src: pin }); harvest(c, pin); c.onHelp?.(f.pincer!.duet ? 'pinz' : 'own', pin, 1); if (c.battle && u.team === 0) { (c.battle as any).pinz = ((c.battle as any).pinz || 0) + 1; if (c.battle.challenge?.id === 'pinza' && (c.battle as any).pinz >= 2) c.battle.challenge.ok = true; } }
       for (const q of [u, t]) if (q.flags?.chill) { q.flags.chill = 0; addStatus(c, q, 'frozen', 1); } // after every blow, or the counterattack itself would thaw it
       if (landed && sk.special === 'steal') { const g = c.rng.int(4, 9) + (side === 'back' ? 10 : 0); c.gold?.(g); c.ev.push({ e: 'float', u: u.id, text: `+${g} gold`, color: '#ffd76a' }); }
       if (landed && alive(t)) {
@@ -579,7 +582,7 @@ export function startPhase(c: Ctx, team: 0 | 1) {
     for (const s of [...u.st]) if (['guard', 'haste', 'bless', 'shield', 'regen'].includes(s.id)) { if (--s.n <= 0) dropStatus(c, u, s.id); }
     if (has(u, 'frozen') || has(u, 'stun')) { u.moved = u.acted = true; dropStatus(c, u, 'frozen'); dropStatus(c, u, 'stun'); c.ev.push({ e: 'float', u: u.id, text: 'Loses the turn' }); }
   }
-  for (const u of c.units) if (u.team === team && alive(u) && stats(u).flags.has('radiant')) for (const a of c.units) if (a.team === team && alive(a) && dist(a, u) <= 2) { heal(c, a, kindly(c, 5)); const s = has(a, 'bless'); if (s) s.n = Math.max(s.n, 2); else addStatus(c, a, 'bless', 2); }
+  for (const u of c.units) if (u.team === team && alive(u) && stats(u).flags.has('radiant')) for (const a of c.units) if (a.team === team && alive(a) && dist(a, u) <= 2) { heal(c, a, kindly(c, 8)); const s = has(a, 'bless'); if (s) s.n = Math.max(s.n, 2); else addStatus(c, a, 'bless', 2); }
 }
 export function endPhase(c: Ctx, team: 0 | 1) {
   for (const u of c.units) if (u.team === team) for (const s of [...u.st]) if (['burn', 'poison', 'wet', 'slow', 'mark', 'taunt', 'root', 'acid', 'cheer'].includes(s.id)) { if (--s.n <= 0) dropStatus(c, u, s.id); }

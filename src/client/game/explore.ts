@@ -14,15 +14,17 @@ class ExploreCtl {
   private beside(p: Pt, max = 2): Pt | null { const f = [...this.flood().values()], h = this.me()!; for (let d = 1; d <= max; d++) { const c = f.filter(n => dist(n, p) === d && !run()!.units.some(u => u !== h && u.kind === 'hero' && u.x === n.x && u.y === n.y)).sort((a, b) => a.cost - b.cost)[0]; if (c) return { x: c.x, y: c.y }; } return null; }
   approach(p: Pt, f: () => void, max = 2) { const b = this.beside(p, max); if (!b) { toast('There’s no way there'); return; } this.go(b, f); }
   talk(id: string) { const n = run()!.scene.npcs.find(q => q.id === id); if (!n) return; this.approach(n, () => { G.send({ a: 'talk', npc: id }); if (n.role === 'shop' || n.role === 'smith') setTimeout(() => this.onOpen(n.role), 350); }, 3); }
-  /** Where they were going when they were reminded of a choice they still had to make. */ after = '';
-  exit(to: string) { const e = run()!.scene.exits.find(q => q.to === to); if (!e) return; if ((to === 'depart' || to === 'refuge') && run()!.pending.some(p => p.player === G.you || G.solo)) { this.after = to; this.onOpen('dare'); return; } if (!this.flood().has(key(e.x, e.y))) { G.send({ a: 'exit', to }); return; } this.go(e, () => G.send({ a: 'exit', to }), 1); }
+  /** Something by the campfire that they put off. */
+  owes = () => run()!.pending.some(p => p.kind === 'camp' && (p.player === G.you || G.solo));
+  /** Where they were going when it turned out that somebody still had a choice to make. */ after = ''; since = 0;
+  exit(to: string) { const e = run()!.scene.exits.find(q => q.to === to); if (!e) return; if (to === 'depart' || to === 'refuge') { const l = run()!.pending; if (l.length) { this.after = to; this.since = Date.now(); } if (l.some(p => p.player === G.you || G.solo)) { this.onOpen('dare'); return; } } if (!this.flood().has(key(e.x, e.y))) { G.send({ a: 'exit', to }); return; } this.go(e, () => G.send({ a: 'exit', to }), 1); }
   tap(p: { x: number; y: number; unit?: string }) {
     const r = run(); if (!r || !this.me()) return; const n = r.scene.npcs.find(q => q.id === p.unit || (q.x === p.x && q.y === p.y)); if (n) { this.talk(n.id); return; }
     const u = unit(p.unit); if (u && u.kind === 'comp') { G.send({ a: 'talk', npc: 'comp:' + u.id }); return; }
     const e = r.scene.exits.find(q => q.x === p.x && q.y === p.y); if (e && r.scene.cleared) { this.exit(e.to); return; }
     const t = at(r.scene.map, p.x, p.y); if (!t || t.t === 'void') return; const o = t.o;
-    if (o === 'chest' || (o && BREAKABLE[o] && o !== 'crystal') || (o === 'fire' && r.scene.kind === 'camp')) { this.approach(p, () => G.send({ a: 'use', x: p.x, y: p.y })); return; }
-    if (o === 'hole') { this.approach(p, () => this.onOpen('fish')); return; } if (o === 'fire') { this.approach(p, () => this.onOpen('hearth')); return; } if (o && TOYS.includes(o)) { this.approach(p, () => G.send({ a: 'use', x: p.x, y: p.y })); return; } if (o === 'anvil') { this.approach(p, () => this.onOpen('smith')); return; } if (o === 'stall') { this.approach(p, () => this.onOpen('shop')); return; }
+    if (o === 'chest' || (o && BREAKABLE[o] && o !== 'crystal') || (o === 'fire' && r.scene.kind === 'camp' && !this.owes())) { this.approach(p, () => G.send({ a: 'use', x: p.x, y: p.y })); return; }
+    if (o === 'hole') { this.approach(p, () => this.onOpen('fish')); return; } if (o === 'fire') { this.approach(p, () => this.onOpen(this.owes() ? 'dare' : 'hearth')); return; } if (o && TOYS.includes(o)) { this.approach(p, () => G.send({ a: 'use', x: p.x, y: p.y })); return; } if (o === 'anvil') { this.approach(p, () => this.onOpen('smith')); return; } if (o === 'stall') { this.approach(p, () => this.onOpen('shop')); return; }
     if (!this.flood().has(key(p.x, p.y))) { const b = this.beside(p, 3); if (b) this.go(b); return; } this.go(p); sfx('elige');
   }
   frame(dt: number) {

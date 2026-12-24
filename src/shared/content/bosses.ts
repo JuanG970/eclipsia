@@ -38,4 +38,4 @@ export function callHold(_c: Ctx, _two: boolean, _rng: Rng) {}
 /** Has somebody helped? `over` says that the turn ends. Returns who did. */
 export function settleHold(_c: Ctx, _two: boolean, _over: boolean): Unit | null { return null; }
 /** The tiles that light up on the map this turn. */
-export const beacons = (c: Ctx): Pt[] => c.battle?.spots || [];
+export const beacons = (c: Ctx, _u?: Unit): Pt[] => c.battle?.spots || [];

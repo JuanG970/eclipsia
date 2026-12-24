@@ -15,7 +15,7 @@ const load = (json: string) => { const c = JSON.parse(json) as Campaign; c.playe
 /** Two people press whatever is in front of them; true if the run moves on. */
 function moves(c: Campaign): boolean {
   const s = new Session(c, { emit() {}, save() {}, salt: 1 }); s.resume(); const r = () => s.c.run!; const was = () => JSON.stringify([r()?.room, r()?.prompt?.id, r()?.pending.length, r()?.battle?.turn, !!r()?.battle, s.c.stage]); const a = was();
-  for (let i = 0; i < 8 && was() === a; i++) for (const p of [0, 1]) { const q = r(); if (!q) return true; if (q.pending.some(z => z.player === p)) { const z = q.pending.find(y => y.player === p)!; s.handle(p, { a: 'pick', id: z.id, opt: z.options[0].id }); } else if (q.prompt) s.handle(p, { a: 'vote', id: q.prompt.id, opt: q.prompt.options.find(o => !o.locked)!.id }); else if (q.battle) s.handle(p, { a: 'end' }); else if (q.scene.exits[0]) s.handle(p, { a: 'exit', to: q.scene.exits[0].to }); }
+  for (let i = 0; i < 8 && was() === a; i++) for (const p of [0, 1]) { const q = r(); if (!q || was() !== a) return true; if (q.pending.some(z => z.player === p)) { const z = q.pending.find(y => y.player === p)!; s.handle(p, { a: 'pick', id: z.id, opt: z.options[0].id }); } else if (q.prompt) s.handle(p, { a: 'vote', id: q.prompt.id, opt: q.prompt.options.find(o => !o.locked)!.id }); else if (q.battle) s.handle(p, { a: 'end' }); else if (q.scene.exits[0]) s.handle(p, { a: 'exit', to: q.scene.exits[0].to }); }
   return was() !== a;
 }
 describe('saves from another version', () => {

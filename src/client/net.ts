@@ -15,25 +15,25 @@ export class Online implements Link {
   private ws: WebSocket | null = null; private code = ''; private tries = 0; private dead = false; private last = 0; private queue: string[] = []; private beat = 0;
   constructor(private first: { t: 'create' | 'join'; name: string; code?: string; claim?: number }, private on: Handlers) {
     this.open(); addEventListener('online', this.wake); addEventListener('pageshow', this.wake); document.addEventListener('visibilitychange', this.wake);
-    this.beat = window.setInterval(() => { if (!document.hidden && this.ws?.readyState === 1 && this.code && Date.now() - this.last > 25_000) this.wake(); }, 10_000);
+    this.beat = window.setInterval(() => { if (!document.hidden && this.ws?.readyState === 1 && this.code && Date.now() - this.last > 25_000) this.wake(null); }, 10_000);
   }
   /** Phones freeze sockets when they lock or switch apps, and the frozen socket can still look open. On the way back it has 2 s to answer. */
-  private wake = () => {
+  private wake = (e?: unknown) => {
     if (this.dead) return; if (document.hidden) { this.away ||= Date.now(); if (this.ws?.readyState === 1) this.ws.send('{"t":"away"}'); return; }
     if (!this.ws || this.ws.readyState > 1 || (this.away && Date.now() - this.away > 20_000)) { this.again(); return; }
-    this.away = 0; const ws = this.ws, t = Date.now(); if (ws.readyState !== 1) return; try { ws.send('{"t":"hi"}'); } catch { this.again(); return; } setTimeout(() => { if (ws === this.ws && this.last < t) this.again(); }, 2000);
+    this.away = 0; const ws = this.ws, t = Date.now(); if (ws.readyState !== 1) return; try { ws.send(e === null ? '{"t":"hi","still":1}' : '{"t":"hi"}'); } catch { this.again(); return; } setTimeout(() => { if (ws === this.ws && this.last < t) this.again(); }, 2000);
   };
-  private away = 0;
+  private away = 0; private quiet = false; /** the last picture after a guardian that got here */ private seen = 0;
   poke() { this.wake(); }
   private again() { this.away = 0; this.tries = 0; const old = this.ws; this.ws = null; try { old?.close(); } catch { /* already gone */ } if (this.code) this.on.net('lost'); this.open(); }
   private open() {
     if (this.dead) return; const ws = this.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`); this.last = Date.now(); let inside = false;
     setTimeout(() => { if (!inside && ws === this.ws && !this.dead) { this.ws = null; try { ws.close(); } catch { /* never opened */ } this.retry(); } }, 6000); // some networks accept the call and never answer
-    ws.onopen = () => { const f = this.first; const code = this.code || f.code; ws.send(JSON.stringify(code ? { t: 'join', code, name: f.name, token: tokenOf(code), claim: this.code ? undefined : f.claim } : { t: 'create', name: f.name })); if (document.hidden) ws.send('{"t":"away"}'); };
+    ws.onopen = () => { const f = this.first; const code = this.code || f.code; ws.send(JSON.stringify(code ? { t: 'join', code, name: f.name, token: tokenOf(code), claim: this.code ? undefined : f.claim } : { t: 'create', name: f.name })); if (document.hidden || this.quiet) ws.send('{"t":"away"}'); };
     ws.onmessage = e => { if (ws !== this.ws) return;
       this.last = Date.now(); let m: any; try { m = JSON.parse(e.data); } catch { return; }
       if (m.t === 'joined') { inside = true; this.code = m.code; this.tries = 0; try { localStorage.setItem('eclipsia:' + m.code, m.token); } catch { /* no storage */ } cfg.codes = [{ code: m.code, at: Date.now(), who: '' }, ...cfg.codes.filter(c => c.code !== m.code)].slice(0, 6); saveCfg(); if (__BUILD__ && m.b && m.b !== __BUILD__) { history.replaceState(null, '', `?room=${m.code}`); if (fresh(m.b)) { this.close(); return; } } this.on.joined(m.code, m.you); this.on.net('on'); this.queue.splice(0).forEach(q => ws.send(q)); }
-      if (m.t === 'state') this.on.state(m.ev, m.state);
+      if (m.t === 'state') { const id = (m.ev as Ev[]).reduce((a, q) => (q.e === 'photo' && q.id) || a, 0); if (id && id === this.seen) m.ev = []; else if (id) this.seen = id; this.on.state(m.ev, m.state); }
       if (m.t === 'sel') this.on.sel(m);
       if (m.t === 'err') { this.on.err(m.msg); if (!this.code) this.close(); }
       if (m.t === 'full') { this.on.full(m.code, m.slots); this.close(); }
@@ -46,7 +46,7 @@ export class Online implements Link {
   /** Gives the empty seat of someone who isn't coming back to whoever opens the link next. Lobby only. */
   free() { if (this.ws?.readyState === 1) this.ws.send('{"t":"free"}'); }
   sel(u?: string, x?: number, y?: number, w?: string) { if (this.ws?.readyState === 1) this.ws.send(JSON.stringify({ t: 'sel', u, x, y, w })); }
-  idle(v: boolean) { if (this.ws?.readyState === 1) this.ws.send(v ? '{"t":"away"}' : '{"t":"hi"}'); }
+  idle(v: boolean) { this.quiet = v; if (this.ws?.readyState === 1) this.ws.send(v ? '{"t":"away"}' : '{"t":"hi"}'); }
   a(a: Action) { const m = JSON.stringify({ t: 'a', a }); if (this.ws?.readyState === 1 && this.code) this.ws.send(m); else if (a.a === 'chat') this.queue.push(m); else this.on.err('Reconnecting, one moment'); }
   close() { this.dead = true; clearInterval(this.beat); removeEventListener('online', this.wake); removeEventListener('pageshow', this.wake); document.removeEventListener('visibilitychange', this.wake); this.ws?.close(); }
 }
@@ -56,7 +56,7 @@ const db = (): Promise<IDBDatabase> => new Promise((ok, no) => { const r = index
 const tx = async <T>(m: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> => { const d = await db(); return new Promise((ok, no) => { const r = f(d.transaction('partidas', m).objectStore('partidas')); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); };
 const sum = (s: string) => { let a = 5381, b = 52711; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = ((a * 33) ^ c) >>> 0; b = ((b * 31) ^ c) >>> 0; } return a.toString(36) + b.toString(36); };
 /** Pictures stay on the phone that took them, the newest ones only. */
-export interface Photo { at: number; code: string; blob: Blob; title: string; /** which night it was taken on */ run?: number }
+export interface Photo { at: number; code: string; blob: Blob; title: string; /** which night it was taken on */ run?: number; /** a strip, much taller than wide */ long?: boolean }
 const ALBUM = 'fotos', ROLL = 24;
 const album = async (): Promise<Photo[]> => (await tx<Photo[]>('readonly', s => s.get(ALBUM))) || [];
 export const photos = () => album().catch(() => [] as Photo[]);

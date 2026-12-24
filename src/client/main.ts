@@ -57,7 +57,7 @@ function refresh() {
   const r = s.run!; duelTick(); if (r.prompt && !r.prompt.duel && r.prompt.kind !== 'travel' && r.prompt.kind !== 'depart' && !winOpen('suceso')) eventPrompt();
   if (D.told) { D.told = false; pendKey = ''; }
   const mine = r.pending.filter(p => p.player === G.you || G.solo || !present(p.player)), pk = mine.filter(p => p.kind !== 'dare').map(p => p.id).join(); if (pk && pk !== pendKey && !r.battle && !r.prompt && !wins.length) { pendKey = pk; picks(false); } if (!pk) pendKey = '';
-  if (X.after && !winOpen('eleccion')) { const to = X.after; X.after = ''; if (!mine.length && !r.prompt) X.exit(to); }
+  if (X.after && !winOpen('eleccion')) { if (Date.now() - X.since > 60_000 || mine.length || r.prompt || r.battle) X.after = ''; else if (!r.pending.length) { const to = X.after; X.after = ''; X.exit(to); } }
   namingTick(); hints();
 }
 B.onChange = () => { if (G.s?.stage === 'run') { drawHud(); showAim(); } }; D.onState = refresh; X.onOpen = k => { if (k === 'hearth') act.hearth(); else if (k === 'fish') fishing(); else if (k === 'dare') picks(); else if (market()) shop(k === 'smith' ? 'smith' : 'shop'); };

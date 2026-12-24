@@ -28,6 +28,8 @@ describe('rooms', () => {
   it('a locked phone hands over its units after a while, and gets them back when it wakes up', async () => {
     const { a, b } = await play(); b.send({ t: 'away' }); await new Promise(r => setTimeout(r, 80)); b.send({ t: 'hi' }); await new Promise(r => setTimeout(r, 400)); expect(a.state.players[1].online).toBe(true);
     b.send({ t: 'away' }); await a.until(p => !p.state.players[1].online); b.send({ t: 'hi' }); await a.until(p => p.state.players[1].online); expect(b.ws.readyState).toBe(1);
+    b.send({ t: 'away' }); b.send({ t: 'hi', still: 1 }); await a.until(p => !p.state.players[1].online); // a page checking its own connection is not somebody coming back
+    b.send({ t: 'hi' }); await a.until(p => p.state.players[1].online);
   });
   it('someone who lost their token can only claim an empty seat', async () => { const { a, b } = await play(), x = await Phone.open(); x.send({ t: 'join', code: a.code, name: 'Two', claim: 1 }); await x.until(p => p.got.find(q => q.t === 'full')); b.ws.terminate(); await a.until(p => !p.state.players[1].online); x.send({ t: 'join', code: a.code, name: 'Two', claim: 1 }); await x.until(p => p.state); expect(x.you).toBe(1); const old = await Phone.open(); old.send({ t: 'join', code: a.code, token: b.token }); await old.until(p => p.got.find(q => q.t === 'full')); });
   it('opening the game twice moves it to the newest phone', async () => { const { a, b } = await play(), c = await Phone.open(); c.send({ t: 'join', code: a.code, token: b.token }); await b.until(p => p.got.find(q => q.t === 'kicked')); await c.until(p => p.state); expect(a.state.players[1].online).toBe(true); });
