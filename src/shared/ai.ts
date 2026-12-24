@@ -158,13 +158,15 @@ export function unstick(c: Ctx, u: Unit, acted: boolean) {
   const spot = ground.flatMap(g => [...g.values()]).filter(n => canStop(c, u, n.x, n.y) && at(c.map, n.x, n.y)!.t !== 'water' && !at(c.map, n.x, n.y)!.s && us.every(o => dist(o, n) > 1)).sort((a, b) => dist(a, u) + a.cost - dist(b, u) - b.cost)[0]; if (!spot) return;
   f.lost = 0; u.x = spot.x; u.y = spot.y; c.ev.push({ e: 'move', u: u.id, path: [{ x: u.x, y: u.y }], f: u.f });
 }
+/** What a marked tile does to somebody who is still standing on it, before any shield. */
+export function blow(c: Ctx, t: Telegraph, u: Unit) { const s = stats(u, c), raw = t.dmg * (1 + 0.1 * Math.max(0, c.battle!.turn - 7)); return Math.round(Math.max(3, raw * 0.4, raw - Math.floor((t.el ? s.res : s.def) / 2))); }
 function resolveTelegraphs(c: Ctx) {
   const b = c.battle!, l = b.tele; if (!l.length) return; b.tele = []; c.ev.push({ e: 'tele', list: [] });
   for (const t of l) {
     const by = c.units.find(u => u.id === t.by); if (!by) continue;
     c.ev.push({ e: 'banner', text: t.name, kind: 'small' }); for (const p of t.tiles) c.ev.push({ e: 'fx', k: 'tele:' + (t.el || ''), x: p.x, y: p.y }); c.ev.push({ e: 'shake', n: 6 });
     const set = new Set(t.tiles.map(p => key(p.x, p.y)));
-    for (const u of [...c.units]) if ((u.team === 0 || (t.all && u !== by)) && alive(u) && set.has(key(u.x, u.y))) { const s = stats(u, c), k = 1 + 0.1 * Math.max(0, b.turn - 7), raw = t.dmg * k; hurt(c, u, Math.max(3, raw * 0.4, raw - Math.floor((t.el ? s.res : s.def) / 2)), { src: by, el: t.el }); if (t.push && alive(u)) push(c, u, dirTo(by, u), t.push, by); if (t.st) addStatus(c, u, t.st, 2); }
+    for (const u of [...c.units]) if ((u.team === 0 || (t.all && u !== by)) && alive(u) && set.has(key(u.x, u.y))) { hurt(c, u, blow(c, t, u), { src: by, el: t.el }); if (t.push && alive(u)) push(c, u, dirTo(by, u), t.push, by); if (t.st) addStatus(c, u, t.st, 2); }
     for (const p of t.tiles) if (at(c.map, p.x, p.y)?.o === 'crystal' && t.el) breakProp(c, p.x, p.y, by);
   }
 }

@@ -45,7 +45,7 @@ class BattleCtl {
     this.targets = this.findTargets(u, m); const sk = m === 'item' ? null : skillOf(u, m); if (sk && sk.shape.startsWith('self')) { this.plan({ x: u.x, y: u.y }); return; } if (!this.targets.length) toast(sk?.heal ? 'Nobody in reach needs healing' : sk?.duo ? `Get within ${DUO_REACH} tiles of each other, with an enemy in range` : 'Nobody in reach from here', 'aim'); this.draw();
   }
   /** Steps back once. Returns false when there was nothing to undo. */
-  cancel(): boolean { if (this.aim || this.going) { this.aim = null; this.going = null; const s = this.me && this.mode && this.mode !== 'attack' ? skillOf(this.me, this.mode) : null; if (s?.shape.startsWith('self')) return this.cancel(); this.draw(); return true; } if (this.mode) { this.mode = ''; this.item = null; const u = this.me; this.targets = u ? this.findTargets(u, 'attack') : []; this.draw(); return true; } if (this.look) { this.look = null; this.draw(); return true; } const u = this.me; if (u?.prev && !u.acted) { this.undo(); return true; } if (this.sel) { this.select(null); return true; } return false; }
+  cancel(): boolean { if (this.aim || this.going) { this.aim = null; this.going = null; const s = this.me && this.mode && this.mode !== 'attack' ? skillOf(this.me, this.mode) : null; if (s?.shape.startsWith('self')) return this.cancel(); this.draw(); return true; } if (this.mode) { this.mode = ''; this.item = null; const u = this.me; this.targets = u ? this.findTargets(u, 'attack') : []; this.draw(); return true; } if (this.look) { this.look = null; this.back(); this.draw(); return true; } const u = this.me; if (u?.prev && !u.acted) { this.undo(); return true; } if (this.sel) { this.select(null); return true; } return false; }
 
   /** What the selected unit could do with the other player, once the gauge is full. */
   pairs() { const u = this.me; if (!u || u.acted || (run()!.spark || 0) < SPARK) return []; const c = this.ctx(), near = duos(c, u); return duos(c, u, true).map(q => near.find(n => n.sk.id === q.sk.id) || q); }
@@ -102,7 +102,7 @@ class BattleCtl {
   plan(p: Pt, keep?: Pt): boolean {
     const u = this.me; if (!u) return false; const stands = this.standsFor(u, p); if (!stands.length) return false; const here = same(p, u), sk = this.item ? null : skillOf(u, this.mode || 'attack')!;
     let s = keep && stands.find(q => same(q, keep)); if (!s) s = sk && sk.kind === 'attack' ? stands.map(q => ({ q, v: this.score(u, sk, q, here ? q : p) })).sort((a, b) => b.v - a.v)[0].q : stands.find(q => same(q, u)) || [...stands].sort((a, b) => (this.reach.get(key(a.x, a.y))?.cost || 0) - (this.reach.get(key(b.x, b.y))?.cost || 0))[0];
-    const q = here ? s : p; let rows: Row[] = [], cells: Pt[] = [q], land: Pt | undefined; if (sk) ({ rows, cells, land } = this.rowsFor(u, sk, s, q)); else { const d = ITEMS[this.item!.id].use!, t = unitOn(q) || (here ? u : undefined), P = itemPower(this.ctx(), u, this.item!.id); if (t) rows = [{ u: t, heal: d.heal ? Math.min(maxHp(t) - t.hp, P.heal) : undefined, text: d.revive ? 'Gets up with half health' : d.throwDmg ? `${P.dmg} damage` : d.mp ? `+${Math.min(maxMp(t) - t.mp, P.mp)} mana` : d.cure ? 'Removes bad effects' : d.status ? STATUS[d.status].desc : undefined }]; }
+    const q = here ? s : p; let rows: Row[] = [], cells: Pt[] = [q], land: Pt | undefined; if (sk) ({ rows, cells, land } = this.rowsFor(u, sk, s, q)); else { const d = ITEMS[this.item!.id].use!, t = unitOn(q) || (here ? u : undefined), P = itemPower(this.ctx(), u, this.item!.id); if (t) rows = [{ u: t, heal: d.heal ? Math.min(maxHp(t) - t.hp, P.heal) : undefined, text: d.revive ? 'Gets up with half health' : d.throwDmg ? `${rough(this.ctx(), t, P.dmg)} damage` : d.mp ? `+${Math.min(maxMp(t) - t.mp, P.mp)} mana` : d.cure ? 'Removes bad effects' : d.status ? STATUS[d.status].desc : undefined }]; }
     this.aim = { kind: this.item ? 'item' : 'skill', skill: sk || undefined, item: this.item || undefined, x: q.x, y: q.y, stand: s, stands, rows, cells, land, bang: this.bangs(u, s, q, sk), label: this.item ? ITEMS[this.item.id].name : !rows.length && sk!.id === 'attack' ? `Break the ${THINGS[at(run()!.scene.map, q.x, q.y)?.o || ''] || 'obstacle'}` : sk!.name }; this.going = null; sfx('elige'); this.draw(); return true;
   }
   /** Seals, chests and fallen friends. */
@@ -154,7 +154,7 @@ class BattleCtl {
     if (this.usable(p) && this.planUse(p)) return;
     if (t) { if (t.id === u.id) { if (this.going || this.aim) { this.going = null; this.aim = null; this.draw(); } else this.inspect(t); return; } if (mine(t) && alive(t) && !t.acted) { this.select(t.id); sfx('elige'); return; } this.inspect(t); return; }
     if (this.reach.has(key(p.x, p.y)) && !u.moved) { if (touch && !(this.going && same(this.going, p))) { this.going = { x: p.x, y: p.y }; this.aim = null; this.look = null; sfx('elige'); this.draw(); return; } this.move(p); return; }
-    if (this.going || this.aim || this.look) { this.going = null; this.aim = null; this.look = null; this.draw(); return; } this.select(null);
+    if (this.going || this.aim || this.look) { if (this.look) this.back(); this.going = null; this.aim = null; this.look = null; this.draw(); return; } this.select(null);
   }
   /** Tells the partner what is in hand, once the finger has been still for a moment. */
   private told = ''; private telling = 0;
@@ -162,7 +162,9 @@ class BattleCtl {
   /** Where the partner's finger is. */
   mate() { const w = G.world, m = G.mate, u = unit(m?.u), on = this.b?.phase === 0 && !!u && alive(u) && !u.acted && u.owner !== G.you; w.setOverlay('mate', !on ? [] : m!.x === undefined ? [u!] : [u!, { x: m!.x, y: m!.y! }]); }
   hover(p: Pt | null) { const w = G.world; w.setOverlay('cursor', p ? [p] : []); if (this.aim || this.going || !this.me || !this.open) return; if (p && !this.mode && this.reach.has(key(p.x, p.y)) && !this.me.moved) w.setOverlay('path', pathOf(this.reach, p.x, p.y).slice(1)); else w.setOverlay('path', []); }
-  inspect(t: Unit | null) { this.look = t && this.look !== t.id ? t.id : null; if (t) sfx('elige'); this.aim = null; this.going = null; this.draw(); }
+  /** Closing somebody's card brings the camera back to whoever is about to act. */
+  private back() { if (this.me && this.open && !G.world.byHand) this.see(this.me); }
+  inspect(t: Unit | null) { if (!t && this.look) this.back(); this.look = t && this.look !== t.id ? t.id : null; if (t) sfx('elige'); this.aim = null; this.going = null; this.draw(); }
   private known: { s: unknown; t: Map<string, Pt[]>; d: Map<string, ReturnType<typeof dread>> } = { s: null, t: new Map(), d: new Map() };
   private fresh() { if (this.known.s !== G.s) this.known = { s: G.s, t: new Map(), d: new Map() }; return this.known; }
   /** Where an enemy could hurt somebody on its next turn. Worked out once for each state of the fight. */

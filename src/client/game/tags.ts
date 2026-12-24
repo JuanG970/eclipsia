@@ -41,7 +41,7 @@ export function floatText(id: string, text: string, cls = '', color?: string) {
   floats.push({ el, id, p: v ? { x: v.x, y: v.y } : undefined, t: 0, d: cls === 'nombre' ? 1 : cls === 'dano' || cls === 'crit' ? 0.95 : 1.35, slot: near.length ? Math.max(...near.map(f => f.slot)) + 1 : 0, up: NUM.has(cls) ? 2.05 : 1.6 });
 }
 const NUM = new Set(['dano', 'crit', 'cura']); // numbers pop over the life bar instead of on top of it
-export function say(id: string, text: string) { says.get(id)?.el.remove(); const el = h('div.globo', { onclick: () => { const s = says.get(id); if (s) s.t = 0; } }, text); root().append(el); says.set(id, { el, t: 2.4 + text.length * 0.055 }); }
+export function say(id: string, text: string) { says.get(id)?.el.remove(); const el = h('div.globo', { style: 'transform:translate(-999px,0)', onclick: () => { const s = says.get(id); if (s) s.t = 0; } }, text); root().append(el); says.set(id, { el, t: 2.4 + text.length * 0.055 }); }
 export const hush = () => { says.forEach(s => s.el.remove()); says.clear(); };
 export function emoteFx(id: string, k: string) { const e = h('div.flota.emo', null, icon(k === 'fuego' ? 'fire' : k, 38)); root().append(e); const pose = document.body.classList.contains('posando'); if (pose) floats.forEach(f => { if (f.id === id && f.el.classList.contains('emo')) f.t = f.d; }); floats.push({ el: e, id, t: 0, d: pose ? 5 : 2, slot: 0, up: 1.6 }); }
 /** The gestures in the air right now, for a picture. */

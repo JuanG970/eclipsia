@@ -41,7 +41,10 @@
    "talk": [
     "Placeholder line."
    ],
-   "camp": "Placeholder campfire story."
+   "camp": [
+    "Placeholder story, part 1.",
+    "Placeholder story, part 2."
+   ]
   },
   {
    "id": "comp_b",
@@ -62,7 +65,10 @@
    "talk": [
     "Placeholder line."
    ],
-   "camp": "Placeholder campfire story."
+   "camp": [
+    "Placeholder story, part 1.",
+    "Placeholder story, part 2."
+   ]
   },
   {
    "id": "comp_c",
@@ -83,7 +89,10 @@
    "talk": [
     "Placeholder line."
    ],
-   "camp": "Placeholder campfire story."
+   "camp": [
+    "Placeholder story, part 1.",
+    "Placeholder story, part 2."
+   ]
   },
   {
    "id": "comp_d",
@@ -104,7 +113,10 @@
    "talk": [
     "Placeholder line."
    ],
-   "camp": "Placeholder campfire story."
+   "camp": [
+    "Placeholder story, part 1.",
+    "Placeholder story, part 2."
+   ]
   },
   {
    "id": "comp_e",
@@ -126,7 +138,10 @@
    "talk": [
     "Placeholder line."
    ],
-   "camp": "Placeholder campfire story."
+   "camp": [
+    "Placeholder story, part 1.",
+    "Placeholder story, part 2."
+   ]
   },
   {
    "id": "comp_f",
@@ -148,7 +163,10 @@
    "talk": [
     "Placeholder line."
    ],
-   "camp": "Placeholder campfire story."
+   "camp": [
+    "Placeholder story, part 1.",
+    "Placeholder story, part 2."
+   ]
   }
  ],
  "refuges": [
@@ -694,7 +712,11 @@
     "Another thanks."
    ],
    "loose": "Sample: let go",
-   "looseSub": "Sample effect."
+   "looseSub": "Sample effect.",
+   "wriggled": [
+    "Sample line.",
+    "Another line."
+   ]
   },
   "secrets": {
    "one": "Sample: one kept",
@@ -761,9 +783,18 @@
    "flown": "did a sample thing {times}",
    "toss": "did a sample thing {times}",
    "falls": "did a sample thing {times}",
-   "kills": "did a sample thing {times}",
-   "dmg": "did a sample thing {times}",
-   "none": "was there"
+   "kills": [
+    "did a sample thing {n} times",
+    "did another sample thing {n} times"
+   ],
+   "dmg": [
+    "did a sample thing {n} times",
+    "did another sample thing {n} times"
+   ],
+   "none": [
+    "was there",
+    "was there too"
+   ]
   },
   "hurry": [
    [
@@ -884,6 +915,20 @@
    "teach": [
     "Placeholder."
    ]
+  },
+  "blame": {
+   "title": "Sample question",
+   "wait": "Sample wait for {b}.",
+   "mine": "Mine",
+   "yours": "{b}’s",
+   "theirs": "{foe}",
+   "both": "Sample: both.",
+   "cross": "Sample: {a} and {b}, crossed.",
+   "agree": "Sample: {a}, agreed.",
+   "noble": "Sample: {a}, not {b}.",
+   "sneaky": "Sample: {b}, says {a}.",
+   "theirs2": "Sample: {foe}.",
+   "none": "Sample: nobody."
   }
  },
  "toys": {
@@ -1102,7 +1147,10 @@
    "purse": [
     "Placeholder."
    ],
-   "done": "Placeholder."
+   "done": "Placeholder.",
+   "wears": [
+    "Sample line about {it}."
+   ]
   },
   "word": {
    "sample": "Placeholder about a set"
@@ -1118,6 +1166,12 @@
   "skip": "Placeholder.",
   "cheer": {
    "talk0": "Placeholder."
+  },
+  "pipa": {
+   "encender": "Placeholder.",
+   "devolver": "Placeholder.",
+   "compartir": "Placeholder.",
+   "quedarse": "Placeholder."
   }
  }
 }

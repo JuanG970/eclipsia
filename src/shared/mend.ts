@@ -22,7 +22,9 @@ export function mend(c: Campaign): string[] {
   r.units = keep(r.units, u => u.team === 0 || !!ENEMIES[u.prof], 'enemy'); for (const u of r.units) if (u.team === 0) mendUnit(u, out);
   if (r.road && !ROADS[r.road]) { out.push('road ' + r.road); delete r.road; } if (r.cast) r.cast = keep(r.cast, k => !!ENEMIES[k], 'enemy kind'); if (r.kept) r.kept = r.kept.filter(k => KEEPS[k]);
   if (r.vows) r.vows = keep(r.vows, v => !!VOWS[v], 'vow');
+  if (r.ran?.item && !item(r.ran.item)) { out.push('stolen ' + r.ran.item.id); delete r.ran.item; }
   const b = r.battle; if (b) {
+    if (b.lead?.it && !item(b.lead.it)) { out.push('stolen ' + b.lead.it.id); delete b.lead.it; }
     if (b.cond && !CONDS[b.cond]) { out.push('weather ' + b.cond); delete b.cond; } if (b.challenge && !CHALLENGES[b.challenge.id]) { out.push('challenge ' + b.challenge.id); delete b.challenge; }
     if (b.back) b.back = keep(b.back, q => !!ENEMIES[q.id], 'reflection');
     if (!OBJ.includes(b.obj?.k) || (b.obj.k === 'boss' && !r.units.some(u => u.id === (b.obj as any).id))) { out.push('goal ' + b.obj?.k); b.obj = { k: 'rout' }; }

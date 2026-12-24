@@ -6,13 +6,13 @@ import { moveName } from './bits';
 import { cineOpen } from './show';
 /** One short tip at a time, the first time each thing matters. */
 const T: [string, () => boolean, string | (() => string)][] = [
-  ['mundo', () => run()!.place === 'refuge' && !run()!.battle, 'Tap the ground to walk and tap people to talk. You can touch the tree, the well and most things too.'],
-  ['partir', () => run()!.place === 'refuge' && !run()!.battle && !run()!.pending.some(p => p.kind !== 'dare' && (p.player === G.you || G.solo)), () => `When you’re ready, tap Set out.${G.solo ? '' : ' You only leave if you both agree.'}`],
+  ['mundo', () => run()!.place === 'refuge' && !run()!.battle, 'Tap the ground to walk and tap people to talk. Most things can be touched too: try the tree, or the snowman.'],
+  ['partir', () => run()!.place === 'refuge' && !run()!.battle && !run()!.prompt && !run()!.pending.some(p => p.kind !== 'dare' && (p.player === G.you || G.solo)), () => `When you’re ready, tap Set out.${G.solo ? '' : ' You only leave if you both agree.'}`],
   ['mover', () => !!run()!.battle && !!B.me && !B.me.moved, 'Blue is where you can go. Tap an enemy to see what would happen: nothing is decided yet.'],
   ['flechas', () => !!B.aim && B.aim.rows.some(q => q.f?.adv), 'The ▲ arrow means your kind of weapon beats theirs. Blades beat reach, reach beats magic, and magic beats blades. A ▼ is the other way round.'],
   ['volver', () => !!run()!.battle && !!B.me?.prev, 'You’ve moved. Now you can attack, use a skill, wait, or undo the move.'],
   ['mirar', () => B.mode === 'face', 'Face the danger. You can’t hit back at attacks from behind.'],
-  ['amenaza', () => !!run()!.battle?.tele.length, 'The orange tiles will be hit on the next enemy turn. Get out of there.'],
+  ['amenaza', () => !!run()!.battle?.tele.length && !run()!.battle!.hold, 'The orange tiles will be hit on the next enemy turn. Get out of there.'],
   ['lanzar', () => !!run()!.battle && run()!.battle!.turn > 1 && !!B.me && !B.mode && !B.aim && B.tossable().length > 0, 'There’s a friend next to you. Toss throws them up to three tiles, over anything, and they still get their turn.'],
   ['dueto', () => !!run()!.battle && !G.solo && !!B.me && !B.aim && !B.mode && run()!.units.some(e => e.team === 1 && run()!.units.some(p => p.team === 0 && p.owner !== G.you && !p.down && Math.abs(p.x - e.x) + Math.abs(p.y - e.y) === 1 && B.reach.has((e.y * 2 - p.y) * 64 + e.x * 2 - p.x))), 'Your partner is next to an enemy. Attack it from the opposite side and you both hit at full strength. That’s a Duet.'],
   ['chispa', () => !!run()!.battle && !!B.me && !B.aim && !B.going && B.pairs().length > 0, () => `The gauge is full. “${moveName(B.pairs()[0]?.sk.id || 'duo_ff')}” is something ${G.solo ? 'two of your people' : 'the two of you'} can only do together. It uses up one turn, and the gauge.`],

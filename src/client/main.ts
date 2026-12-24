@@ -87,6 +87,7 @@ w.renderer.domElement.addEventListener('webglcontextrestored', () => { w.paused 
 w.onQuality = q => toast(q ? 'Quality adjusted to run smoother' : 'Light quality mode');
 // turning the phone changes which part of the screen is free
 // tips sit right above whatever is at the bottom
+new ResizeObserver(() => { const R = $i('jefe').getBoundingClientRect(); document.body.style.setProperty('--je', Math.round(R.bottom) + 'px'); }).observe($i('jefe'));
 new ResizeObserver(e => document.body.style.setProperty('--ab', Math.round(e[0].contentRect.height) + 'px')).observe($i('abajo'));
 let turned = 0; addEventListener('resize', () => { clearTimeout(turned); turned = window.setTimeout(() => { const r = run(); if (r?.battle && !(document.activeElement instanceof HTMLInputElement)) { w.byHand = false; w.fit(r.units.filter(u => !u.down)); } }, 220); });
 // iOS can leave the page pushed up after the keyboard closes, and every tap lands off

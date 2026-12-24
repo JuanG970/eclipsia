@@ -7,7 +7,7 @@ import { newCampaign, SAVE_VERSION, Session, short } from '../shared/session';
 import type { Campaign, Ev } from '../shared/types';
 
 const ALPHA = 'BCDFGHJKLMNPQRSTVWXZ'; // no vowels: codes never spell anything
-const GRACE = 15_000, IDLE = 3600_000, MAX_ROOMS = 200;
+const GRACE = 15_000, NOD = 1500, IDLE = 3600_000, MAX_ROOMS = 200;
 interface Client { ws: WebSocket; room?: Room; slot: number; budget: number; alive: boolean; last: number }
 
 /** One JSON file per campaign: checksum, atomic rename and a previous copy in case the last one is damaged. */
@@ -33,7 +33,7 @@ export function migrate(c: Campaign): Campaign { if (c.v > SAVE_VERSION) throw n
 class Room {
   s: Session; clients = new Set<Client>(); dirty = false; timer: NodeJS.Timeout | null = null; touched = Date.now(); grace = new Map<number, { t: NodeJS.Timeout; at: number }>();
   constructor(public c: Campaign, private store: Store, private graceMs: number) {
-    c.players.forEach(p => { if (p) { p.online = false; p.gone = false; } });
+    c.players.forEach(p => { if (p) { p.online = false; p.gone = false; delete p.dozing; } });
     this.s = new Session(c, { emit: ev => this.broadcast(ev), save: () => this.save() }); this.s.resume(); this.s.ev = [];
   }
   save() { this.dirty = true; this.touched = Date.now(); this.timer ??= setTimeout(() => { this.timer = null; this.flush(); }, 250); }
@@ -42,7 +42,7 @@ class Room {
   enter(cl: Client, slot: number) {
     this.calm(slot);
     for (const o of this.clients) if (o.slot === slot && o !== cl) { o.ws.send(JSON.stringify({ t: 'kicked' })); o.room = undefined; this.clients.delete(o); o.ws.close(4001); }
-    const p = this.c.players[slot]!, was = p.online; p.online = true; p.gone = false; p.resting = false; cl.room = this; cl.slot = slot; this.clients.add(cl); this.touched = Date.now();
+    const p = this.c.players[slot]!, was = p.online; delete p.dozing; p.online = true; p.gone = false; p.resting = false; cl.room = this; cl.slot = slot; this.clients.add(cl); this.touched = Date.now();
     cl.ws.send(JSON.stringify({ t: 'joined', code: this.c.code, token: p.token, you: slot, b: typeof __BUILD__ === 'undefined' ? '' : __BUILD__ })); const l = this.s.missed(slot); if (l.length) cl.ws.send(JSON.stringify({ t: 'state', ev: l, state: this.s.view() }));
     this.broadcast(was ? [] : [{ e: 'toast', text: `${p.name} is here`, own: { [slot]: '' } }, ...this.s.welcome(slot)]); this.save();
   }
@@ -55,8 +55,9 @@ class Room {
   /** Short absences are forgiven. Then the partner may move their units. Nothing else is decided for them unless the partner says so. */
   private absent(slot: number, ms: number, why: string) {
     const p0 = this.c.players[slot], g = this.grace.get(slot); if (!p0?.online || (g && g.at <= Date.now() + ms)) return; // a clock that is already running never starts over
+    p0.dozing = true; setTimeout(() => { if (p0.dozing && p0.online) this.broadcast([]); }, NOD); // a blink is not worth mentioning
     this.later(slot, ms, p => {
-      p.online = false; this.s.bookmark(slot); const lone = this.c.players.some(q => q?.online); this.broadcast(lone ? [{ e: 'toast', text: `${p.name} ${why}.${this.c.run?.battle ? ' You can move their units' : ''}` }] : []); this.save();
+      p.online = false; delete p.dozing; this.s.bookmark(slot); const lone = this.c.players.some(q => q?.online); this.broadcast(lone ? [{ e: 'toast', text: `${p.name} ${why}.${this.c.run?.battle ? ' You can move their units' : ''}` }] : []); this.save();
     });
   }
   /** The phone is locked or showing another app: the socket may stay open for a good while. */
@@ -64,6 +65,7 @@ class Room {
   /** Any sign of life brings the player back. */
   here(cl: Client) {
     const p = this.c.players[cl.slot]; this.calm(cl.slot);
+    const nod = p?.dozing; if (p) delete p.dozing; if (nod) this.s.caughtUp(cl.slot); if (nod && p!.online && !p!.gone) this.broadcast([]);
     if (p && (!p.online || p.gone)) { p.online = true; p.gone = false; this.broadcast([{ e: 'toast', text: `${p.name} is here`, own: { [cl.slot]: '' } }, ...this.s.welcome(cl.slot)]); this.save(); }
   }
 }
