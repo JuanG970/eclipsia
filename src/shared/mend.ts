@@ -1,10 +1,11 @@
 import { CHALLENGES, CONDS, DARES, ENEMIES, HATS, ITEMS, KEEPS, PROFS, REACTIONS, ROADS, SKILLS, SPECIES, TRAITS, TWISTS, VOWS } from './content';
+import { haven } from './grid';
 import events from './content/events.json';
 import story from './content/story.json';
 import { LEADS } from './content/tricks';
 import type { Campaign, Item, Prompt, Run, Slot, Unit } from './types';
 
-const OBJ = ['rout', 'boss', 'seals', 'survive', 'exit'], CAMP = ['descansar', 'entrenar', 'forjar', 'historia', 'ensenar'];
+const OBJ = ['rout', 'boss', 'seals', 'survive', 'escape'], CAMP = ['descansar', 'entrenar', 'forjar', 'historia', 'ensenar'];
 
 /** Makes a saved room playable by this build, whichever build wrote it. Whatever it doesn't recognise is closed or left out, and the players carry on. Returns what it had to change. */
 export function mend(c: Campaign): string[] {
@@ -28,7 +29,7 @@ export function mend(c: Campaign): string[] {
     if (b.lead && !LEADS[b.lead.k]) { out.push('veteran ' + b.lead.k); delete b.lead; } if (b.lead?.it && !item(b.lead.it)) { out.push('stolen ' + b.lead.it.id); delete b.lead.it; }
     if (b.cond && !CONDS[b.cond]) { out.push('weather ' + b.cond); delete b.cond; } if (b.challenge && !CHALLENGES[b.challenge.id]) { out.push('challenge ' + b.challenge.id); delete b.challenge; }
     if (b.back) b.back = keep(b.back, q => !!ENEMIES[q.id], 'reflection');
-    if (!OBJ.includes(b.obj?.k) || (b.obj.k === 'boss' && !r.units.some(u => u.id === (b.obj as any).id))) { out.push('goal ' + b.obj?.k); b.obj = { k: 'rout' }; }
+    if (!OBJ.includes(b.obj?.k) || (b.obj.k === 'boss' && !r.units.some(u => u.id === (b.obj as any).id)) || (b.obj.k === 'escape' && !haven(r.scene.map, b.obj).length)) { out.push('goal ' + b.obj?.k); b.obj = { k: 'rout' }; }
   }
   r.pending = keep(r.pending.map(q => ({ ...q, options: keep(q.options, o => known(o.k, o.v), 'choice') })), q => q.options.length > 0 && r.units.some(u => u.id === q.unit), 'empty choice');
   if (r.prompt) { const q = promptOf(r, r.prompt); if (!q) { out.push('vote ' + r.prompt.title); dropPrompt(r); } else r.prompt = q; if (q?.duel && (!q.votes.every(Boolean) || !Array.isArray(q.duel.taps) || q.duel.taps.length !== q.votes.length || !(q.duel.ms > 0))) delete q.duel; }

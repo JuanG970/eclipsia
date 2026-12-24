@@ -133,6 +133,8 @@ export function unlockAudio() {
 /** Lowers the music for a moment so a fanfare or a silence can be heard. */
 let ducked = 0;
 export function duck(to: number, secs: number) { if (!ac) return; const t = ac.currentTime; muG.gain.cancelScheduledValues(t); muG.gain.setTargetAtTime(cfg.music ** 1.6 * 0.85 * to, t, 0.04); clearTimeout(ducked); ducked = window.setTimeout(() => { if (ac) muG.gain.setTargetAtTime(cfg.music ** 1.6 * 0.85, ac.currentTime, 0.35); }, secs * 1000); }
+/** A buzz, or a nudge of the screen on phones that can’t buzz. */
+export const buzz = (p: number | number[]) => { if (navigator.vibrate) navigator.vibrate(p); else if (!cfg.calm) document.getElementById('ui')?.animate([{ translate: '0' }, { translate: '-3px 1px' }, { translate: '3px -1px' }, { translate: '0' }], { duration: 150 }); };
 export const volumes = () => { if (!ac) return; session(); const t = ac.currentTime; muG.gain.setTargetAtTime(cfg.music ** 1.6 * 0.85, t, 0.05); fxG.gain.setTargetAtTime(cfg.sfx ** 1.6, t, 0.02); };
 export function sfx(n: string, p = 1) { if (!ac || ac.state !== 'running' || !cfg.sfx) return; const t = ac.currentTime; if (!FX[n] || t - (last[n] ?? -1) < 0.045) return; last[n] = t; playFx(fxS, n, p); }
 /** The place chooses the tune, and a fight or a guardian may bring its own. */

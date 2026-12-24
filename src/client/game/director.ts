@@ -1,7 +1,7 @@
 import { area, maxHp, skillOf, weapon } from '../../shared/combat';
 import { DUOS, ITEMS, SETS, SKILLS, STATUS } from '../../shared/content';
 import { beacons } from '../../shared/content/bosses';
-import { DIRS, at, dirTo } from '../../shared/grid';
+import { DIRS, at, dirTo, haven } from '../../shared/grid';
 import type { Ev, Pt, Tile, Unit } from '../../shared/types';
 import { duck, music, sfx } from '../audio';
 import { bite, caught } from '../ui/fish';
@@ -24,7 +24,7 @@ const DMG: Record<string, string> = { fuego: '#ff9a4a', hielo: '#a8e4ff', rayo: 
 /** Plays what the server says happened, in order, and only then shows the resulting state. */
 const tune = (r: NonNullable<View['run']>) => music(r.scene.map.biome, r.battle ? (r.battle.kind === 'boss' ? 'boss' : 'fight') : '');
 /** The tiles that a guardian fight lights up for this turn. */
-const lit = (r: NonNullable<View['run']>) => (r.battle ? beacons({ map: r.scene.map, units: r.units, battle: r.battle, rng: null as any, ev: [] }) : []);
+const lit = (r: NonNullable<View['run']>) => (r.battle?.obj.k === 'escape' ? haven(r.scene.map, r.battle.obj) : r.battle ? beacons({ map: r.scene.map, units: r.units, battle: r.battle, rng: null as any, ev: [] }) : []);
 export class Director {
   q: { ev: Ev[]; s: View }[] = []; busy = false; block = false; /** a story has just closed whatever was open */ told = false; onState: () => void = () => {}; private loaded = ''; private gen = 0;
   push(ev: Ev[], s: View) {
@@ -67,7 +67,7 @@ export class Director {
     const w = G.world, m = r.scene.map; w.room = r.scene; for (let i = 0; i < m.tiles.length; i++) { const a = w.map.tiles[i], b = m.tiles[i]; if (a.t !== b.t || a.h !== b.h || a.o !== b.o || a.s !== b.s) w.setTile(i % m.w, Math.floor(i / m.w), b); }
     w.map.dark = m.dark; w.setDark(m.dark ?? 0.5); this.syncUnits(s); w.setOverlay('tele', r.battle ? r.battle.tele.flatMap(t => t.tiles) : []); w.setOverlay('exit', r.scene.cleared && !r.battle ? r.scene.exits : []); this.lights(lit(r)); tune(r); this.onState();
   }
-  private lights(l: Pt[]) { const w = G.world, k = (a: Pt[]) => a.map(p => p.x + ',' + p.y).join(); if (k(l) === k(w.glints)) return; w.glints = l; w.setOverlay('light', l); l.forEach(p => fx.pillar(w, p)); }
+  private lights(l: Pt[]) { const w = G.world, k = (a: Pt[]) => a.map(p => p.x + ',' + p.y).join(); if (k(l) === k(w.glints)) return; w.glints = l; w.setOverlay('light', l); const o = run()?.battle?.obj; (o?.k === 'escape' ? [o] : l).forEach(p => fx.pillar(w, p)); }
   // ───────── one event ─────────
   /** The last effect that was announced: one that falls on several people at once is only named over the first. */
   private said = { id: '', at: 0 };
@@ -101,8 +101,8 @@ export class Director {
       case 'tile': return this.tile(e.x, e.y, e.tile, e.why);
       case 'say': if (e.late) setTimeout(() => { if (G.world.units.has(e.u)) { say(e.u, e.text); sfx('voz'); } }, e.late); else { say(e.u, e.text); sfx('voz'); } return;
       case 'reply': if (e.p === G.you) G.ask = { k: e.k, at: Date.now(), text: e.text }; return;
-      case 'phase': { if (e.p === 0) { const r = s.run; if (r && !w.byHand) w.fit(r.units.filter(u => !u.down)); banner(e.turn === 1 ? 'Your turn' : `Turn ${e.turn}`, undefined, 'turn'); sfx('turno'); await wait(e.turn === 1 ? 0.2 : 0.55); } else { w.clearOverlays(['move', 'attack', 'area', 'path', 'select', 'cursor', 'dim', 'heal', 'areaheal']); banner('Enemy turn', undefined, 'turnE'); sfx('turnoE'); await wait(0.7); } return; }
-      case 'banner': { sfx(e.kind === 'win' ? 'victoria' : e.kind === 'boss' ? 'jefe' : e.kind === 'set' ? 'set' : e.kind === 'level' || e.kind === 'secret' ? 'nivel' : e.kind === 'strike' ? 'bolos' : e.kind === 'battle' ? 'batalla' : 'cinta'); if (e.kind === 'win' || e.kind === 'set' || e.kind === 'level') duck(0.15, e.kind === 'win' ? 2.2 : 1.6); if (e.kind === 'win') { for (const q of [...wins]) q.close(); document.body.classList.add('ganado'); w.clearOverlays(['move', 'attack', 'area', 'path', 'select', 'cursor', 'dim', 'heal', 'areaheal']); if (!w.byHand) w.fit(s.run?.units.filter(q => q.team === 0) || []); const f = w.facing(); let i = 0; for (const q of w.units.values()) if (q.team === 0 && !q.npc && !(q.u as Unit).down) { q.f = f; q.hold = null; q.tint.setScalar(1); setTimeout(() => void hop(q, 3), 140 * i++); } } const d = banner(e.text, e.sub, e.kind || 'small'); if (e.kind === 'win' && !G.solo && s.run?.five && !s.run.five.by.some(Boolean) && online(1 - G.you)) highFive(4200); await wait(d); return; }
+      case 'phase': { if (e.p === 0) { const r = s.run, o = r?.battle?.obj; if (r && !w.byHand) w.fit([...r.units.filter(u => !u.down), ...(o?.k === 'escape' ? [o] : [])]); banner(e.turn === 1 ? 'Your turn' : `Turn ${e.turn}`, undefined, 'turn'); sfx('turno'); await wait(e.turn === 1 ? 0.2 : 0.55); } else { w.clearOverlays(['move', 'attack', 'area', 'path', 'select', 'cursor', 'dim', 'heal', 'areaheal']); banner('Enemy turn', undefined, 'turnE'); sfx('turnoE'); await wait(0.7); } return; }
+      case 'banner': { const goal = s.run?.battle?.obj; if (e.kind === 'battle' && goal?.k === 'escape') { w.lookAt(goal.x, goal.y, 1); setTimeout(() => { if (!w.byHand && s.run) w.fit([...s.run.units.filter(q => !q.down), goal]); }, 2200); } /* first, where to */ sfx(e.kind === 'win' ? 'victoria' : e.kind === 'boss' ? 'jefe' : e.kind === 'set' ? 'set' : e.kind === 'level' || e.kind === 'secret' ? 'nivel' : e.kind === 'strike' ? 'bolos' : e.kind === 'battle' ? 'batalla' : 'cinta'); if (e.kind === 'win' || e.kind === 'set' || e.kind === 'level') duck(0.15, e.kind === 'win' ? 2.2 : 1.6); if (e.kind === 'win') { for (const q of [...wins]) q.close(); document.body.classList.add('ganado'); w.clearOverlays(['move', 'attack', 'area', 'path', 'select', 'cursor', 'dim', 'heal', 'areaheal']); if (!w.byHand) w.fit(s.run?.units.filter(q => q.team === 0) || []); const f = w.facing(); let i = 0; for (const q of w.units.values()) if (q.team === 0 && !q.npc && !(q.u as Unit).down) { q.f = f; q.hold = null; q.tint.setScalar(1); setTimeout(() => void hop(q, 3), 140 * i++); } } const d = banner(e.text, e.sub, e.kind || 'small'); if (e.kind === 'win' && !G.solo && s.run?.five && !s.run.five.by.some(Boolean) && online(1 - G.you)) highFive(4200); await wait(d); return; }
       case 'spawn': { if (w.units.has(e.unit.id)) return; this.follow(e.unit); fx.beam(w, e.unit, 0xa070ff, 0.6); sfx('aparece'); await wait(0.2); const q = w.addUnit(e.unit); q.maxShown = Math.max(e.unit.base.hp, e.unit.hp); await wait(0.25); return; }
       case 'tele': w.setOverlay('tele', e.list.flatMap(t => t.tiles)); if (e.list.length) { sfx('amenaza'); e.list.forEach(t => floatText(t.by, t.name, 'nombre')); await wait(0.5); } return;
       case 'float': floatText(e.u, e.text, 'texto', e.color); if (inBattle) await wait(0.15); return;

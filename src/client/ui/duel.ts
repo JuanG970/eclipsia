@@ -18,7 +18,7 @@ export function duelTick() {
   const side = (p: number) => { const u = hero(p); return h('div.' + (p === G.you ? 'yo' : 'tu'), null, u ? face(u, 2) : null, h('div', null, h('small', null, p === G.you ? 'You want' : `${who(p)} wants`), h('b', null, text(p)))); };
   el = h('div.velo.duelo', { role: 'dialog', 'aria-label': 'The lantern decides', onpointerdown: (e: Event) => { e.preventDefault(); tap(); } }, h('div.ventana.media', null, h('h2', null, 'The lantern decides'), side(G.you), side(other()), h('div.farol', null, h('i'), icon('lantern', 108)), h('p', { 'aria-live': 'assertive' })));
   document.getElementById('ui')!.append(el); addEventListener('keydown', key, true); sfx('cinta'); paint();
-  if (phase === 'dark') { if (!cfg.calm) for (let t = 900 + Math.random() * 700; t < d.ms - 500; t += 700 + Math.random() * 1500) later(() => { const f = el?.querySelector('.farol'); f?.classList.remove('tiembla'); void (f as HTMLElement)?.offsetWidth; f?.classList.add('tiembla'); sfx('texto'); }, t); later(() => { since = performance.now(); phase = 'lit'; paint(); sfx('luz'); navigator.vibrate?.(50); }, d.ms); }
+  if (phase === 'dark') { if (!cfg.calm) for (let t = 900 + Math.random() * 700; t < d.ms - 500; t += 700 + Math.random() * 1500) later(() => { const f = el?.querySelector('.farol'); f?.classList.remove('tiembla'); void (f as HTMLElement)?.offsetWidth; f?.classList.add('tiembla'); sfx('texto'); }, t); later(() => { since = performance.now(); phase = 'lit'; paint(); sfx('luz'); /* no buzz: an iPhone has none, and it has to be fair */ }, d.ms); }
   // whoever never taps, or has gone, must not keep the other one waiting
   later(ask, d.ms + 7500);
 }

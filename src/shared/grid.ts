@@ -12,6 +12,8 @@ export const SIGHT: Partial<Record<Prop, number>> = { tree: 4, pine: 4, glowtree
 export const BREAKABLE: Partial<Record<Prop, number>> = { crystal: 1, crate: 1, barrel: 1, rock: 2 };
 export const FLAMMABLE: Prop[] = ['bush', 'tree', 'pine', 'glowtree', 'crate'];
 export const walkable = (t?: Tile) => !!t && t.t !== 'void' && (!t.o || SOFT.includes(t.o));
+/** The tiles around the light where a group is safe. */
+export const haven = (m: GameMap, o: Pt): Pt[] => { const out: Pt[] = []; for (let y = o.y - 2; y <= o.y + 2; y++) for (let x = o.x - 2; x <= o.x + 2; x++) if (dist(o, { x, y }) <= 2 && walkable(at(m, x, y))) out.push({ x, y }); return out; };
 export const dirTo = (a: Pt, b: Pt): number => {
   const dx = b.x - a.x, dy = b.y - a.y;
   return Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? 0 : 2) : dy >= 0 ? 1 : 3;

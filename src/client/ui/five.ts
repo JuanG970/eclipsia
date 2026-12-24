@@ -1,5 +1,5 @@
 import { G, online, run } from '../game/app';
-import { sfx } from '../audio';
+import { buzz, sfx } from '../audio';
 import { other, who } from './bits';
 import { h, icon } from './dom';
 import { toast } from './show';
@@ -15,7 +15,7 @@ export function highFive(ms = 3200) {
   document.getElementById('ui')!.append(b); timers.push(window.setTimeout(() => { if (!done && el === me) close(); }, ms));
 }
 function hit() {
-  if (!el || done) return; done = true; el.classList.add('dada'); sfx('elige'); navigator.vibrate?.(15); G.send({ a: 'clap' });
+  if (!el || done) return; done = true; el.classList.add('dada'); sfx('elige'); buzz(15); G.send({ a: 'clap' });
   timers.push(window.setTimeout(close, 5000)); if (!G.solo) late = window.setTimeout(() => { if (online(other()) && run()) toast(`${who(other())} left you hanging. Your hand stays up, just in case`, 'hand'); }, 12000); // the other phone may still be watching the blow
 }
 /** The two hands met. */

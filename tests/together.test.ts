@@ -23,7 +23,7 @@ describe('toss', () => {
     toss(c, a, b, 4, 4); expect([b.x, b.y, b.acted, b.moved, a.acted]).toEqual([4, 4, false, false, true]); expect(e.hp).toBe(0);
   });
   it('is one order for the server too, and only for your own unit', () => {
-    const { s } = started(); out(s); goTo(s, 'fight'); const us = s.run.units.filter(u => u.team === 0), a = us.find(u => u.owner === 0 && u.kind === 'hero')!, b = us.find(u => u.owner === 1)!; const spot = (u: Unit, x: number, y: number) => { u.x = x; u.y = y; }; const m = s.run.scene.map; m.tiles.forEach(t => { t.t = 'stone'; t.h = 1; delete t.o; }); s.run.units.filter(u => u.team === 1).forEach((e, i) => spot(e, 0, i)); us.forEach((u, i) => spot(u, m.w - 1, i)); spot(a, 4, 4); spot(b, 4, 5);
+    const { s } = started(); out(s); goTo(s, 'fight'); const us = s.run.units.filter(u => u.team === 0), a = us.find(u => u.owner === 0 && u.kind === 'hero')!, b = us.find(u => u.owner === 1)!; const spot = (u: Unit, x: number, y: number) => { u.x = x; u.y = y; }; s.run.battle!.obj = { k: 'rout' }; const m = s.run.scene.map; m.tiles.forEach(t => { t.t = 'stone'; t.h = 1; delete t.o; }); s.run.units.filter(u => u.team === 1).forEach((e, i) => spot(e, 0, i)); us.forEach((u, i) => spot(u, m.w - 1, i)); spot(a, 4, 4); spot(b, 4, 5);
     expect(s.handle(1, { a: 'toss', u: a.id, who: b.id, x: 6, y: 4 })).toBeTruthy(); expect(s.handle(0, { a: 'toss', u: a.id, who: b.id, x: 6, y: 4 })).toBeNull(); expect([b.x, b.y, b.acted, a.acted]).toEqual([6, 4, false, true]);
   });
 });

@@ -1,5 +1,5 @@
 import { BITE } from '../../shared/session';
-import { sfx } from '../audio';
+import { buzz, sfx } from '../audio';
 import story from '../../shared/content/story.json';
 import { dist } from '../../shared/grid';
 import { fishArt } from '../art/fish';
@@ -38,7 +38,7 @@ const picture = (c: { cm: number; name: string }) => { const f = story.fish.plac
 export function bite(ms: number, _at: { x: number; y: number }) {
   if (!el) return; calm(); result = []; catchOf = null; phase = 'wait'; draw();
   for (let t = 700 + Math.random() * 1200; t < ms - 700; t += 900 + Math.random() * 1800) later(() => { const c = el?.querySelector('.corcho'); c?.classList.remove('toque'); void (c as HTMLElement)?.offsetWidth; c?.classList.add('toque'); sfx('texto'); }, t);
-  later(() => { phase = 'bite'; since = performance.now(); draw(); sfx('ping'); navigator.vibrate?.(60); later(() => { if (phase === 'bite') pull(); }, BITE + 60); }, ms);
+  later(() => { phase = 'bite'; since = performance.now(); draw(); sfx('ping'); buzz(60); later(() => { if (phase === 'bite') pull(); }, BITE + 60); }, ms);
 }
 function pull() {
   const ms = phase === 'bite' ? performance.now() - since : -1; calm(); phase = 'done'; result = [h('p', null, ms < 0 ? 'Too soon. The float hadn’t gone under yet.' : ms > BITE ? 'It let go. Pull as soon as the float goes under.' : 'Something’s coming up…')]; G.send({ a: 'fish', ms: Math.round(ms) }); sfx(ms < 0 || ms > BITE ? 'fallo' : 'cinta'); draw();

@@ -28,7 +28,7 @@ function show(e: HTMLElement, t: Tip) {
 }
 export function tip(e: HTMLElement, t: Tip) {
   let hold = 0, held = false; e.addEventListener('click', v => { if (held) { held = false; v.stopImmediatePropagation(); v.preventDefault(); } }, true); e.addEventListener('pointerenter', v => { if (v.pointerType === 'mouse') show(e, t); }); e.addEventListener('pointerleave', hide); e.addEventListener('focus', () => { if (e.matches(':focus-visible')) show(e, t); }); e.addEventListener('blur', hide);
-  e.addEventListener('touchstart', () => { held = false; hold = window.setTimeout(() => { held = true; show(e, t); }, 380); }, { passive: true }); e.addEventListener('touchend', () => { clearTimeout(hold); setTimeout(hide, 1800); });
+  e.addEventListener('touchstart', () => { held = false; const top = e.getBoundingClientRect().top; hold = window.setTimeout(() => { if (Math.abs(e.getBoundingClientRect().top - top) > 4) return; /* it is only being scrolled past */ held = true; show(e, t); }, 380); }, { passive: true }); e.addEventListener('touchend', () => { clearTimeout(hold); setTimeout(hide, 1800); });
 }
 setInterval(() => { if (owner && !owner.isConnected) hide(); }, 300);
 

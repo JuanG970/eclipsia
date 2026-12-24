@@ -1,4 +1,5 @@
 {
+ "lostLine": ["Placeholder line one.", "Placeholder line two."],
  "texts": {
   "start": "The run begins.",
   "gift": "Starting gift",

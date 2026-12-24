@@ -18,6 +18,6 @@ export function nameMove(id: string) {
 /** Once a fight is over, the first time they have used a move that still has its old name. */
 let used = ''; const asked = new Set<string>();
 export const struck = (id: string) => { used = id; };
-export function namingTick() { if (used && G.s?.stage !== 'run') used = ''; if (!used || run()?.battle || !run() || wins.length) return; const id = used; used = ''; if (asked.has(id) || G.s!.meta.names?.[id]) return; asked.add(id); nameMove(id); }
+export function namingTick() { if (used && G.s?.stage !== 'run') used = ''; const r = run(); if (!used || !r || r.battle || wins.length || !(r.place === 'refuge' || r.scene.kind === 'camp')) return; /* it waits for a quiet place */ const id = used; used = ''; if (asked.has(id) || G.s!.meta.names?.[id]) return; asked.add(id); nameMove(id); }
 /** The list in the journal, to change one's mind. */
 export const moveList = () => { const n = G.s!.meta.names || {}, l = Object.keys(DUOS).filter(k => n[k]); return l.length ? [h('h4', null, 'Your moves'), h('div.nombres', null, l.map(k => h('button.hab', { onclick: () => { wins.find(w => w.id === 'mapa')?.close(); nameMove(k); }, 'data-k': 'n' + k }, icon(DUOS[k].icon, 28), h('div', null, h('b', null, moveName(k)), h('small', null, DUOS[k].name)))))] : []; };

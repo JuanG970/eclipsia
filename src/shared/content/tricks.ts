@@ -13,7 +13,7 @@ export const PURSE = 60, WALL = 5, SHADE = 3, RUNS = 1, DRUM = 3;
 export const LEADS: Record<string, { name: string; icon: string; desc: string }> = { sample: { name: 'Sample rule', icon: 'star', desc: 'Sample rule for an elite fight.' } };
 type Lead = NonNullable<NonNullable<Ctx['battle']>['lead']>;
 export const leadDesc = (l: Lead) => LEADS[l.k].desc;
-export const leadHurry = (l?: Lead) => (l?.k === 'purse' && l.t ? 'It leaves after this turn' : '');
+export const leadHurry = (l: Lead | undefined, units: Unit[]) => (l?.k === 'purse' && l.t && units.some(u => u.id === l.u) ? 'It leaves after this turn' : '');
 export const leadHit = (_c: Ctx, _u: Unit) => 0;
 export const chooseLead = (_seen: (k: string) => boolean, _crowded: boolean, _r: Ctx['rng'], _first = false) => 'sample';
 export const inPairs = (_k?: string) => false;

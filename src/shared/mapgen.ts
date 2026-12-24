@@ -1,4 +1,4 @@
-import { at, DIRS, dist, flood, inside, key, walkable } from './grid';
+import { at, DIRS, dist, flood, haven, inside, key, walkable } from './grid';
 import { NAMES } from './content/places';
 import { Rng } from './rng';
 import type { Biome, Exit, Floor, GameMap, Prop, Pt, RoomKind, RoomNode, Scene, Terrain, Tile } from './types';
@@ -107,6 +107,11 @@ export function enemySpots(s: Scene, r: Rng, n: number, minD = 5, near = 1): Pt[
   return out;
 }
 
+/** Where everybody has to get to when the point is to get across: the far side, somewhere with room for all of them around it. */
+export function farSide(s: Scene, r: Rng): Pt | null {
+  const f = flood(s.map, s.starts[0], { mov: 999, jump: 1 }), all = [...f.values()].filter(p => !at(s.map, p.x, p.y)!.o && at(s.map, p.x, p.y)!.t !== 'water' && haven(s.map, p).filter(q => f.has(key(q.x, q.y))).length >= 8).sort((a, b) => b.cost - a.cost), l = all.filter(p => p.cost >= 9 && p.cost >= all[0].cost * 0.8);
+  if (!l.length) return null; const p = r.pick(l); return { x: p.x, y: p.y };
+}
 /** Spawn tiles a short walk from the party, for a fight that starts at once. */
 export function closeSpots(s: Scene, r: Rng, n: number): Pt[] {
   const c = enemySpots(s, r, 40, 3), d = (p: Pt) => Math.min(...s.starts.slice(0, 4).map(q => dist(p, q))), out: Pt[] = [];

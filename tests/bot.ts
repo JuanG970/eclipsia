@@ -2,7 +2,7 @@ import { writeFileSync } from 'node:fs';
 import { Session, newCampaign } from '../src/shared/session';
 import { plan, sealTiles } from '../src/shared/ai';
 import { alive, canStop, duos, forecast, moveRange, targetsOf, validAct, ATTACK } from '../src/shared/combat';
-import { at, dist, flood, DIRS, key, walkable } from '../src/shared/grid';
+import { at, dist, flood, haven, DIRS, key, walkable } from '../src/shared/grid';
 import { PROFS, ITEMS } from '../src/shared/content';
 import { beacons } from '../src/shared/content/bosses';
 import { Rng } from '../src/shared/rng';
@@ -73,6 +73,9 @@ export function botUnit(s: Session, u: Unit, act: any) {
     const m = run.scene.map; let top = { v: b.kind === 'boss' ? 8 : 14, id: '', x: 0, y: 0 };
     for (const { sk } of duos(c, u)) for (let i = 0; i < m.tiles.length; i++) { const x = i % m.w, y = Math.floor(i / m.w); if (validAct(c, u, sk.id, x, y)) continue; const v = targetsOf(c, u, sk, u, { x, y }).reduce((q, t) => { const f = forecast(c, u, t, sk, u); return q + Math.min(t.hp, f.dmg) + (f.lethal ? 5 : 0); }, 0); if (v > top.v) top = { v, id: sk.id, x, y }; }
     if (top.id) { act(p, { a: 'act', u: u.id, skill: top.id, x: top.x, y: top.y }); return; }
+  }
+  if (b.obj.k === 'escape' && !u.moved) { // towards the light, and hit whatever is in reach from there
+    const o = b.obj, f = flood(run.scene.map, o, { mov: 999, jump: 3 }), far = (q: { x: number; y: number }) => f.get(key(q.x, q.y))?.cost ?? 99, z = haven(run.scene.map, o), l = [...moveRange(c, u).values()].filter(q => canStop(c, u, q.x, q.y)).sort((q, w) => far(q) - far(w)), in_ = l.filter(q => z.some(w => w.x === q.x && w.y === q.y)), to = in_.length ? in_[Math.min(in_.length - 1, 1)] : l[0]; if (to && (to.x !== u.x || to.y !== u.y)) { act(p, { a: 'move', u: u.id, x: to.x, y: to.y }); if (!s.c.run?.battle || !alive(u) || u.acted) return; }
   }
   const pl = plan(c, u); if (!u.moved && (pl.x !== u.x || pl.y !== u.y)) act(p, { a: 'move', u: u.id, x: pl.x, y: pl.y });
   if (!s.c.run?.battle || !alive(u) || u.acted) return;
