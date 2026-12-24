@@ -47,8 +47,19 @@ class Room {
   }
   leave(cl: Client) {
     this.clients.delete(cl); const slot = cl.slot; if ([...this.clients].some(o => o.slot === slot)) return;
-    // short drops are forgiven before the other player takes over
-    this.grace.set(slot, setTimeout(() => { this.grace.delete(slot); const p = this.c.players[slot]; if (!p) return; p.online = false; this.s.ev = []; if (this.c.run && this.clients.size) this.s.settle(); this.broadcast([{ e: 'toast', text: `${p.name} lost connection. You can move their units` }, ...this.s.ev]); this.save(); }, this.graceMs));
+    this.absent(slot, this.graceMs, 'lost connection');
+  }
+  /** Short absences are forgiven before the other player takes over. */
+  private absent(slot: number, ms: number, why: string) {
+    clearTimeout(this.grace.get(slot)); const p = this.c.players[slot]; if (!p?.online) return;
+    this.grace.set(slot, setTimeout(() => { this.grace.delete(slot); p.online = false; this.s.ev = []; if (this.c.run && this.c.players.some(q => q?.online)) this.s.settle(); this.broadcast([{ e: 'toast', text: `${p.name} ${why}. You can move their units` }, ...this.s.ev]); this.save(); }, ms));
+  }
+  /** The phone is locked or showing another app: the socket may stay open for a good while. */
+  away(cl: Client) { this.absent(cl.slot, this.graceMs * 2, 'stepped away'); }
+  /** Any sign of life brings the player back. */
+  here(cl: Client) {
+    const g = this.grace.get(cl.slot), p = this.c.players[cl.slot]; if (g) { clearTimeout(g); this.grace.delete(cl.slot); }
+    if (p && !p.online) { p.online = true; this.broadcast([{ e: 'toast', text: `${p.name} is here` }]); this.save(); }
   }
 }
 export class Rooms {
@@ -71,7 +82,8 @@ export class Rooms {
   }
   private onMsg(cl: Client, m: any) {
     const err = (msg: string) => cl.ws.send(JSON.stringify({ t: 'err', msg, n: m.n })), name = String(m.name || '').trim().slice(0, 16);
-    if (m.t === 'hi') { cl.ws.send(JSON.stringify({ t: 'hi' })); return; }
+    if (m.t === 'hi') { cl.room?.here(cl); cl.ws.send(JSON.stringify({ t: 'hi' })); return; }
+    if (m.t === 'away') { cl.room?.away(cl); return; }
     if (m.t === 'create') {
       if (!name) return err('Type your name'); const now = Date.now(); this.made = this.made.filter(t => now - t < 3600e3); if (this.made.length > 60 || this.rooms.size > MAX_ROOMS) return err('Too many rooms right now');
       let code = ''; do code = Array.from({ length: 5 }, () => ALPHA[randomInt(ALPHA.length)]).join(''); while (this.store.exists(code) || this.rooms.has(code)); this.made.push(now);
@@ -85,7 +97,7 @@ export class Rooms {
       if (i < 0) { cl.ws.send(JSON.stringify({ t: 'full', code, slots: ps.map((p, k) => ({ i: k, name: p!.name, online: !!p!.online })) })); return; }
       if (cl.room && cl.room !== r) cl.room.leave(cl); r.enter(cl, i); return;
     }
-    if (m.t === 'a') { if (!cl.room || typeof m.a !== 'object' || !m.a) return err('Join a room first'); const e = cl.room.s.handle(cl.slot, m.a); if (e) err(e); return; }
+    if (m.t === 'a') { if (!cl.room || typeof m.a !== 'object' || !m.a) return err('Join a room first'); cl.room.here(cl); const e = cl.room.s.handle(cl.slot, m.a); if (e) err(e); return; }
     if (m.t === 'leave') { cl.room?.leave(cl); cl.room = undefined; }
   }
 }

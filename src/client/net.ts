@@ -15,7 +15,7 @@ export class Online implements Link {
   }
   /** Phones freeze sockets when they lock or switch apps, and the frozen socket can still look open. On the way back it has 2 s to answer. */
   private wake = () => {
-    if (this.dead) return; if (document.hidden) { this.away = Date.now(); return; }
+    if (this.dead) return; if (document.hidden) { this.away = Date.now(); if (this.ws?.readyState === 1) this.ws.send('{"t":"away"}'); return; }
     if (!this.ws || this.ws.readyState > 1 || (this.away && Date.now() - this.away > 20_000)) { this.again(); return; }
     const ws = this.ws, t = Date.now(); if (ws.readyState !== 1) return; try { ws.send('{"t":"hi"}'); } catch { this.again(); return; } setTimeout(() => { if (ws === this.ws && this.last < t) this.again(); }, 2000);
   };
@@ -23,7 +23,7 @@ export class Online implements Link {
   private again() { this.away = 0; this.tries = 0; const old = this.ws; this.ws = null; try { old?.close(); } catch { /* already gone */ } if (this.code) this.on.net('lost'); this.open(); }
   private open() {
     if (this.dead) return; const ws = this.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`); this.last = Date.now();
-    ws.onopen = () => { const f = this.first; const code = this.code || f.code; ws.send(JSON.stringify(code ? { t: 'join', code, name: f.name, token: tokenOf(code), claim: this.code ? undefined : f.claim } : { t: 'create', name: f.name })); };
+    ws.onopen = () => { const f = this.first; const code = this.code || f.code; ws.send(JSON.stringify(code ? { t: 'join', code, name: f.name, token: tokenOf(code), claim: this.code ? undefined : f.claim } : { t: 'create', name: f.name })); if (document.hidden) ws.send('{"t":"away"}'); };
     ws.onmessage = e => { if (ws !== this.ws) return;
       this.last = Date.now(); let m: any; try { m = JSON.parse(e.data); } catch { return; }
       if (m.t === 'joined') { this.code = m.code; this.tries = 0; try { localStorage.setItem('eclipsia:' + m.code, m.token); } catch { /* no storage */ } cfg.codes = [{ code: m.code, at: Date.now(), who: '' }, ...cfg.codes.filter(c => c.code !== m.code)].slice(0, 6); saveCfg(); this.on.joined(m.code, m.you); this.on.net('on'); this.queue.splice(0).forEach(q => ws.send(q)); }

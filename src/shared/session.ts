@@ -92,7 +92,7 @@ export class Session {
       s.hero = { name: n, pronoun: (['el', 'ella', 'elle'] as const).includes(h.pronoun) ? h.pronoun : 'el', prof: h.prof, personality: h.personality, background: h.background, look: { species: h.look.species, skin: k(h.look.skin, 7), hair: k(h.look.hair, 7), hairColor: k(h.look.hairColor, 9), c1: k(h.look.c1, 9), c2: k(h.look.c2, 9) } };
       s.ready = false; return null;
     }
-    if (a.a === 'comp') { if (!COMPS[a.comp]) return 'That doesn’t exist'; if (c.players.some((q, i) => i !== p && q?.comp === a.comp)) return 'They’re already going with the other player'; s.comp = a.comp; s.ready = false; return null; }
+    if (a.a === 'comp') { if (!COMPS[a.comp]) return 'That doesn’t exist'; const free = (id: string) => !c.players.some((q, i) => i !== p && q?.comp === id), id = free(a.comp) ? a.comp : a.any ? Object.keys(COMPS).find(free) : null; if (!id) return 'They’re already going with the other player'; s.comp = id; s.ready = false; return null; }
     if (a.a === 'ready') {
       if (a.v && (!s.hero || !s.comp)) return 'Create your character and pick a companion first'; s.ready = !!a.v;
       if (c.players.every(q => q && q.ready && q.hero && q.comp)) this.startRun();
@@ -336,7 +336,7 @@ export class Session {
   startBattle(kind: Battle['kind'], ambush = false) {
     const r = this.run, sc = r.scene, n = this.node(), R = this.rng, done = r.floor!.rooms.filter(q => q.cleared && ['fight', 'elite'].includes(q.kind)).length, size = r.units.filter(u => u.team === 0).length;
     const lvl = AREA_LVL[r.area] + 1 + done + (ambush ? 0 : 0); sc.cleared = false;
-    let budget = ((r.area === 0 && done === 0 ? 9 : 12 + r.area * 2 + done * 0.8) * (size / 4)) * (ambush ? 0.8 : 1);
+    let budget = ((r.area === 0 && done === 0 ? (this.c.meta.runs > 1 ? 8 : 6) : 12 + r.area * 2 + done * 0.8) * (size / 4)) * (ambush ? 0.8 : 1);
     const b: Battle = { turn: 1, phase: 0, obj: { k: 'rout' }, ended: [], tele: [], reward: { gold: 0, xp: 0 }, kind, downs: 0 };
     if (kind === 'fight') { const o = R.next(); if (!ambush && !(r.area === 0 && done === 0)) { if (o < 0.25) b.obj = { k: 'seals', total: 3 }; else if (o < 0.45) { b.obj = { k: 'survive', turns: 4 }; budget *= 0.75; } } if (R.chance(r.area === 0 && done === 0 ? 0 : 0.45)) b.cond = R.pick(Object.keys(CONDS)); }
     r.battle = b; const c = this.ctx(); r.units.forEach(u => { u.st = []; u.moved = u.acted = false; if (u.down) { u.down = false; u.hp = Math.max(1, Math.round(maxHp(u) * 0.3)); } });

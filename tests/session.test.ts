@@ -11,6 +11,11 @@ describe('lobby', () => {
     expect(s.handle(0, { a: 'ready', v: true })).toBeTruthy(); s.handle(0, { a: 'hero', hero: hero() }); s.handle(0, { a: 'comp', comp: COMPS[0] }); expect(s.handle(1, { a: 'comp', comp: COMPS[0] })).toBeTruthy(); expect(s.handle(0, { a: 'ready', v: true })).toBeNull(); expect(c.stage).toBe('lobby');
     s.handle(1, { a: 'hero', hero: hero('arquero') }); s.handle(1, { a: 'comp', comp: COMPS[1] }); s.handle(1, { a: 'ready', v: true }); expect(c.stage).toBe('run'); expect(c.run!.units.length).toBe(4);
   });
+  it('gives the next free companion when both start at the same moment without choosing one', () => {
+    const c = newCampaign('TESTE', false), s = new Session(c, { emit: () => {}, save: () => {} }); for (const i of [0, 1]) c.players[i] = { name: 'P' + i, token: 't' + i, hero: null, comp: null, ready: false, online: true };
+    for (const i of [0, 1]) { s.handle(i, { a: 'hero', hero: hero() }); expect(s.handle(i, { a: 'comp', comp: COMPS[0], any: true })).toBeNull(); s.handle(i, { a: 'ready', v: true }); }
+    expect(c.stage).toBe('run'); expect(c.players[0]!.comp).not.toBe(c.players[1]!.comp);
+  });
   it('refuses locked professions and damaged heroes', () => { const c = newCampaign('TESTE', false), s = new Session(c, { emit: () => {}, save: () => {} }); c.players[0] = { name: 'P', token: 't', hero: null, comp: null, ready: false, online: true }; expect(s.handle(0, { a: 'hero', hero: hero('geomante') })).toBeTruthy(); expect(s.handle(0, { a: 'hero', hero: {} as any })).toBeTruthy(); expect(s.handle(1, { a: 'ready', v: true })).toBeTruthy(); });
 });
 describe('the server never trusts a client', () => {

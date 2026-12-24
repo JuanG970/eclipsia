@@ -11,15 +11,16 @@ const HOST = process.env.HOST || '127.0.0.1', PORT = +(process.env.PORT || 3100)
 const DATA = process.env.DATA_DIR || resolve('data');
 const ROOT = dirname(fileURLToPath(import.meta.url)), TEASER = join(ROOT, 'teaser'), GAME = join(ROOT, 'game');
 const open = () => Date.now() >= UNLOCK;
-const MIME: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.json': 'application/json', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.ico': 'image/x-icon' };
+const MIME: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.json': 'application/json', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json' };
 
 function sendFile(req: IncomingMessage, res: ServerResponse, base: string, rel: string, immutable: boolean): boolean {
   const f = normalize(join(base, rel)); if (f !== base && !f.startsWith(base + sep)) return false;
-  if (!existsSync(f) || !statSync(f).isFile() || f.endsWith('.map')) return false;
-  const s = statSync(f), tag = `"${s.size.toString(36)}-${Math.floor(s.mtimeMs).toString(36)}"`;
+  if (!existsSync(f) || !statSync(f).isFile() || f.endsWith('.map') || f.endsWith('.br')) return false;
+  const br = existsSync(f + '.br') && /\bbr\b/.test(String(req.headers['accept-encoding'] || '')), file = br ? f + '.br' : f;
+  const s = statSync(file), tag = `"${s.size.toString(36)}-${Math.floor(s.mtimeMs).toString(36)}"`;
   if (req.headers['if-none-match'] === tag) { res.writeHead(304); res.end(); return true; }
-  res.writeHead(200, { 'content-type': MIME[extname(f)] || 'application/octet-stream', 'content-length': s.size, etag: tag, 'cache-control': immutable ? 'public, max-age=31536000, immutable' : 'no-cache' });
-  if (req.method === 'HEAD') res.end(); else createReadStream(f).pipe(res);
+  res.writeHead(200, { 'content-type': MIME[extname(f)] || 'application/octet-stream', 'content-length': s.size, etag: tag, vary: 'accept-encoding', ...(br ? { 'content-encoding': 'br' } : {}), 'cache-control': immutable ? 'public, max-age=31536000, immutable' : 'no-cache' });
+  if (req.method === 'HEAD') res.end(); else createReadStream(file).pipe(res);
   return true;
 }
 const http = createServer((req, res) => {

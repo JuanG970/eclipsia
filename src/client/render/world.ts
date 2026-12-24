@@ -82,8 +82,9 @@ export class World {
   fitZoom() { const a = (this.el.clientWidth || 16) / (this.el.clientHeight || 9), s = (this.map.w + this.map.h) / Math.SQRT2; return Math.max(8, Math.min(16, Math.max(s / a * 0.98, s * 0.577 + 1.5))); }
   setDark(d: number) { this.darkT = d; }
   private disposeG(g: THREE.Group) { g.traverse(o => { const m = o as THREE.Mesh; if (m.geometry && !(m.userData.shared)) m.geometry.dispose(); if (m.userData.ownMat) (m.material as THREE.Material).dispose(); }); g.clear(); }
+  private mistT?: THREE.Texture;
   private buildMist(col: number) {
-    this.disposeG(this.mistG); const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d')!, G = g.createRadialGradient(32, 32, 2, 32, 32, 32); G.addColorStop(0, 'rgba(255,255,255,.55)'); G.addColorStop(0.5, 'rgba(255,255,255,.18)'); G.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = G; g.fillRect(0, 0, 64, 64); const tx = new THREE.CanvasTexture(c);
+    this.disposeG(this.mistG); this.mistT?.dispose(); const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d')!, G = g.createRadialGradient(32, 32, 2, 32, 32, 32); G.addColorStop(0, 'rgba(255,255,255,.55)'); G.addColorStop(0.5, 'rgba(255,255,255,.18)'); G.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = G; g.fillRect(0, 0, 64, 64); const tx = this.mistT = new THREE.CanvasTexture(c);
     for (let i = 0; i < 16; i++) { const m = new THREE.SpriteMaterial({ map: tx, color: col, transparent: true, opacity: 0.16 + (i % 4) * 0.04, depthWrite: false }), s = new THREE.Sprite(m); const a = (i / 16) * 6.283, r = 7 + (i % 5) * 1.6; s.position.set(Math.cos(a) * r, -2.4 - (i % 3) * 0.7, Math.sin(a) * r); s.scale.set(11 + (i % 4) * 2, 5 + (i % 3), 1); s.userData = { a, r, sp: 0.01 + (i % 3) * 0.006, ownMat: true, shared: true }; this.mistG.add(s); }
   }
   rebuild() { this.dirty = false; this.buildTerrain(); this.buildProps(); }

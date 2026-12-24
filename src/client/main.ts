@@ -46,7 +46,7 @@ let pendKey = '', wake: any = null;
 function refresh() {
   const s = G.s; if (!s || quitting) return; const settled = !D.block && !cineOpen();
   if (s.stage !== stage) { stage = s.stage; closeAll(); if (stage === 'run') { $i('sala').hidden = $i('portada').hidden = $i('final').hidden = true; } else if (stage === 'lobby') { $i('final').hidden = true; backdrop(); } }
-  if (s.stage === 'lobby') { lobby(go); redrawAll(); $i('hud').hidden = true; return; } if (s.stage === 'end') { $i('hud').hidden = true; B.settle(false); ending(go); music(s.end!.win ? 'victoria' : 'derrota'); return; }
+  if (s.stage === 'lobby') { lobby(go); redrawAll(); $i('hud').hidden = true; return; } if (s.stage === 'end') { $i('hud').hidden = true; B.settle(false); ending(go); redrawAll(); music(s.end!.win ? 'victoria' : 'derrota'); return; }
   B.settle(settled); drawHud(); redrawAll(); watchChat(); if (!settled || D.busy) return;
   const r = s.run!; if (r.prompt && r.prompt.kind !== 'travel' && r.prompt.kind !== 'depart' && !winOpen('suceso')) eventPrompt();
   const pk = r.pending.filter(p => p.player === G.you || G.solo || !online(p.player)).map(p => p.id).join(); if (pk && pk !== pendKey && !r.battle && !r.prompt && !wins.length) { pendKey = pk; picks(); } if (!pk) pendKey = ''; hints();
@@ -56,7 +56,12 @@ bindActs(() => goHome()); Object.assign(keys, { menu: () => act.menu(), chat: ()
 /** Keeps the phone awake during fights only. */
 async function awake() { const want = !!run()?.battle && !document.hidden; try { if (want && !wake) { wake = await (navigator as any).wakeLock?.request('screen'); wake?.addEventListener('release', () => { wake = null; }); } else if (!want && wake) { await wake.release(); wake = null; } } catch { /* not allowed in low power mode */ } }
 setInterval(awake, 5000); document.addEventListener('visibilitychange', () => { unlockAudio(); void awake(); });
-w.renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); w.paused = true; }); w.renderer.domElement.addEventListener('webglcontextrestored', () => { w.paused = false; w.setQuality(w.quality); });
+w.renderer.domElement.addEventListener('webglcontextlost', e => {
+  e.preventDefault(); w.paused = true;
+  // Some phones never give the graphics back: after a few visible seconds, a reload does (everything is saved)
+  let n = 0; const t = setInterval(() => { if (!w.paused) clearInterval(t); else if (!document.hidden && ++n > 5) location.reload(); }, 1000);
+});
+w.renderer.domElement.addEventListener('webglcontextrestored', () => { w.paused = false; w.setQuality(w.quality); });
 w.onQuality = q => toast(q ? 'Quality adjusted to run smoother' : 'Light quality mode');
 const code = (new URLSearchParams(location.search).get('room') || '').toUpperCase().replace(/[^A-Z]/g, '');
 document.fonts.ready.then(() => { $i('carga').classList.add('fuera'); setTimeout(() => $i('carga').remove(), 700); });

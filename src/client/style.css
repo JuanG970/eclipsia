@@ -9,7 +9,7 @@ img.ico{display:inline-block;vertical-align:-.22em;flex:none}
 canvas{display:block}canvas.cara,.asiento canvas,.eleg canvas{image-rendering:pixelated}
 h1,h2,h3,h4{font-family:var(--tit);font-weight:400;margin:0;letter-spacing:.01em}h2{font-size:30px;color:var(--oro)}h3{font-size:26px;color:var(--oro);line-height:1}h4{font-size:21px;color:var(--oro);margin:14px 0 6px}
 small{font-size:15px;color:var(--papel2)}p{margin:0}
-#mundo,#tags,#hud,#avisos,#ui,#mirar{position:fixed;inset:0}#mundo canvas{touch-action:none;position:absolute;inset:0}#tags,#hud,#avisos,#ui,#mirar{pointer-events:none}#tags{overflow:hidden}
+#mundo,#tags,#hud,#avisos,#ui,#mirar{position:fixed;inset:0}#mundo canvas{touch-action:none;position:absolute;inset:0}#tags,#hud,#avisos,#ui,#mirar{pointer-events:none}#ui{z-index:26}#tags{overflow:hidden}
 .panel,.ventana{border:18px solid transparent;border-image:url(../../art/ui/marco.svg) 24 fill/18px stretch}
 .barra{position:relative;height:9px;background:#07050f;border:1px solid #06040d;box-shadow:0 0 0 1px #6b5235;overflow:hidden;flex:1;min-width:40px}.barra i,.barra b,.barra u{position:absolute;left:0;top:0;bottom:0;display:block}.barra.hp i{background:linear-gradient(#a6ec86,#54a852)}.barra.hp.baja i{background:linear-gradient(#ffb070,#d9552c)}.barra.mp i{background:linear-gradient(#a2d8ff,#4b83d8)}.barra.xp i{background:linear-gradient(#ffe79a,#c9973c)}.barra b{background:#c83e36;animation:late .8s infinite alternate}.barra u{background:#d8ffc8;animation:late .8s infinite alternate}@keyframes late{to{opacity:.45}}
 .linea{display:flex;align-items:center;gap:8px}.linea span{font:18px/1 var(--tit);min-width:48px;text-align:right}

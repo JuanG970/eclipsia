@@ -90,7 +90,7 @@ export interface Campaign {
 }
 
 export type Action =
-  | { a: 'hero'; hero: HeroDef } | { a: 'comp'; comp: string } | { a: 'ready'; v: boolean } | { a: 'diff'; v: number } | { a: 'unlock'; id: string } | { a: 'again' }
+  | { a: 'hero'; hero: HeroDef } | { a: 'comp'; comp: string; any?: boolean /* take another one if that one is spoken for */ } | { a: 'ready'; v: boolean } | { a: 'diff'; v: number } | { a: 'unlock'; id: string } | { a: 'again' }
   | { a: 'walk'; u: string; x: number; y: number; from?: Pt } | { a: 'use'; x: number; y: number } | { a: 'talk'; npc: string } | { a: 'exit'; to: string }
   | { a: 'move'; u: string; x: number; y: number } | { a: 'undo'; u: string } | { a: 'act'; u: string; skill: string; x: number; y: number } | { a: 'item'; u: string; uid: string; x: number; y: number }
   | { a: 'interact'; u: string; x: number; y: number } | { a: 'wait'; u: string; f: number } | { a: 'end' }
