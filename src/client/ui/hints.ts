@@ -1,14 +1,19 @@
 
 import { ITEMS } from '../../shared/content';
-import { cfg, G, run, saveCfg } from '../game/app';
+import { cfg, G, online, run, saveCfg } from '../game/app';
 import { B } from '../game/battle';
 import { h, icon, wins } from './dom';
-import { moveName } from './bits';
+import { moveName, novice, other, who } from './bits';
 import { cineOpen } from './show';
+/** Nothing of their own left to choose. */
+const free = () => !run()!.pending.some(p => p.kind !== 'dare' && (p.player === G.you || G.solo));
+/** The two of them, the first time they stand in the snow. */
+const begin = () => !G.solo && online(other()) && novice() && run()!.place === 'refuge' && !run()!.prompt && free();
 /** One short tip at a time, the first time each thing matters. */
 const T: [string, () => boolean, string | (() => string)][] = [
-  ['mundo', () => run()!.place === 'refuge' && !run()!.battle, 'Tap the ground to walk and tap people to talk. Most things can be touched too: try the tree, or the snowman.'],
-  ['partir', () => run()!.place === 'refuge' && !run()!.battle && !run()!.prompt && !run()!.pending.some(p => p.kind !== 'dare' && (p.player === G.you || G.solo)), () => `When you’re ready, tap Set out.${G.solo ? '' : ' You only leave if you both agree.'}`],
+  ['bola', () => begin() && G.you === 0 && !cfg.seen.nieve, () => `${who(other())} isn’t looking, and there’s plenty of snow. The button is up on the right.`],
+  ['revancha', () => begin() && Date.now() - G.hit < 30_000, () => `${who(other())} started it. The snow is up on the right.`],
+  ['partir', () => run()!.place === 'refuge' && !run()!.battle && !run()!.prompt && free(), () => `Tap people and things to see what they do. When you’re ready, tap Set out.${G.solo ? '' : ' You only leave if you both agree.'}`],
   ['mover', () => !!run()!.battle && !!B.me && !B.me.moved && !B.aim, 'Blue is where you can go. Tap an enemy to see what would happen: nothing is decided yet.'],
   ['flechas', () => !!B.aim && B.aim.rows.some(q => q.f?.adv), 'The ▲ arrow means your kind of weapon beats theirs. Blades beat reach, reach beats magic, and magic beats blades. A ▼ is the other way round.'],
   ['volver', () => !!run()!.battle && !!B.me?.prev, 'You’ve moved. Now you can attack, use a skill, wait, or undo the move.'],
@@ -23,10 +28,10 @@ const T: [string, () => boolean, string | (() => string)][] = [
   ['regalo', () => !G.solo && run()!.place === 'refuge' && run()!.area > 0, 'You can wrap something from the bag as a present for the other player. It comes out better than it went in.'],
   ['cruzar', () => run()!.battle?.obj.k === 'escape' && !!B.me && !B.aim, () => `Get everybody who’s still standing onto the glowing tiles, and it’s over. You don’t have to beat anyone, but more of them keep coming from behind.`],
   ['sellos', () => run()!.battle?.obj.k === 'seals' && !!B.me, 'Tap a seal to close it. Your character will walk over and spend their turn on it.'],
-  ['salidas', () => run()!.place === 'dungeon' && run()!.scene.exits.length > 1 && run()!.scene.cleared && !run()!.battle, 'Choose where to go next with the buttons below. The map shows what you already know.'],
+  ['salidas', () => run()!.place === 'dungeon' && run()!.scene.exits.length > 1 && run()!.scene.cleared && !run()!.battle, 'The golden button is the way on. A detour is a side room: a bit more loot, and then back here.'],
   ['conjunto', () => run()!.bag.filter(i => ITEMS[i.id]?.kind !== 'use').length > 1 && !run()!.battle && !run()!.prompt && run()!.scene.cleared, 'Check the bag. Glowing pieces are an upgrade for that character, and sets are worth far more together.'],
 ];
 let shown = 0, cur: HTMLElement | null = null, still: () => boolean = () => true;
-export function hints() { if (cur?.isConnected) { if (run() && still()) return; cur.remove(); } if (!cfg.hints || !run() || wins.length || cineOpen() || /posando|hogar|caido|ganado/.test(document.body.className)) return; /* nobody would see it */ const t = T.find(([k, f]) => !cfg.seen[k] && f()); if (!t) return; cfg.seen[t[0]] = 1; saveCfg(); shown = Date.now(); still = t[1]; const e = (cur = h('div.consejo', { role: 'status' }, icon('help', 26), h('span', null, typeof t[2] === 'string' ? t[2] : t[2]()), h('button.cerrar', { 'aria-label': 'Got it', onclick: () => e.remove() }, icon('close', 16)))); document.getElementById('avisos')!.append(e); setTimeout(() => e.remove(), 9000 + e.textContent!.length * 40); }
+export function hints() { if (cur?.isConnected) { if (run() && still() && (cfg.seen.revancha || !begin() || Date.now() - G.hit > 30_000)) return; /* a snowball can't wait */ cur.remove(); } if (!cfg.hints || !run() || wins.length || cineOpen() || /posando|hogar|caido|ganado/.test(document.body.className)) return; /* nobody would see it */ const t = T.find(([k, f]) => !cfg.seen[k] && f()); if (!t) return; cfg.seen[t[0]] = 1; saveCfg(); shown = Date.now(); still = t[1]; const e = (cur = h('div.consejo', { role: 'status' }, icon('help', 26), h('span', null, typeof t[2] === 'string' ? t[2] : t[2]()), h('button.cerrar', { 'aria-label': 'Got it', onclick: () => e.remove() }, icon('close', 16)))); document.getElementById('avisos')!.append(e); setTimeout(() => e.remove(), 9000 + e.textContent!.length * 40); }
 /** What the player does next is the best sign that they have read it. */
 document.addEventListener('pointerup', () => { const e = cur, born = shown; if (e?.isConnected && Date.now() - born > 2500) setTimeout(() => e.remove(), 250); }, { capture: true, passive: true });

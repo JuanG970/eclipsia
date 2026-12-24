@@ -94,7 +94,7 @@ export class Rooms {
     if (m.t === 'hi') { if (!m.still) cl.room?.here(cl); // the page asks by itself whether the line still works, and that says nothing about who is holding the phone
       cl.ws.send(JSON.stringify({ t: 'hi' })); return; }
     if (m.t === 'away') { cl.room?.away(cl); return; }
-    if (m.t === 'sel') { const n = (v: unknown) => (Number.isInteger(v) ? v : undefined), t = JSON.stringify({ t: 'sel', p: cl.slot, u: typeof m.u === 'string' ? m.u.slice(0, 12) : undefined, x: n(m.x), y: n(m.y), w: ['bag', 'coin', 'map'].includes(m.w) ? m.w : undefined }); cl.room?.clients.forEach(o => { if (o !== cl && o.ws.readyState === 1) o.ws.send(t); }); return; } // who the other one has in hand and what they are aiming at: only worth something right now, so it is never saved
+    if (m.t === 'sel') { const n = (v: unknown) => (Number.isInteger(v) ? v : undefined), t = JSON.stringify({ t: 'sel', p: cl.slot, u: typeof m.u === 'string' ? m.u.slice(0, 12) : undefined, x: n(m.x), y: n(m.y), w: ['bag', 'coin', 'map', 'star', 'chat', 'book', 'hymn'].includes(m.w) ? m.w : undefined }); cl.room?.clients.forEach(o => { if (o !== cl && o.ws.readyState === 1) o.ws.send(t); }); return; } // who the other one has in hand and what they are aiming at: only worth something right now, so it is never saved
     if (m.t === 'create') {
       if (!name) return err('Type your name'); const now = Date.now(); this.made = this.made.filter(t => now - t < 3600e3); if (this.made.length > 60 || this.rooms.size > MAX_ROOMS) return err('Too many rooms right now');
       let code = ''; do code = Array.from({ length: 5 }, () => ALPHA[randomInt(ALPHA.length)]).join(''); while (this.store.exists(code) || this.rooms.has(code)); this.made.push(now);

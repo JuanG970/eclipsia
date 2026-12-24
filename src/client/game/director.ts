@@ -4,9 +4,10 @@ import { DUOS, ITEMS, SETS, SKILLS, STATUS } from '../../shared/content';
 import { beacons } from '../../shared/content/bosses';
 import { DIRS, at, dirTo, haven } from '../../shared/grid';
 import type { Ev, Pt, Tile, Unit } from '../../shared/types';
+import story from '../../shared/content/story.json';
 import { duck, music, sfx } from '../audio';
 import { bite, caught } from '../ui/fish';
-import { pointed, posers } from '../ui/panels';
+import { pointed, posers, rattled } from '../ui/panels';
 import { prank, shoot, snap, together } from '../ui/photo';
 import { vignette } from '../art/vignette';
 import { wins } from '../ui/dom';
@@ -17,6 +18,7 @@ import { struck } from '../ui/naming';
 import { banner, cine, cineOpen, curtain, cutin, splat, toast, wave } from '../ui/show';
 import { arc, freeze, hop, lunge, pace, pose, slide, tween, wait, walk } from './anim';
 import { cfg, G, online, run, View } from './app';
+import * as brace from './brace';
 import * as fx from './fx';
 import type { UnitView } from '../render/world';
 import { emoteFx, floatText, maxOf, say, clearTags } from './tags';
@@ -25,6 +27,7 @@ const DMG: Record<string, string> = { fuego: '#ff9a4a', hielo: '#a8e4ff', rayo: 
 /** Plays what the server says happened, in order, and only then shows the resulting state. */
 const tune = (r: NonNullable<View['run']>) => music(r.scene.map.biome, r.battle ? (r.battle.kind === 'boss' ? 'boss' : 'fight') : '');
 /** The tiles that a guardian fight lights up for this turn. */
+const w0 = (id: string) => run()?.units.find(u => u.id === id);
 const lit = (r: NonNullable<View['run']>) => (r.battle?.obj.k === 'escape' ? haven(r.scene.map, r.battle.obj) : r.battle?.coming ? r.battle.coming : r.battle ? beacons({ map: r.scene.map, units: r.units, battle: r.battle, rng: null as any, ev: [] }) : []);
 export class Director {
   q: { ev: Ev[]; s: View }[] = []; busy = false; block = false; /** a story has just closed whatever was open */ told = false; onState: () => void = () => {}; private loaded = ''; private gen = 0;
@@ -32,7 +35,9 @@ export class Director {
     // some things can't wait for whatever this phone is still showing: the other one is counting too
     for (const e of ev) {
       if (e.e === 'photo' && e.p >= 0) { if (e.p !== G.you && (cineOpen() || (this.busy && run()?.battle))) toast(`${G.s?.players[e.p]?.name} took a picture while you were busy`, 'camera'); else void shoot(e); }
+      else if (e.e === 'brace') { if (e.p !== G.you) brace.show(e.u, story.together.brace.friend[e.u.charCodeAt(e.u.length - 1) % story.together.brace.friend.length], e.p); }
       else if (e.e === 'snap') snap(e.ms); else if (e.e === 'prank') prank(e.p, e.k, e.big);
+      else if (e.e === 'emote' && (e.k === 'gift' || e.k === 'ready')) { if (w0(e.u)?.owner !== G.you) { if (e.k === 'gift') emoteFx(e.u, e.k); rattled(e.k === 'ready'); } this.early.add(e); }
       else if (e.e === 'emote' && document.body.classList.contains('posando')) { this.early.add(e); emoteFx(e.u, e.k); }
     }
     this.q.push({ ev, s }); if (!this.busy) void this.loop();
@@ -41,14 +46,28 @@ export class Director {
   private async loop() {
     this.busy = true; const g = this.gen;
     while (this.q.length && g === this.gen) { const b = this.q.shift()!; pace.v = document.hidden ? 50 : this.q.length > 5 ? 4 : this.q.length > 2 ? 2 : 1; try { await this.play(b.ev, b.s); } catch (e) { console.error('escena', e); } if (g !== this.gen) break; try { this.apply(b.s); } catch (e) { console.error('estado', e); } }
-    this.block = false; this.busy = false; pace.v = 1; if (this.q.length) { void this.loop(); return; } this.onState();
+    this.block = false; this.busy = false; brace.phase(false); pace.v = 1; if (this.q.length) { void this.loop(); return; } this.onState();
   }
   private roomKey(s: View) { const r = s.run; return r ? [r.n, r.area, r.room].join('/') : ''; }
   private async play(ev: Ev[], s: View) {
-    const inBattle = !!run()?.battle || !!s.run?.battle, enemy = ev.some(e => e.e === 'phase' && e.p === 1); this.block = enemy || ev.some(e => e.e === 'cine' || e.e === 'scene' || (e.e === 'back' && e.p === G.you)); if (this.block) this.onState();
+    const inBattle = !!run()?.battle || !!s.run?.battle, enemy = ev.some(e => e.e === 'phase' && e.p === 1); this.block = enemy || ev.some(e => e.e === 'cine' || e.e === 'scene' || (e.e === 'back' && e.p === G.you)); if (enemy) brace.phase(true); if (this.block) this.onState();
     let scened = false; if (!this.loaded && s.run && ev.some(e => e.e === 'cine')) this.load(s); // whoever comes back in the middle of a story hears it in its place
-    for (const e of ev) { if (e.e === 'scene') { if (!scened) { scened = true; if (this.roomKey(s) !== this.loaded) await curtain(() => this.load(s)); else this.syncUnits(s); } continue; } await this.one(e, s, inBattle); }
-    this.leave(); document.body.classList.remove('caido', 'ganado');
+    this.plan = ev; this.now = 0; this.end = this.closing(ev, s);
+    for (const e of ev) { this.now++; if (e.e === 'scene') { if (!scened) { scened = true; if (this.roomKey(s) !== this.loaded) await curtain(() => this.load(s)); else this.syncUnits(s); } continue; } await this.one(e, s, inBattle); }
+    if (enemy) brace.phase(false); this.leave(); document.body.classList.remove('caido', 'ganado');
+  }
+  private plan: Ev[] = []; private now = 0; /** the event in which the last enemy of a fight is hit */ private end = -1;
+  /** The same blow is about to land on somebody else too. */
+  private also(id: string) { for (const q of this.plan.slice(this.now)) { if (q.e === 'dmg' || q.e === 'miss') return q.u !== id; if (!['st', 'float', 'die', 'down'].includes(q.e)) return false; } return false; }
+  private closing(ev: Ev[], s: View) {
+    const n = ev.findIndex(e => e.e === 'banner' && e.kind === 'win'); if (n < 0 || s.run?.units.some(u => u.team === 1)) return -1; const d = ev.slice(0, n).filter(e => e.e === 'die').at(-1), v = d && G.world.units.get(d.u); if (!d || !v || (v.u as Unit).boss) return -1;
+    const hit = ev.slice(0, ev.indexOf(d)).filter(e => e.e === 'dmg' && e.u === d.u).at(-1); return hit ? ev.indexOf(hit) : -1;
+  }
+  /** The blow that ends a fight: everything stops for an instant, and then takes its time. */
+  private last(v: UnitView) {
+    const w = G.world, by = this.plan.slice(0, this.now).filter(e => e.e === 'act').at(-1), u = by && w.units.get(by.u), c = !u || u.team ? 0xfff0c0 : u.owner === G.you || G.solo ? 0xffc850 : 0x58d0ff; document.body.classList.add('ganado'); duck(0.1, 3); sfx('remate');
+    w.lookAt(v.x, v.y, 0.8); if (!cfg.calm) { w.zoomT = Math.max(6, w.zoomT * 0.78); w.punch = 1; w.shakeAmt = 0.4; w.flashScreen(0xfff4d0, 0.35); freeze(0.17); pace.slow = 0.35; setTimeout(() => { pace.slow = 1; }, 620); }
+    fx.ring(w, v, c, 2.2, 0.5); fx.puff(w, v, c, 34, { speed: 4.2, up: 3, life: 0.8, size: 0.11 }); if (navigator.vibrate) navigator.vibrate([30, 40, 70]);
   }
   private early = new WeakSet<Ev>(); private fallen?: UnitView;
   /** The guardian stays where it fell until its story has been told. */
@@ -64,7 +83,7 @@ export class Director {
     for (const n of r.scene.npcs) { const v = w.units.get(n.id); if (!v) { const q = w.addUnit(n, true); if (n.snow) q.hold = 'idle0'; } else v.f = n.f; }
   }
   private apply(s: View) {
-    G.s = s; G.waiting = 0; const r = s.run; if (!r) { this.loaded = ''; night.heads = false; this.onState(); return; } if (this.roomKey(s) !== this.loaded) { this.load(s); return; }
+    G.s = s; if (!this.q.length) G.waiting = 0; /* otherwise the answer to this phone's own order is still on its way to the screen */ const r = s.run; if (!r) { this.loaded = ''; night.heads = false; this.onState(); return; } if (this.roomKey(s) !== this.loaded) { this.load(s); return; }
     const w = G.world, m = r.scene.map; w.room = r.scene; for (let i = 0; i < m.tiles.length; i++) { const a = w.map.tiles[i], b = m.tiles[i]; if (a.t !== b.t || a.h !== b.h || a.o !== b.o || a.s !== b.s) w.setTile(i % m.w, Math.floor(i / m.w), b); }
     w.map.dark = m.dark; w.setDark(m.dark ?? 0.5); this.syncUnits(s); w.setOverlay('tele', r.battle ? r.battle.tele.flatMap(t => t.tiles) : []); w.setOverlay('exit', r.scene.cleared && !r.battle ? r.scene.exits : []); this.lights(lit(r)); tune(r); this.onState();
   }
@@ -72,11 +91,13 @@ export class Director {
   // ───────── one event ─────────
   /** The last effect that was announced: one that falls on several people at once is only named over the first. */
   private said = { id: '', at: 0 };
-  private follow(p: Pt, k = 0.55) { const w = G.world, q = w.screen(w.wx3(p.x, p.y)), W = w.el.clientWidth, H = w.el.clientHeight; if (W < 900 || q.x < W * 0.15 || q.x > W * 0.85 || q.y < H * 0.18 || q.y > H * 0.75) { w.lookAt(p.x, p.y, W < 900 ? Math.max(k, 0.7) : k); if (run()?.battle) this.clear(p); } }
+  /** While the enemies move, the picture holds still for as long as everything can be seen: somebody may be about to put a finger on it. */
+  private steady(p: Pt) { const w = G.world, W = w.el.clientWidth, H = w.el.clientHeight, J = document.getElementById('jefe')!.getBoundingClientRect(), v = w.wx3(p.x, p.y), a = w.screenT(v); v.y += 1.6; const b = w.screenT(v); return brace.foes.on && W < 900 && a.x > 70 && a.x < W - 50 && a.y < H - 58 && b.y > Math.max(84, J.height ? J.bottom + 8 : 0); }
+  private follow(p: Pt, k = 0.55) { if (this.steady(p)) return; const w = G.world, q = w.screen(w.wx3(p.x, p.y)), W = w.el.clientWidth, H = w.el.clientHeight; if (W < 900 || q.x < W * 0.15 || q.x > W * 0.85 || q.y < H * 0.18 || q.y > H * 0.75) { w.lookAt(p.x, p.y, W < 900 ? Math.max(k, 0.7) : k); if (run()?.battle) this.clear(p); } }
   /** Whatever the other one does has to be seen, also behind the card this player is reading. */
   private clear(p: Pt) {
-    const w = G.world, W = w.el.clientWidth, H = w.el.clientHeight, R = document.getElementById('abajo')!.getBoundingClientRect(), side = R.left > W * 0.3; if (R.height < 40 || (!side && R.top < 260)) return;
-    w.reveal([p], { l: side ? 112 : 70, t: 100, r: side ? R.left - 20 : W - 60, b: side ? H - 30 : R.top - 24 });
+    const w = G.world, W = w.el.clientWidth, H = w.el.clientHeight, R = document.getElementById('abajo')!.getBoundingClientRect(), J = document.getElementById('jefe')!.getBoundingClientRect(), free = R.height < 64, side = !free && R.left > W * 0.3; if (!free && !side && R.top < 260) return;
+    w.reveal([p], { l: side || H < 500 ? 112 : 70, t: Math.max(100, J.height ? J.bottom + 26 : 0), r: side ? R.left - 20 : W - 60, b: side ? H - 30 : free ? H - 70 : R.top - 24 });
   }
   private async one(e: Ev, s: View, inBattle: boolean): Promise<void> {
     const w = G.world, v = 'u' in e ? w.units.get((e as any).u) : undefined;
@@ -91,10 +112,10 @@ export class Director {
       case 'five': { const m = w.units.get(e.by); slap(); if (!v || !m) return; sfx('palmada'); for (const q of [v, m]) { void hop(q, 1); fx.sparkle(w, q, q.owner !== G.you ? 0x9ae0ff : 0xffe08a, 18); floatText(q.id, 'High five!', 'bien'); } if (navigator.vibrate) navigator.vibrate(40); return; }
       case 'duel': await verdict(e, wait); return;
       case 'dmg': { if (!v) return; v.hpShown = e.hp; if (!e.n) return; const el = e.el as string | undefined; floatText(e.u, String(e.n), e.crit ? 'crit' : 'dano', e.crit ? undefined : v.team === 0 ? '#ff9c90' : DMG[el || ''] || '#fff6e0'); pose(v, 'hurt', 0.28); v.flash = 1; v.shake = 0.25; sfx(e.crit ? 'critico' : 'golpe'); freeze(e.crit ? 0.11 : 0.05); const p = { x: v.x, y: v.y }; if (el && !['fall', 'poison', 'fuego', 'hielo', 'rayo', 'luz', 'sombra', 'tierra', 'viento'].includes(el)) fx.puff(w, p, 0xffffff); else fx.puff(w, p, e.crit ? 0xffe070 : 0xfff0d0, e.crit ? 22 : 9, { speed: e.crit ? 4 : 2.4, up: 1.6, life: 0.35, size: 0.075 });
-        if (e.crit) { w.shakeAmt = 0.35; if (!cfg.calm) { w.punch = 1; w.lookAt(p.x, p.y, 0.25); } if (!cfg.calm) w.flashScreen(0xfff4d0, 0.28); if (navigator.vibrate) navigator.vibrate(30); } await wait(e.crit ? 0.42 : 0.24); return; }
-      case 'miss': { if (!v) return; floatText(e.u, 'Miss', 'falla'); sfx('fallo'); const r = DIRS[(v.f + 1) % 4], x0 = v.x, y0 = v.y; await tween(0.22, k => { const a = Math.sin(k * Math.PI) * 0.35; v.x = x0 + r.x * a; v.y = y0 + r.y * a; }); v.x = x0; v.y = y0; return; }
+        if (e.crit) { w.shakeAmt = 0.35; if (!cfg.calm) { w.punch = 1; w.lookAt(p.x, p.y, 0.25); } if (!cfg.calm) w.flashScreen(0xfff4d0, 0.28); if (navigator.vibrate) navigator.vibrate(30); } if (v.team === 0) brace.landed(e.u); if (this.now - 1 === this.end) { this.last(v); await wait(0.3); return; } await wait(this.also(e.u) ? (e.crit ? 0.16 : 0.07) : e.crit ? 0.42 : 0.24); return; }
+      case 'miss': { if (!v) return; floatText(e.u, 'Miss', 'falla'); sfx('fallo'); if (v.team === 0) brace.landed(e.u); const r = DIRS[(v.f + 1) % 4], x0 = v.x, y0 = v.y; await tween(0.22, k => { const a = Math.sin(k * Math.PI) * 0.35; v.x = x0 + r.x * a; v.y = y0 + r.y * a; }); v.x = x0; v.y = y0; return; }
       case 'heal': { if (!v) return; v.hpShown = e.hp; floatText(e.u, '+' + e.n, 'cura'); fx.sparkle(w, { x: v.x, y: v.y }, 0x90f0a0); sfx('cura'); if (inBattle) await wait(0.2); return; }
-      case 'st': { if (!v || e.id === 'used') return; const d = STATUS[e.id]; if (!d) return; const u = v.u as Unit; u.st = [...(u.st || []).filter(q => q.id !== e.id), ...(e.on ? [{ id: e.id, n: e.n || 1 }] : [])]; if (e.on) { const again = this.said.id === e.id && Date.now() - this.said.at < 900; this.said = { id: e.id, at: Date.now() }; if (!again) { floatText(e.u, d.name, d.good ? 'bien' : 'mal'); sfx(d.good ? 'bien' : 'mal'); } if (e.id === 'frozen') { v.tint.setRGB(0.55, 0.85, 1.5); fx.chunks(w, v, 0x9fe0ff, 4, 0.4); } if (d.good) fx.ring(w, v, 0xffe08a, 0.8); await wait(0.12); } else if (e.id === 'frozen') { v.tint.setScalar(1); fx.puff(w, v, 0xc8f0ff, 12); } return; }
+      case 'st': { if (!v || e.id === 'used') return; const d = STATUS[e.id]; if (!d) return; const u = v.u as Unit; u.st = [...(u.st || []).filter(q => q.id !== e.id), ...(e.on ? [{ id: e.id, n: e.n || 1 }] : [])]; if (e.on) { const again = this.said.id === e.id && Date.now() - this.said.at < 900; this.said = { id: e.id, at: Date.now() }; if (!again) { floatText(e.u, d.name, d.good ? 'bien' : 'mal'); sfx(d.good ? 'bien' : 'mal'); } if (e.id === 'frozen') { v.tint.setRGB(0.55, 0.85, 1.5); fx.chunks(w, v, 0x9fe0ff, 4, 0.4); } if (d.good) fx.ring(w, v, 0xffe08a, 0.8); if (!this.also(e.u)) await wait(0.12); } else if (e.id === 'frozen') { v.tint.setScalar(1); fx.puff(w, v, 0xc8f0ff, 12); } return; }
       case 'push': { if (!v) return; sfx('empuje'); if (e.void) { await slide(w, v, { x: e.x, y: e.y }, 0.18); sfx('caida'); const h0 = v.h; await tween(0.45, k => { v.h = h0 - k * k * 14; }); if (v.team === 1) { floatText(e.u, 'Into the void', 'crit'); v.dead = 1.6; } return; } const h0 = v.h; await slide(w, v, { x: e.x, y: e.y }, e.fall >= 2 ? 0.34 : 0.2); if (e.fall >= 2) { fx.puff(w, e, 0xb0a090, 16, { speed: 2, up: 1, size: 0.12 }); w.shakeAmt = 0.18; sfx('caida'); } void h0; return; }
       case 'down': { if (!v) return; v.hold = 'down'; v.hits++; v.hpShown = 0; sfx('derrota'); fx.puff(w, v, 0x8a7a9a, 12); if (v.team === 0) toast(v.owner === G.you && (v.u as Unit).kind === 'hero' && !G.solo ? `You’re down. ${s.run?.vows?.includes('down') ? 'Only a feather can get you up' : 'Somebody has to come and stand next to you'}` : `${v.u.name} fell. ${s.run?.vows?.includes('down') ? 'Only a feather can get them up' : 'Stand next to them and tap them to help'}`, 'heal', 'malo'); await wait(0.5); return; }
       case 'die': { if (!v) return; v.hpShown = 0; if ((v.u as Unit).boss) { for (const q of [...wins]) q.close(); document.body.classList.add('caido'); w.setOverlay('tele', []); await this.finale(v); this.leave(); v.hold = 'down'; v.dead = 1; v.lying = true; this.fallen = v; sfx('caida'); fx.puff(w, v, 0xc0b0a0, 26, { speed: 2.4, up: 0.9, size: 0.12 }); await wait(1); return; } if (!v.dead) { v.dead = 0.9; v.hold = 'hurt'; } fx.puff(w, v, 0xc0a0ff, 22, { speed: 1.4, up: 2.6, grav: -0.6, life: 0.9, size: 0.09 }); sfx('muere'); await wait(0.22); const id = e.u; setTimeout(() => { const q = w.units.get(id); if (q === v) w.removeUnit(id); }, 900); return; }
@@ -102,7 +123,7 @@ export class Director {
       case 'tile': return this.tile(e.x, e.y, e.tile, e.why);
       case 'say': if (e.late) setTimeout(() => { if (G.world.units.has(e.u)) { say(e.u, e.text); sfx('voz'); } }, e.late); else { say(e.u, e.text); sfx('voz'); } return;
       case 'reply': if (e.p === G.you) G.ask = { k: e.k, at: Date.now(), text: e.text }; return;
-      case 'phase': { if (e.p === 0) { const r = s.run, o = r?.battle?.obj; if (r && !w.byHand) w.fit([...r.units.filter(u => !u.down), ...(o?.k === 'escape' ? [o] : [])]); banner(e.turn === 1 ? 'Your turn' : `Turn ${e.turn}`, undefined, 'turn'); sfx('turno'); await wait(e.turn === 1 ? 0.2 : 0.55); } else { w.clearOverlays(['move', 'attack', 'area', 'path', 'select', 'cursor', 'dim', 'heal', 'areaheal']); banner('Enemy turn', undefined, 'turnE'); sfx('turnoE'); await wait(0.7); } return; }
+      case 'phase': { if (e.p === 0) { const r = s.run, o = r?.battle?.obj; if (r && !w.byHand) w.fit([...r.units.filter(u => !u.down), ...(o?.k === 'escape' ? [o] : [])]); banner(e.turn === 1 ? 'Your turn' : `Turn ${e.turn}`, undefined, 'turn'); sfx('turno'); await wait(e.turn === 1 ? 0.2 : 0.4); } else { w.clearOverlays(['move', 'attack', 'area', 'path', 'select', 'cursor', 'dim', 'heal', 'areaheal']); if (!w.byHand && w.el.clientWidth < 900) w.fit((s.run && run() ? run()!.units : []).filter(u => !u.down), true); banner('Enemy turn', undefined, 'turnE'); sfx('turnoE'); await wait(0.5); } return; }
       case 'banner': { const goal = s.run?.battle?.obj; if (e.kind === 'battle' && goal?.k === 'escape') { w.lookAt(goal.x, goal.y, 1); setTimeout(() => { if (!w.byHand && s.run) w.fit([...s.run.units.filter(q => !q.down), goal]); }, 2200); } /* first, where to */ sfx(e.kind === 'win' ? 'victoria' : e.kind === 'boss' ? 'jefe' : e.kind === 'set' ? 'set' : e.kind === 'level' || e.kind === 'secret' ? 'nivel' : e.kind === 'strike' ? 'bolos' : e.kind === 'battle' ? 'batalla' : 'cinta'); if (e.kind === 'win' || e.kind === 'set' || e.kind === 'level') duck(0.15, e.kind === 'win' ? 2.2 : 1.6); if (e.kind === 'win') { for (const q of [...wins]) q.close(); document.body.classList.add('ganado'); w.clearOverlays(['move', 'attack', 'area', 'path', 'select', 'cursor', 'dim', 'heal', 'areaheal']); if (!w.byHand) w.fit(s.run?.units.filter(q => q.team === 0) || []); const f = w.facing(); let i = 0; for (const q of w.units.values()) if (q.team === 0 && !q.npc && !(q.u as Unit).down) { q.f = f; q.hold = null; q.tint.setScalar(1); setTimeout(() => void hop(q, 3), 140 * i++); } } const d = banner(e.text, e.sub, e.kind || 'small'); if (e.kind === 'win' && !G.solo && s.run?.five && !s.run.five.by.some(Boolean) && online(1 - G.you)) highFive(4200); await wait(d); return; }
       case 'spawn': { if (w.units.has(e.unit.id)) return; this.follow(e.unit); fx.beam(w, e.unit, 0xa070ff, 0.6); sfx('aparece'); await wait(0.2); const q = w.addUnit(e.unit); q.maxShown = Math.max(e.unit.base.hp, e.unit.hp); await wait(0.25); return; }
       case 'tele': w.setOverlay('tele', e.list.flatMap(t => t.tiles)); if (e.list.length) { sfx('amenaza'); e.list.forEach(t => floatText(t.by, t.name, 'nombre')); await wait(0.5); } return;
@@ -114,9 +135,9 @@ export class Director {
       case 'fx': return this.fx(e.k, e);
       case 'back': if (e.p === G.you) await cine([{ who: 'While you were away', text: e.text }]); return;
       case 'cine': for (const q of [...wins]) q.close(); /* nobody should miss a scene behind their bag */ this.told = true; await cine(e.lines, e.pic && run() ? vignette(e.pic.art, run()!.area, posers(), e.pic.after, e.pic.mood) : undefined, e.note); try { localStorage.setItem('eclipsia_told', G.code || 'solo'); } catch { /* private window */ } if (this.fallen) { this.leave(); await wait(0.7); } return;
-      case 'snow': { const t = w.units.get(e.to); if (!v || !t) return; v.f = Math.abs(t.x - v.x) >= Math.abs(t.y - v.y) ? (t.x > v.x ? 0 : 2) : t.y > v.y ? 1 : 3; v.sitting = false; if (v.hold === 'down') v.shake = 0.2; else pose(v, 'hit', 0.3); sfx('lanza', 0.7); void fx.snowball(w, v, t, e.hit).then(() => { if (!e.hit) { sfx('paso'); return; } sfx('bola'); if (t.owner === G.you && !G.solo && (wins.length || cineOpen())) splat(); w.knock(t, v); pose(t, 'hurt', 0.35); t.shake = 0.25; t.sitting = false; if (navigator.vibrate && t.owner === G.you) navigator.vibrate(20); }); return; }
+      case 'snow': { const t = w.units.get(e.to); if (!v || !t) return; v.f = Math.abs(t.x - v.x) >= Math.abs(t.y - v.y) ? (t.x > v.x ? 0 : 2) : t.y > v.y ? 1 : 3; v.sitting = false; if (v.hold === 'down') v.shake = 0.2; else pose(v, 'hit', 0.3); sfx('lanza', 0.7); void fx.snowball(w, v, t, e.hit).then(() => { if (!e.hit) { sfx('paso'); return; } sfx('bola'); if (t.owner === G.you && !t.npc) { G.hit = Date.now(); this.onState(); } if (t.owner === G.you && !G.solo && (wins.length || cineOpen())) splat(); w.knock(t, v); pose(t, 'hurt', 0.35); t.shake = 0.25; t.sitting = false; if (navigator.vibrate && t.owner === G.you) navigator.vibrate(20); }); return; }
       case 'hold': if (!v) return; if (!e.end) { sfx('amenaza'); w.shakeAmt = cfg.calm ? 0 : 0.2; fx.beam(w, v, 0xb890ff, 1.1, 1); fx.puff(w, v, 0xb890ff, 20, { speed: 1.6 }); await wait(0.4); return; }
-        this.lights([]); if (e.end === 'hurt') { sfx('amenaza'); fx.puff(w, v, 0xb890ff, 26, { speed: 3 }); return; } sfx('luz'); fx.beam(w, v, 0xffe070, 1.1, 1); { const b = w.units.get(e.by!); if (b) b.f = dirTo(b, v); fx.puff(w, v, 0xffe070, 30, { speed: 3 }); await arc(w, v, { x: v.x, y: v.y }, 0.35, 0.8); } return;
+        this.lights([]); { const b = run()?.battle; if (b?.hold?.u === e.u) delete b.hold; } if (e.end === 'hurt') { sfx('amenaza'); fx.puff(w, v, 0xb890ff, 26, { speed: 3 }); return; } sfx('luz'); fx.beam(w, v, 0xffe070, 1.1, 1); { const b = w.units.get(e.by!); if (b) b.f = dirTo(b, v); fx.puff(w, v, 0xffe070, 30, { speed: 3 }); await arc(w, v, { x: v.x, y: v.y }, 0.35, 0.8); } return;
       case 'wriggle': { if (!v) return; v.shake = 0.25; sfx('paso', 1.5); fx.puff(w, v, 0xb890ff, 6, { speed: 1.4 }); floatText(e.u, '−1', 'texto', '#d8b8ff'); return; }
       case 'spots': this.lights(e.list); if (e.list.length) { sfx('luz'); e.list.forEach(p => fx.beam(w, p, 0xffe070, 1.1, 1)); } return;
       case 'photo': if (e.p >= 0 || document.hidden) return; if (e.prop) { const t = at(w.map, e.prop.x, e.prop.y); if (t) w.setTile(e.prop.x, e.prop.y, { ...t, o: 'lantern' }); w.clearOverlays(['move', 'attack', 'path', 'select', 'cursor', 'dim', 'heal', 'areaheal']); this.lights([]); w.lookAt(e.prop.x, e.prop.y); } await together(e); return;

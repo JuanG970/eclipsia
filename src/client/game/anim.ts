@@ -7,10 +7,10 @@ import { cfg } from './app';
 interface Tw { t: number; d: number; f: (k: number) => void; ok: () => void; ui: boolean }
 let list: Tw[] = [];
 /** Extra speed when the client has fallen behind or the player holds the screen during the enemy turn. */
-export const pace = { v: 1, stop: 0 };
-export const spd = () => (pace.stop > 0 ? 0 : cfg.speed * pace.v);
+export const pace = { v: 1, stop: 0, /** a finger on the board while the enemies move */ hold: false, /** and slower, for the moment that ends a fight */ slow: 1 };
+export const spd = () => (pace.stop > 0 ? 0 : cfg.speed * (pace.hold ? Math.max(2.6, pace.v) : pace.v) * pace.slow);
 /** Freezes the scene for an instant so a blow lands with weight. */
-export const freeze = (s: number) => { if (!cfg.calm && pace.v === 1 && !document.hidden) pace.stop = Math.max(pace.stop, s / cfg.speed); };
+export const freeze = (s: number) => { if (!cfg.calm && pace.v === 1 && !pace.hold && !document.hidden) pace.stop = Math.max(pace.stop, s / cfg.speed); };
 export function tick(dt: number) { const k = dt * spd(); pace.stop = Math.max(0, pace.stop - dt); const l = list; list = []; for (const w of l) { w.t += w.ui ? dt : k; const q = Math.min(1, w.t / w.d); w.f(q); if (q < 1) list.push(w); else w.ok(); } }
 export const tween = (d: number, f: (k: number) => void = () => {}, ui = false) => new Promise<void>(ok => { if (document.hidden) { f(1); ok(); } else list.push({ t: 0, d, f, ok, ui }); });
 export const wait = (d: number) => tween(d);

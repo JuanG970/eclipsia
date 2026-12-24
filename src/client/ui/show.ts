@@ -1,4 +1,4 @@
-import { h, icon } from './dom';
+import { calm, h, icon } from './dom';
 import { cfg, G, run } from '../game/app';
 import { ENEMIES } from '../../shared/content';
 import { portrait } from '../art/tex';
@@ -30,7 +30,7 @@ let closeNow: (() => void) | null = null;
 export function cine(lines: { who?: string; text: string }[], art?: HTMLElement, note?: string): Promise<void> {
   closeNow?.(); return new Promise(ok => {
     let i = -1, t = 0, full = true; const tx = h('p'), nm = h('b'), pic = h('div.cara'), el = h('div.cine' + (art ? '.cuadro' : ''), { role: 'dialog', 'aria-live': 'polite' }, h('div.hoja', null, art || null, pic, h('div.txt', null, nm, tx, note ? h('small.premio', null, note) : null), h('div.sig', null, '▼'), lines.length > 2 ? h('button.saltar', { onclick: (e: Event) => { e.stopPropagation(); end(); } }, 'Skip') : null));
-    const end = () => { if (closeNow !== end) return; closeNow = null; clearInterval(t); removeEventListener('keydown', key, true); el.classList.add('fuera'); setTimeout(() => el.remove(), 220); ok(); };
+    const end = () => { if (closeNow !== end) return; closeNow = null; calm('#abajo', 700); calm('.eleccion', 500); /* one tap too many at the end of a story */ clearInterval(t); removeEventListener('keydown', key, true); el.classList.add('fuera'); setTimeout(() => el.remove(), 220); ok(); };
     const next = () => { if (!full) { full = true; clearInterval(t); tx.textContent = lines[i].text; el.classList.add('listo'); return; } if (++i >= lines.length) return end(); const L = lines[i]; nm.textContent = L.who || ''; const f = L.who ? faceOf(L.who) : null; pic.replaceChildren(...(f ? [f] : [])); el.classList.toggle('con', !!f); el.classList.remove('listo'); full = false; let n = 0; clearInterval(t); if (cfg.calm) { full = true; tx.textContent = L.text; el.classList.add('listo'); return; } tx.textContent = ''; const ghost = L.text; t = window.setInterval(() => { n += 2; tx.replaceChildren(ghost.slice(0, n), h('i.resto', { 'aria-hidden': 'true' }, ghost.slice(n))); if (n % 6 === 0) sfx('texto'); if (n >= ghost.length) { full = true; clearInterval(t); el.classList.add('listo'); } }, 26); };
     const key = (e: KeyboardEvent) => { if ([' ', 'Enter', 'Escape', 'e', 'E'].includes(e.key)) { e.preventDefault(); e.stopPropagation(); if (e.key === 'Escape') end(); else next(); } };
     closeNow = end; el.addEventListener('click', next); addEventListener('keydown', key, true); document.getElementById('ui')!.append(el); next();

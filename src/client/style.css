@@ -124,7 +124,7 @@ main{position:fixed;inset:0;padding:calc(var(--st) + 10px) calc(var(--sr) + 12px
 .vidaj{position:relative;height:14px;margin:3px 0 2px;background:#1a0a14;box-shadow:0 0 0 2px #2a1b2e,0 0 0 4px #b98d55,0 4px 12px #0009}.vidaj>*{position:absolute;left:0;top:0;bottom:0}.vidaj>b{background:#ffe6b0;transition:width .8s .35s}.vidaj>i{background:linear-gradient(#ff8a6a,#c8323c);transition:width .12s}.vidaj>u{width:2px;background:#ffe3a6aa}
 #jefe small{display:inline-flex;align-items:center;gap:3px;font-size:16px;color:#ffc890;min-height:18px}
 
-.flota.dano,.flota.crit,.flota.cura{animation:golpe-n .2s both cubic-bezier(.2,.9,.3,1)}@keyframes golpe-n{from{scale:1.8}to{scale:1}}
+.flota.dano>span,.flota.crit>span,.flota.cura>span,.flota.agarre>span{display:inline-block;animation:golpe-n .2s both cubic-bezier(.2,.9,.3,1)}@keyframes golpe-n{from{scale:1.8}to{scale:1}}
 .cinta.level b{color:#ffe070}.quien2.mejor{background:#ffe07024}
 .juego{justify-content:center}.juego .accion{flex:0 1 104px}
 .regalito{position:relative;width:64px;margin:4px auto 0;animation:sube .4s both}.regalito .icono:last-child,.regalito>:last-child{position:absolute;right:-22px;bottom:-6px;filter:drop-shadow(0 0 3px #000)}
@@ -252,3 +252,10 @@ body:has(#sala:not([hidden])) #toasts{top:calc(var(--st) + 6px)}@media (max-heig
 .meta1 .obj{max-width:100%}
 .meta1 .obj small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fila.apilada{flex-direction:column;margin-top:10px}
+.paquetes{position:relative;display:grid;place-items:center;min-width:250px}.paquete.suyo{position:absolute;right:0;bottom:-4px;width:72px;height:auto;gap:0;filter:drop-shadow(0 3px 0 #0006);animation:none}.paquete.suyo.agitado{animation:agita .5s both}.paquete.suyo small{font-size:15px;line-height:1;color:var(--azul);max-width:84px}
+.paquete.listo{animation:vibra .14s infinite alternate;filter:drop-shadow(0 0 14px #ffd76a)}.paquete.suyo.listo{filter:drop-shadow(0 0 8px #58d0ff)}@keyframes vibra{from{transform:translateX(-1.5px) rotate(-1deg)}to{transform:translateX(1.5px) rotate(1deg)}}
+.tres{position:absolute;inset:0;display:grid;place-items:center;font:120px/1 var(--tit);color:#fff6e0;text-shadow:0 0 6px #000,0 4px 0 #000;pointer-events:none;animation:golpe-n .3s both}@media (prefers-reduced-motion:reduce){.paquete.listo,.paquete.suyo.agitado,.tres{animation:none}}
+.lugares .accion.sigue{border-color:#ffe07a;box-shadow:inset 0 0 0 1px #0d0920,0 0 10px #ffd76a90}.lugares .accion.vuelta{background:linear-gradient(#3a3154,#231c3c);border-color:#6a5a7c}.lugares .accion.vuelta img{opacity:.6}
+.flota.agarre{font-size:32px}.nota.prisa{font-size:16px;color:#cdbcf0;padding:5px 12px 6px}.nota.prisa b{font:26px/.7 var(--tit);color:#ffe07a;margin-right:4px;vertical-align:-2px}.deprisa .nota.prisa b{animation:pulso .25s infinite alternate}
+ul.varios .ancho{grid-column:3/-1}.pista.antes{margin:2px 0 6px}
+@media (max-height:700px) and (orientation:portrait){.suceso .estampa{width:auto;max-width:100%;height:96px;margin-inline:auto}.suceso .relato{margin:4px 0}}

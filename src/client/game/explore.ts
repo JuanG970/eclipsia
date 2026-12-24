@@ -3,6 +3,7 @@ import { TOYS } from '../../shared/session';
 import type { Pt } from '../../shared/types';
 import { sfx } from '../audio';
 import { toast } from '../ui/show';
+import { busyMate, holdup } from '../ui/hud';
 import { G, hero, run, unit } from './app';
 /** Free movement between fights: touch something and your hero walks up to it and uses it. */
 class ExploreCtl {
@@ -17,7 +18,9 @@ class ExploreCtl {
   /** Something by the campfire that they put off. */
   owes = () => run()!.pending.some(p => p.kind === 'camp' && (p.player === G.you || G.solo));
   /** Where they were going when it turned out that somebody still had a choice to make. */ after = ''; since = 0;
-  exit(to: string) { const e = run()!.scene.exits.find(q => q.to === to); if (!e) return; if (to === 'depart' || to === 'refuge') { const l = run()!.pending; if (l.length) { this.after = to; this.since = Date.now(); } if (l.some(p => p.player === G.you || G.solo)) { this.onOpen('dare'); return; } } if (!this.flood().has(key(e.x, e.y))) { G.send({ a: 'exit', to }); return; } this.go(e, () => G.send({ a: 'exit', to }), 1); }
+  exit(to: string) {
+    const e = run()!.scene.exits.find(q => q.to === to); if (!e) return; if (busyMate() && run()!.floor?.rooms.find(n => n.id === to)?.visited) { toast(holdup(), 'clock'); return; } // going back needs no agreement, but nobody is dragged out of a story
+    if (to === 'depart' || to === 'refuge') { const l = run()!.pending; if (l.length) { this.after = to; this.since = Date.now(); } if (l.some(p => p.player === G.you || G.solo)) { this.onOpen('dare'); return; } } if (!this.flood().has(key(e.x, e.y))) { G.send({ a: 'exit', to }); return; } this.go(e, () => G.send({ a: 'exit', to }), 1); }
   tap(p: { x: number; y: number; unit?: string }) {
     const r = run(); if (!r || !this.me()) return; const n = r.scene.npcs.find(q => q.id === p.unit || (q.x === p.x && q.y === p.y)); if (n) { this.talk(n.id); return; }
     const u = unit(p.unit); if (u && u.kind === 'comp') { G.send({ a: 'talk', npc: 'comp:' + u.id }); return; }

@@ -6,6 +6,7 @@ import { at, BREAKABLE, DIRS, dirTo, dist, key, los, Node, pathOf } from '../../
 import { turnKey } from '../../shared/session';
 import type { Item, Pt, SkillDef, Unit } from '../../shared/types';
 import { sfx } from '../audio';
+import { calm } from '../ui/dom';
 import { toast } from '../ui/show';
 import { G, mine, run, unit } from './app';
 import { setTargets } from './tags';
@@ -116,14 +117,15 @@ class BattleCtl {
   }
   /** The turn this phone is looking at. An order that arrives late must not spend the next one. */
   private get when() { return turnKey(run()!); }
-  private lock() { const t = (G.waiting = Date.now()); setTimeout(() => { if (G.waiting === t) { G.waiting = 0; G.poke(); this.draw(); } }, 4000); }
+  /** One order at a time, until it has been seen. */
+  private lock() { const t = (G.waiting = Date.now()), late = () => { if (G.waiting !== t) return; if (G.busy()) { setTimeout(late, 400); return; } G.waiting = 0; G.poke(); this.draw(); }; setTimeout(late, 4000); }
   move(p: Pt) { const u = this.me; if (!u || !this.open) return; this.lock(); this.going = null; G.send({ a: 'move', u: u.id, x: p.x, y: p.y, at: this.when }); sfx('confirma'); this.draw(); }
   undo() { const u = this.me; if (!u?.prev || !this.open) return; this.lock(); G.send({ a: 'undo', u: u.id, at: this.when }); sfx('atras'); }
   /** Where to look so that whoever can reach this unit finds it facing them; null when nobody can. */
-  best: number | null = null;
+  best: number | null = null; /** there is still somebody this unit could hit */ could = false;
   private guess(u: Unit): number | null { const r = run()!, W = [0, 0, 0, 0]; let any = false; for (const e of r.units) if (e.team === 1 && alive(e) && this.threat(e).some(p => same(p, u))) { any = true; W[dirTo(u, e)] += 10 / Math.max(1, dist(u, e)); } return any ? W.indexOf(Math.max(...W)) : null; }
   /** Ends this unit's turn. The question of which way to face only comes up when somebody could hit it. */
-  rest() { const u = this.me; if (!u || !this.open) return; this.best = this.guess(u); if (this.best !== null) { this.setMode('face'); return; } const near = run()!.units.filter(q => q.team === 1 && alive(q)).sort((a, b) => dist(u, a) - dist(u, b))[0]; this.wait(near ? dirTo(u, near) : u.f); }
+  rest() { const u = this.me; if (!u || !this.open) return; this.best = this.guess(u); this.could = !this.mode && this.targets.some(p => unitOn(p)?.team === 1); if (this.best !== null || this.could) { this.setMode('face'); calm('#abajo .fila', 450); return; } const near = run()!.units.filter(q => q.team === 1 && alive(q)).sort((a, b) => dist(u, a) - dist(u, b))[0]; this.wait(near ? dirTo(u, near) : u.f); }
   wait(f: number) { const u = this.me; if (!u || !this.open) return; this.acted = u.id; this.lock(); G.send({ a: 'wait', u: u.id, f, at: this.when }); this.mode = ''; sfx('confirma'); this.draw(); }
   end() { if (!this.open) return; this.lock(); this.select(null); G.send({ a: 'end', at: this.when }); }
 
@@ -133,7 +135,7 @@ class BattleCtl {
   /** Snaps a finger to the nearest thing that makes sense, so small tiles are hard to miss. */
   snap(p: { x: number; y: number; unit?: string } | null, sx: number, sy: number, touch: boolean): { x: number; y: number; unit?: string } | null {
     if (!touch) return p; const u = this.me, sp = u && !this.mode && !this.aim && !u.moved ? this.near(this.golden().filter(q => this.stops(u).some(n => same(n, q))), sx, sy, 30) || this.near(this.golden().filter(q => this.stops(u).some(n => same(n, q))).map(q => ({ ...q, id: 'up' })), sx, sy, 30) : null; if (sp) return { x: sp.x, y: sp.y }; // the marked tiles come first, whatever is standing in front of them
-    const r = run()!, ok = (q: Pt) => this.targets.some(t => same(t, q)) || (this.mode === 'toss' && this.tossable().some(t => same(t, q))) || (!this.mode && (this.reach.has(key(q.x, q.y)) || !!this.usable(q) || r.units.some(z => same(z, q)))); if (p && ok(p)) return p; if (!u) { const n = this.near(r.units, sx, sy, 34); return n ? { x: n.x, y: n.y, unit: n.id } : p; }
+    const r = run()!, ok = (q: Pt) => this.targets.some(t => same(t, q)) || (this.mode === 'toss' && this.tossable().some(t => same(t, q))) || (!this.mode && (this.reach.has(key(q.x, q.y)) || !!this.usable(q) || r.units.some(z => same(z, q)))); if (p && ok(p)) { const t = unitOn(p); if (!t || t.team !== 0 || !this.targets.length || this.targets.some(q => same(q, p))) return p; /* an enemy half hidden behind a friend: whichever of the two is closer to the finger */ const e = this.near([...this.targets.filter(q => unitOn(q)?.team === 1).map(q => ({ ...q, unit: unitOn(q)!.id })), { ...p, unit: t.id }], sx, sy, 26); return e || p; } if (!u) { const n = this.near(r.units, sx, sy, 34); return n ? { x: n.x, y: n.y, unit: n.id } : p; }
     const c: (Pt & { unit?: string })[] = [...this.targets.map(t => ({ ...t, unit: unitOn(t)?.id }))]; if (!this.mode) { this.stops(u).forEach(s => c.push({ x: s.x, y: s.y })); r.units.forEach(q => c.push({ x: q.x, y: q.y, unit: q.id })); } return this.near(c, sx, sy, 32) || p;
   }
   private near<T extends Pt & { unit?: string; id?: string }>(l: T[], sx: number, sy: number, max: number): T | null { const w = G.world; let b: T | null = null, bd = max; for (const p of l) { const q = w.wx3(p.x, p.y); if (p.unit || p.id) q.y += 0.6; const s = w.screen(q), rect = w.el.getBoundingClientRect(), d = Math.hypot(s.x + rect.left - sx, s.y + rect.top - sy); if (d < bd) { b = p; bd = d; } } return b; }
@@ -193,7 +195,7 @@ class BattleCtl {
     const u = this.me; if (this.look && !unit(this.look)) this.look = null; const t = run()!.scene.id + '/' + b.turn + '/' + b.phase;
     if (!this.open) { this.draw(); return; }
     if (t !== this.turn) { this.turn = t; this.acted = null; const l = this.todo(); this.select(l[0]?.id || null, G.world.byHand); return; }
-    if (this.sel && (!u || !alive(u) || u.acted || !mine(u))) { const auto = this.acted === this.sel; this.acted = null; const l = this.todo(); this.select(auto && l.length ? l[0].id : null); return; }
+    if (this.sel && (!u || !alive(u) || u.acted || !mine(u))) { const auto = this.acted === this.sel; this.acted = null; const l = this.todo(); if (auto && l.length) calm('#abajo .fila', 500); /* whoever was still tapping was not talking to the next one */ this.select(auto && l.length ? l[0].id : null); return; }
     if (u && this.mode === 'toss') { // whatever the other one was doing, this throw is still on unless its friend has gone
       const at_ = this.aim, id = this.tossed; this.mode = ''; this.aim = null; this.reach = this.moves(u); if (this.tossable().some(q => q.id === id)) { this.startToss(id!, true); if (at_ && this.targets.some(q => same(q, at_))) this.planToss(at_, true); return; } toast(`${unit(id)?.name || 'Your friend'} isn’t next to you anymore`, 'boots');
     }

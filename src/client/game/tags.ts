@@ -37,7 +37,7 @@ export function updateTags(dt: number) {
   for (const [k, s] of says) { s.t -= dt; const p = w.unitScreen(k, 2.05); if (s.t <= 0 || !p) { s.el.remove(); says.delete(k); continue; } const bw = s.el.offsetWidth / 2 + (W < 700 ? 66 : 6),  x = Math.max(bw, Math.min(W - bw, p.x)); s.el.style.transform = `translate(${x.toFixed(1)}px,${Math.max(s.el.offsetHeight + 58, p.y).toFixed(1)}px) translate(-50%,-100%)`; s.el.style.setProperty('--px', (p.x - x).toFixed(0) + 'px'); }
 }
 export function floatText(id: string, text: string, cls = '', color?: string) {
-  const v = G.world.units.get(id), el = h('div.flota.' + (cls || 'n'), { style: color ? `color:${color}` : '' }, text); root().append(el); const near = floats.filter(f => f.t < 0.55 && (f.id === id || (cls === 'texto' && v && f.p && f.el.classList.contains('texto') && Math.abs(f.p.x - v.x) + Math.abs(f.p.y - v.y) < 3))); /* two people levelling up side by side would write over each other */ el.style.opacity = '0';
+  const v = G.world.units.get(id), el = h('div.flota.' + (cls || 'n'), { style: color ? `color:${color}` : '' }, h('span', null, text)); root().append(el); const near = floats.filter(f => f.t < 0.55 && (f.id === id || (cls === 'texto' && v && f.p && f.el.classList.contains('texto') && Math.abs(f.p.x - v.x) + Math.abs(f.p.y - v.y) < 3))); /* two people levelling up side by side would write over each other */ el.style.opacity = '0';
   floats.push({ el, id, p: v ? { x: v.x, y: v.y } : undefined, t: 0, d: cls === 'nombre' ? 1 : cls === 'dano' || cls === 'crit' ? 0.95 : 1.35, slot: near.length ? Math.max(...near.map(f => f.slot)) + 1 : 0, up: NUM.has(cls) ? 2.05 : 1.6 });
 }
 const NUM = new Set(['dano', 'crit', 'cura']); // numbers pop over the life bar instead of on top of it

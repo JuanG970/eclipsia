@@ -4,22 +4,23 @@ import { closeTop, winOpen } from '../ui/dom';
 import { cineOpen } from '../ui/show';
 import { G, run } from './app';
 import { B } from './battle';
+import { press as reach, foes, release } from './brace';
 import { X } from './explore';
 import { TOYS } from '../../shared/session';
 export const keys: Record<string, () => void> = {};
 /** One finger drags the map, two fingers zoom and turn it, a tap chooses, holding marks a tile for your partner. */
 export function bindInput(w: World, blocked: () => boolean) {
-  const el = w.renderer.domElement, ps = new Map<number, { x: number; y: number }>(); let start = { x: 0, y: 0, t: 0 }, drag = false, pinch: { d: number; a: number; cx: number; cy: number } | null = null, multi = false, hold = 0, tw = 0;
+  const el = w.renderer.domElement, ps = new Map<number, { x: number; y: number }>(); let start = { x: 0, y: 0, t: 0 }, drag = false, pinch: { d: number; a: number; cx: number; cy: number } | null = null, multi = false, hold = 0, tw = 0, /** this finger came down while the enemies were moving */ rushed = false;
   const two = () => { const [a, b] = [...ps.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), a: Math.atan2(b.y - a.y, b.x - a.x), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 }; };
   const pick = (x: number, y: number, touch: boolean) => { const p = w.pick(x, y); return B.b ? B.snap(p, x, y, touch) : touch ? nearProp(w, p, x, y) : p; };
-  el.addEventListener('pointerdown', e => { unlockAudio(); if (e.pointerType === 'mouse' && e.button === 2) return; el.setPointerCapture(e.pointerId); ps.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (ps.size === 1) { start = { x: e.clientX, y: e.clientY, t: performance.now() }; drag = false; multi = false; clearTimeout(hold); hold = window.setTimeout(() => { if (drag || multi || !ps.size || blocked()) return; const p = w.pick(start.x, start.y); if (p) { G.send({ a: 'ping', x: p.x, y: p.y }); multi = true; navigator.vibrate?.(15); } }, 520); } else { multi = true; clearTimeout(hold); if (ps.size === 2) { pinch = two(); tw = pinch.a; } } });
+  el.addEventListener('pointerdown', e => { unlockAudio(); if (e.pointerType === 'mouse' && e.button === 2) return; el.setPointerCapture(e.pointerId); ps.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (ps.size === 1) { rushed = foes.on; if (rushed && !blocked()) reach(w, e.clientX, e.clientY); start = { x: e.clientX, y: e.clientY, t: performance.now() }; drag = false; multi = false; clearTimeout(hold); hold = window.setTimeout(() => { if (drag || multi || !ps.size || foes.on || blocked()) return; const p = w.pick(start.x, start.y); if (p) { G.send({ a: 'ping', x: p.x, y: p.y }); multi = true; navigator.vibrate?.(15); } }, 520); } else { multi = true; clearTimeout(hold); if (ps.size === 2) { pinch = two(); tw = pinch.a; } } });
   el.addEventListener('pointermove', e => {
     const p = ps.get(e.pointerId); if (!p) { if (e.pointerType === 'mouse' && !blocked()) { const q = w.pick(e.clientX, e.clientY); el.style.cursor = q ? 'pointer' : ''; if (B.b) B.hover(q); } return; }
     const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
     if (ps.size === 2 && pinch) { const n = two(); if (pinch.d > 10 && n.d > 10) w.zoomBy(pinch.d / n.d); w.pan(n.cx - pinch.cx, n.cy - pinch.cy); const t = ((n.a - tw + Math.PI * 3) % (Math.PI * 2)) - Math.PI; if (Math.abs(t) > 0.75) { w.rotate(t > 0 ? -1 : 1); tw = n.a; sfx('gira'); } pinch = n; return; }
-    if (ps.size === 1 && !multi) { if (!drag && Math.hypot(e.clientX - start.x, e.clientY - start.y) > (e.pointerType === 'mouse' ? 5 : 11)) { drag = true; clearTimeout(hold); } if (drag) w.pan(dx, dy); }
+    if (ps.size === 1 && !multi) { if (!drag && Math.hypot(e.clientX - start.x, e.clientY - start.y) > (e.pointerType === 'mouse' ? 5 : 11)) { drag = true; clearTimeout(hold); release(true); } if (drag) w.pan(dx, dy); }
   });
-  const up = (e: PointerEvent) => { const had = ps.delete(e.pointerId); clearTimeout(hold); if (ps.size < 2) pinch = null; if (!had || ps.size || drag || multi || e.type === 'pointercancel' || blocked()) return; const touch = e.pointerType !== 'mouse', p = pick(e.clientX, e.clientY, touch); if (B.b) { if (touch && B.twice(e.clientX, e.clientY, p)) return; if (p) { const a = B.aim; B.tap(p, touch); if (B.aim !== a) B.press(e.clientX, e.clientY); } } else if (p) X.tap(p); };
+  const up = (e: PointerEvent) => { const had = ps.delete(e.pointerId); clearTimeout(hold); if (!ps.size) release(); if (ps.size < 2) pinch = null; if (rushed) return; if (!had || ps.size || drag || multi || e.type === 'pointercancel' || blocked()) return; const touch = e.pointerType !== 'mouse', p = pick(e.clientX, e.clientY, touch); if (B.b) { if (touch && B.twice(e.clientX, e.clientY, p)) return; if (p) { const a = B.aim; B.tap(p, touch); if (B.aim !== a) B.press(e.clientX, e.clientY); } } else if (p) X.tap(p); };
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', () => { if (B.b) B.hover(null); });
   el.addEventListener('contextmenu', e => { e.preventDefault(); if (!blocked() && B.b) B.cancel(); }); el.addEventListener('wheel', e => { e.preventDefault(); w.zoomBy(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * 0.0022)); }, { passive: false });
   for (const g of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(g, e => e.preventDefault(), { passive: false } as any);
