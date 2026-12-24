@@ -451,9 +451,72 @@
    "title": "Sample contest",
    "end": "{who} lost.",
    "none": "A tie."
+  },
+  "replies": {
+   "told": {
+    "title": "Sample question",
+    "options": [
+     {
+      "text": "Answer 1",
+      "say": [
+       "Sample answer."
+      ],
+      "back": [
+       "Sample comeback."
+      ]
+     },
+     {
+      "text": "Answer 2",
+      "say": [
+       "Sample answer."
+      ],
+      "back": [
+       "Sample comeback."
+      ]
+     }
+    ]
+   },
+   "thanks": {
+    "title": "Sample question",
+    "options": [
+     {
+      "text": "Answer 1",
+      "say": [
+       "Sample answer."
+      ],
+      "back": [
+       "Sample comeback."
+      ]
+     },
+     {
+      "text": "Answer 2",
+      "say": [
+       "Sample answer."
+      ],
+      "back": [
+       "Sample comeback."
+      ]
+     },
+     {
+      "text": "Answer 3",
+      "say": [
+       "Sample answer."
+      ],
+      "back": [
+       "Sample comeback."
+      ]
+     }
+    ]
+   }
   }
  },
- "toys": {},
+ "toys": {
+  "rockets": {
+   "lines": [
+    "Sample line."
+   ]
+  }
+ },
  "fish": {
   "early": [
    "Too soon."
@@ -568,6 +631,31 @@
   "prof": "picaro",
   "lines": [
    "Placeholder line."
+  ]
+ },
+ "statue": {
+  "name": "Statue of {who}",
+  "won": [
+   "{who} won.",
+   "{who} won."
+  ],
+  "lost": [
+   "{who}, {place}.",
+   "{who} lost.",
+   "{who}, {place}."
+  ],
+  "award": [
+   "“{award}”.",
+   "“{award}”!"
+  ]
+ },
+ "mercy": {
+  "title": "One more try",
+  "sub": "Sample line.",
+  "lines": [
+   {
+    "text": "{who} fell first."
+   }
   ]
  }
 }

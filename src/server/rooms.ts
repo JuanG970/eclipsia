@@ -7,7 +7,7 @@ import { newCampaign, SAVE_VERSION, Session, short } from '../shared/session';
 import type { Campaign, Ev } from '../shared/types';
 
 const ALPHA = 'BCDFGHJKLMNPQRSTVWXZ'; // no vowels: codes never spell anything
-const GRACE = 15_000, IDLE = 3600_000, MAX_ROOMS = 200, GONE = 12; // GONE: how many times the grace period before choices stop waiting for someone
+const GRACE = 15_000, IDLE = 3600_000, MAX_ROOMS = 200;
 interface Client { ws: WebSocket; room?: Room; slot: number; budget: number; alive: boolean; last: number }
 
 /** One JSON file per campaign: checksum, atomic rename and a previous copy in case the last one is damaged. */
@@ -33,7 +33,7 @@ export function migrate(c: Campaign): Campaign { if (c.v > SAVE_VERSION) throw n
 class Room {
   s: Session; clients = new Set<Client>(); dirty = false; timer: NodeJS.Timeout | null = null; touched = Date.now(); grace = new Map<number, { t: NodeJS.Timeout; at: number }>();
   constructor(public c: Campaign, private store: Store, private graceMs: number) {
-    c.players.forEach(p => { if (p) { p.online = false; p.gone = true; } });
+    c.players.forEach(p => { if (p) { p.online = false; p.gone = false; } });
     this.s = new Session(c, { emit: ev => this.broadcast(ev), save: () => this.save() }); this.s.resume(); this.s.ev = [];
   }
   save() { this.dirty = true; this.touched = Date.now(); this.timer ??= setTimeout(() => { this.timer = null; this.flush(); }, 250); }
@@ -44,7 +44,7 @@ class Room {
     for (const o of this.clients) if (o.slot === slot && o !== cl) { o.ws.send(JSON.stringify({ t: 'kicked' })); o.room = undefined; this.clients.delete(o); o.ws.close(4001); }
     const p = this.c.players[slot]!, was = p.online; p.online = true; p.gone = false; p.resting = false; cl.room = this; cl.slot = slot; this.clients.add(cl); this.touched = Date.now();
     cl.ws.send(JSON.stringify({ t: 'joined', code: this.c.code, token: p.token, you: slot, b: typeof __BUILD__ === 'undefined' ? '' : __BUILD__ }));
-    this.broadcast(was ? [] : [{ e: 'toast', text: `${p.name} is here` }]); this.save();
+    this.broadcast(was ? [] : [{ e: 'toast', text: `${p.name} is here` }, ...this.s.welcome(slot)]); this.save();
   }
   leave(cl: Client) {
     this.clients.delete(cl); const slot = cl.slot; if ([...this.clients].some(o => o.slot === slot)) return;
@@ -52,12 +52,11 @@ class Room {
   }
   private calm(slot: number) { const g = this.grace.get(slot); if (g) { clearTimeout(g.t); this.grace.delete(slot); } }
   private later(slot: number, ms: number, f: (p: NonNullable<Campaign['players'][0]>) => void) { this.calm(slot); this.grace.set(slot, { at: Date.now() + ms, t: setTimeout(() => { this.grace.delete(slot); const p = this.c.players[slot]; if (p) f(p); }, ms) }); }
-  /** Short absences are forgiven. Then the partner may move their units, and only much later decide for them. */
+  /** Short absences are forgiven. Then the partner may move their units. Nothing else is decided for them unless the partner says so. */
   private absent(slot: number, ms: number, why: string) {
     const p0 = this.c.players[slot], g = this.grace.get(slot); if (!p0?.online || (g && g.at <= Date.now() + ms)) return; // a clock that is already running never starts over
     this.later(slot, ms, p => {
-      p.online = false; const lone = this.c.players.some(q => q?.online); this.broadcast(lone ? [{ e: 'toast', text: `${p.name} ${why}.${this.c.run?.battle ? ' You can move their units' : ''}` }] : []); this.save();
-      this.later(slot, this.graceMs * GONE, q => { q.gone = true; this.s.ev = []; if (this.c.run || this.c.stage === 'end') this.s.settle(); this.broadcast(this.s.ev); this.save(); });
+      p.online = false; this.s.bookmark(slot); const lone = this.c.players.some(q => q?.online); this.broadcast(lone ? [{ e: 'toast', text: `${p.name} ${why}.${this.c.run?.battle ? ' You can move their units' : ''}` }] : []); this.save();
     });
   }
   /** The phone is locked or showing another app: the socket may stay open for a good while. */
@@ -65,7 +64,7 @@ class Room {
   /** Any sign of life brings the player back. */
   here(cl: Client) {
     const p = this.c.players[cl.slot]; this.calm(cl.slot);
-    if (p && (!p.online || p.gone)) { p.online = true; p.gone = false; this.broadcast([{ e: 'toast', text: `${p.name} is here` }]); this.save(); }
+    if (p && (!p.online || p.gone)) { p.online = true; p.gone = false; this.broadcast([{ e: 'toast', text: `${p.name} is here` }, ...this.s.welcome(cl.slot)]); this.save(); }
   }
 }
 export class Rooms {
@@ -90,6 +89,7 @@ export class Rooms {
     const err = (msg: string) => cl.ws.send(JSON.stringify({ t: 'err', msg, n: m.n })), name = short(m.name);
     if (m.t === 'hi') { cl.room?.here(cl); cl.ws.send(JSON.stringify({ t: 'hi' })); return; }
     if (m.t === 'away') { cl.room?.away(cl); return; }
+    if (m.t === 'sel') { const n = (v: unknown) => (Number.isInteger(v) ? v : undefined), t = JSON.stringify({ t: 'sel', p: cl.slot, u: typeof m.u === 'string' ? m.u.slice(0, 12) : undefined, x: n(m.x), y: n(m.y) }); cl.room?.clients.forEach(o => { if (o !== cl && o.ws.readyState === 1) o.ws.send(t); }); return; } // who the other one has in hand and what they are aiming at: only worth something right now, so it is never saved
     if (m.t === 'create') {
       if (!name) return err('Type your name'); const now = Date.now(); this.made = this.made.filter(t => now - t < 3600e3); if (this.made.length > 60 || this.rooms.size > MAX_ROOMS) return err('Too many rooms right now');
       let code = ''; do code = Array.from({ length: 5 }, () => ALPHA[randomInt(ALPHA.length)]).join(''); while (this.store.exists(code) || this.rooms.has(code)); this.made.push(now);

@@ -14,7 +14,8 @@ const ENEMY_WEAPON: Record<string, string> = { espadachin: 'sword', arquero: 'bo
 /** Two companions are not exactly people. They keep a person's looks in their data, for whoever doesn't know them. */
 export const COMP_ART: Record<string, string> = Object.fromEntries((story.companions as { id: string; art?: string }[]).flatMap(c => c.art ? [[c.id, c.art]] : []));
 /** Describes how a unit or villager should be drawn. */
-export function dressOf(u: Partial<Unit> & Partial<Npc>): { key: string; dress?: Dress; beast?: string } {
+export function dressOf(u: Partial<Unit> & Partial<Npc>): { key: string; dress?: Dress; beast?: string; snow?: boolean } {
+  if (u.snow) { const d = dressOf({ ...u, snow: undefined }); return { ...d, key: 'snow|' + d.key, snow: true }; }
   if (u.sprite?.startsWith('h:')) { const [, pr, sp, c] = u.sprite.split(':'), n = +c; const d: Dress = { look: { species: sp, skin: n % 5, hair: (n * 3) % 8, hairColor: n % 8, c1: 7, c2: n % 10 }, prof: pr, weapon: ENEMY_WEAPON[pr], metal: '#c87a6a' }; return { key: u.sprite, dress: d }; }
   const own = u.sprite || COMP_ART[(u as Unit).comp || '']; if (own) return { key: own, beast: own };
   const L = (u as Unit).boot ? { ...u.look!, hat: 'boot' } : u.look!, w = u.gear?.weapon ? ITEMS[u.gear.weapon.id] : null, wi = w ? w.icon : u.gear ? 'dagger' : '', metal = w?.set ? SETS[w.set].color : undefined;
@@ -32,9 +33,13 @@ export function sheetOf(u: Partial<Unit> & Partial<Npc>): Sheet {
   const d = dressOf(u); let s = sheets.get(d.key); if (s) return s;
   const sz = d.beast ? beastSize(d.beast) : { w: FW, h: FH, foot: FOOT }, all = new Pix(sz.w * FRAMES.length, sz.h * 2);
   FRAMES.forEach((f, i) => { for (const b of [false, true]) all.blit(d.beast ? beast(d.beast, f, b) : person(d.dress!, f, b), i * sz.w, b ? sz.h : 0); });
+  if (d.snow) snowy(all);
   const rg = all.rgba(), alpha = new Uint8Array(all.w * all.h); for (let i = 0; i < alpha.length; i++) alpha[i] = rg[i * 4 + 3]; const canvas = canvasOf(all);
   s = { map: texOf(canvas), glow: texOf(canvasOf(all, true)), w: sz.w, h: sz.h, foot: sz.foot, cx: d.beast ? Math.floor(sz.w / 2) - 1 : CX, alpha, tw: all.w, th: all.h, canvas }; sheets.set(d.key, s); return s;
 }
+/** Turns a drawing into the same thing made of snow: only the light and the shadows stay. */
+const SNOW = [[52, 74, 124], [84, 112, 166], [122, 152, 200], [158, 184, 220], [196, 214, 236]];
+function snowy(p: Pix) { for (let i = 0; i < p.d.length; i++) { const c = p.d[i]; if (c < 0) continue; const l = ((c >> 16) & 255) * 0.35 + ((c >> 8) & 255) * 0.5 + (c & 255) * 0.15, q = SNOW[Math.min(4, Math.floor(Math.sqrt(l / 255) * 5))]; p.d[i] = (q[0] << 16) | (q[1] << 8) | q[2]; p.glow[i] = 0; } }
 /** Portrait for the interface: a crop of the idle frame. */
 export function portrait(u: Partial<Unit> & Partial<Npc>, scale = 3, full = false): HTMLCanvasElement {
   const s = sheetOf(u), c = document.createElement('canvas'), pw = full ? s.w : Math.min(s.w, 30), ph = full ? s.h : Math.min(s.h, 28); c.width = pw * scale; c.height = ph * scale; const g = c.getContext('2d')!; g.imageSmoothingEnabled = false;

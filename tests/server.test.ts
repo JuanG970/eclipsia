@@ -36,10 +36,11 @@ describe('rooms', () => {
     const { a, b } = await pair(); a.send({ t: 'free' }); await new Promise(r => setTimeout(r, 60)); expect(a.state.players[1]).toBeTruthy(); b.ws.terminate(); await a.until(p => !p.state.players[1].online); a.send({ t: 'free' }); await a.until(p => !p.state.players[1]);
     const x = await Phone.open(); x.send({ t: 'join', code: a.code, name: 'Three' }); await x.until(p => p.state); expect(x.you).toBe(1);
   });
-  it('choices keep waiting for somebody who locked their phone, and stop only after much longer', async () => {
+  it('choices wait for somebody who locked their phone for as long as it takes, unless the other one says otherwise', async () => {
     const { a, b } = await play(); b.ws.terminate(); await a.until(p => !p.state.players[1].online); expect(a.state.players[1].gone).toBeFalsy(); a.a({ a: 'abandon' }); await new Promise(r => setTimeout(r, 100)); expect(a.state.stage).toBe('run'); a.a({ a: 'abandon', v: false });
-    await a.until(p => p.state.players[1].gone, 4000); a.a({ a: 'abandon' }); await a.until(p => p.state.stage === 'end');
+    await new Promise(r => setTimeout(r, 2200)); expect(a.state.players[1].gone).toBeFalsy(); a.a({ a: 'without' }); a.a({ a: 'abandon' }); await a.until(p => p.state.stage === 'end');
   });
+  it('each phone hears what the other one has in hand, and nothing of it is saved', async () => { const { a, b } = await play(), rev = a.state.rev; b.send({ t: 'sel', u: 'u1', x: 3, y: 'no' }); const m = await a.until(p => p.got.find(q => q.t === 'sel')); expect(m).toEqual({ t: 'sel', p: 1, u: 'u1', x: 3 }); expect(b.got.some(q => q.t === 'sel')).toBe(false); expect(a.state.rev).toBe(rev); });
   it('ignores garbage and floods', async () => { const { a, b } = await pair(); a.ws.send('{{{'); a.ws.send('null'); a.send({ t: 'a', a: null }); a.send({ t: 'a', a: { a: 'hero', hero: 'x' } }); for (let i = 0; i < 300; i++) a.a({ a: 'ping', x: i, y: 0 }); await new Promise(r => setTimeout(r, 150)); expect(b.got.filter(m => m.ev?.[0]?.e === 'ping').length).toBeLessThan(90); b.a({ a: 'chat', text: 'still here' }); await b.until(p => p.state.chat.length === 1); });
 });
 describe('saves on disk', () => {

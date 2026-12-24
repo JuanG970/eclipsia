@@ -36,9 +36,10 @@ const hs: Handlers = {
   state(ev, s) { G.net = 'on'; $i('red').hidden = true; const mate = s.players[1 - G.you]?.name, c = cfg.codes.find(q => q.code === G.code); if (c && mate && c.who !== mate) { c.who = mate; saveCfg(); } D.push(ev as Ev[], s); },
   err(m) { G.waiting = 0; if (!G.s) { goHome(); } toast(m, undefined, 'malo'); sfx('fallo'); B.draw(); },
   net(k) { G.net = k; $i('red').hidden = k === 'on'; if (k === 'lost') { G.waiting = 0; } },
+  sel(m) { G.mate = m; B.mate(); if (G.s?.stage === 'run' && run()?.battle && !B.todo().length) drawHud(); },
   full(code, slots) { goHome(); seats(code, slots, go); }, kicked() { goHome(); toast('You opened the game somewhere else'); },
 };
-function start(l: () => Link, solo: boolean) { link?.close(); link = null; D.reset(); resetLobby(); G.s = null; G.solo = solo; G.waiting = 0; unlockAudio(); link = l(); G.send = a => link?.a(a); G.free = () => link?.free?.(); G.poke = () => link?.poke?.(); }
+function start(l: () => Link, solo: boolean) { link?.close(); link = null; D.reset(); resetLobby(); G.s = null; G.solo = solo; G.waiting = 0; unlockAudio(); link = l(); G.send = a => link?.a(a); G.free = () => link?.free?.(); G.mate = null; G.sel = (u, x, y) => link?.sel?.(u, x, y); G.poke = () => link?.poke?.(); }
 const go: Go = {
   create: name => start(() => new Online({ t: 'create', name }, hs), false), join: (code, name, claim) => start(() => new Online({ t: 'join', code, name, claim }, hs), false),
   solo: (name, fresh) => { void (fresh ? Promise.resolve(null) : soloSave()).then(c => start(() => new Local(c, name, hs), true)); }, out: () => goHome(),

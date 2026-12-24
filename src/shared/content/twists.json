@@ -1,0 +1,11 @@
+[
+{"id": "far", "name": "Twist 1", "desc": "Sample twist: max.", "icon": "aim", "needs": "range", "max": 1},
+{"id": "heavy", "name": "Twist 2", "desc": "Sample twist: power.", "icon": "stat_str", "needs": "power", "power": 3},
+{"id": "light", "name": "Twist 3", "desc": "Sample twist: mp.", "icon": "stat_mp", "needs": "mp", "mp": -2},
+{"id": "shove", "name": "Twist 4", "desc": "Sample twist: push.", "icon": "push", "needs": "hit", "push": 1},
+{"id": "embers", "name": "Twist 5", "desc": "Sample twist: status, turns.", "icon": "fire", "needs": "plain", "status": "burn", "turns": 2},
+{"id": "chill", "name": "Twist 6", "desc": "Sample twist: status, turns.", "icon": "ice", "needs": "plain", "status": "slow", "turns": 2},
+{"id": "finger", "name": "Twist 7", "desc": "Sample twist: status, turns.", "icon": "aim", "needs": "plain", "status": "mark", "turns": 2},
+{"id": "again", "name": "Twist 8", "desc": "Sample twist: bites.", "icon": "sword", "needs": "single", "bites": 0.65},
+{"id": "warm", "name": "Twist 9", "desc": "Sample twist: status, turns.", "icon": "heal", "needs": "help", "status": "regen", "turns": 3}
+]

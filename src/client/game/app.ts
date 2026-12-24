@@ -10,6 +10,8 @@ export const saveCfg = () => { try { localStorage.setItem('eclipsia', JSON.strin
 export const G = {
   s: null as View | null, you: 0, code: '', solo: false, world: null as unknown as World, net: 'off' as 'off' | 'on' | 'lost',
   send: (_a: Action) => {}, free: () => {}, /** nobody answered: is the line still there? */ poke: () => {}, leave: () => {}, waiting: 0,
+  /** what the other player is looking at right now */ mate: null as { u?: string; x?: number; y?: number } | null, sel: (_u?: string, _x?: number, _y?: number) => {},
+  /** something this player may answer to, for a while */ ask: null as { k: string; at: number; until?: number } | null,
 };
 export const run = () => G.s?.run || null;
 export const online = (p: number) => !!G.s?.players[p]?.online;

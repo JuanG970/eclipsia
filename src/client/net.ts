@@ -4,8 +4,8 @@ import { newCampaign, SAVE_VERSION, Session } from '../shared/session';
 import { cfg, saveCfg, View } from './game/app';
 declare const __BUILD__: string;
 
-export interface Handlers { joined(code: string, you: number): void; state(ev: Ev[], s: View): void; err(m: string): void; net(k: 'on' | 'lost'): void; full(code: string, slots: { i: number; name: string; online: boolean }[]): void; kicked(): void }
-export interface Link { a(a: Action): void; close(): void; free?(): void; poke?(): void }
+export interface Handlers { joined(code: string, you: number): void; state(ev: Ev[], s: View): void; err(m: string): void; net(k: 'on' | 'lost'): void; sel(m: { u?: string; x?: number; y?: number }): void; full(code: string, slots: { i: number; name: string; online: boolean }[]): void; kicked(): void }
+export interface Link { a(a: Action): void; close(): void; free?(): void; poke?(): void; /** tells the other phone who is in hand and what they are aiming at */ sel?(u?: string, x?: number, y?: number): void }
 /** The server was updated while this page was open: load the new one, once. The room and the seat are remembered. */
 function fresh(b: string): boolean { try { if (sessionStorage.getItem('build') === b) return false; sessionStorage.setItem('build', b); } catch { return false; } location.reload(); return true; }
 
@@ -34,6 +34,7 @@ export class Online implements Link {
       this.last = Date.now(); let m: any; try { m = JSON.parse(e.data); } catch { return; }
       if (m.t === 'joined') { inside = true; this.code = m.code; this.tries = 0; try { localStorage.setItem('eclipsia:' + m.code, m.token); } catch { /* no storage */ } cfg.codes = [{ code: m.code, at: Date.now(), who: '' }, ...cfg.codes.filter(c => c.code !== m.code)].slice(0, 6); saveCfg(); if (__BUILD__ && m.b && m.b !== __BUILD__) { history.replaceState(null, '', `?room=${m.code}`); if (fresh(m.b)) { this.close(); return; } } this.on.joined(m.code, m.you); this.on.net('on'); this.queue.splice(0).forEach(q => ws.send(q)); }
       if (m.t === 'state') this.on.state(m.ev, m.state);
+      if (m.t === 'sel') this.on.sel(m);
       if (m.t === 'err') { this.on.err(m.msg); if (!this.code) this.close(); }
       if (m.t === 'full') { this.on.full(m.code, m.slots); this.close(); }
       if (m.t === 'kicked') { this.close(); this.on.kicked(); }
@@ -44,6 +45,7 @@ export class Online implements Link {
   private retry() { if (!this.code && this.tries > 3) { this.close(); this.on.err('Couldn’t connect to the server'); return; } this.on.net('lost'); setTimeout(() => { if (!this.ws && !this.dead) this.open(); }, Math.min(8000, 400 * 2 ** this.tries++)); }
   /** Gives the empty seat of someone who isn't coming back to whoever opens the link next. Lobby only. */
   free() { if (this.ws?.readyState === 1) this.ws.send('{"t":"free"}'); }
+  sel(u?: string, x?: number, y?: number) { if (this.ws?.readyState === 1) this.ws.send(JSON.stringify({ t: 'sel', u, x, y })); }
   a(a: Action) { const m = JSON.stringify({ t: 'a', a }); if (this.ws?.readyState === 1 && this.code) this.ws.send(m); else if (a.a === 'chat') this.queue.push(m); else this.on.err('Reconnecting, one moment'); }
   close() { this.dead = true; clearInterval(this.beat); removeEventListener('online', this.wake); removeEventListener('pageshow', this.wake); document.removeEventListener('visibilitychange', this.wake); this.ws?.close(); }
 }

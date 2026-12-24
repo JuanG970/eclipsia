@@ -10,11 +10,11 @@ void ATTACK;
 import story from '../src/shared/content/story.json';
 const COMPS = story.companions.slice(0, 4).map(c => c.id);
 export interface BotResult { win: boolean; area: number; battles: { area: number; kind: string; obj: string; turns: number; acts: number; downs: number; hp: number }[]; errors: string[]; ecos: number; lvl: number; steps: number; endings: string[] }
-export function playRun(seed: number, o: { solo?: boolean; diff?: number; profs?: string[]; log?: boolean; onStep?: (s: Session) => void } = {}): BotResult {
+export function playRun(seed: number, o: { solo?: boolean; diff?: number; profs?: string[]; log?: boolean; vows?: string[]; onStep?: (s: Session) => void } = {}): BotResult {
   const r = new Rng(seed), camp: Campaign = newCampaign('BOT' + seed, !!o.solo), errors: string[] = []; let last: Ev[] = [];
   const s = new Session(camp, { emit: e => { last = e; }, save: () => {}, salt: seed }); void last;
   const np = o.solo ? 1 : 2, base = Object.values(PROFS).filter(p => !p.unlock).map(p => p.id);
-  camp.diff = o.diff ?? 1; camp.meta.runs = seed; 
+  camp.diff = o.diff ?? 1; camp.meta.runs = seed; if (o.vows?.length) camp.vows = o.vows;
   for (let i = 0; i < np; i++) camp.players[i] = { name: 'P' + i, token: 't' + i, hero: null, comp: null, ready: false, online: true };
   const profs = o.profs || r.shuffle(base), comps = r.shuffle(COMPS);
   const act = (p: number, a: any) => { const e = s.handle(p, a); if (e) errors.push(`${a.a}: ${e}`); return e; };
@@ -63,7 +63,7 @@ export function botUnit(s: Session, u: Unit, act: any) {
     const l = b.spots.find(q => !run.units.some(z => z.team === 0 && z.x === q.x && z.y === q.y)), other = b.spots.find(q => q !== l), mate = other && run.units.find(z => z.x === other.x && z.y === other.y); if (l && !(mate && mate.owner === u.owner && !s.c.solo) && moveRange(c, u).has(key(l.x, l.y))) act(p, { a: 'move', u: u.id, x: l.x, y: l.y });
   }
   if (b.obj.k === 'seals') { const near = DIRS.map(d => ({ x: u.x + d.x, y: u.y + d.y })).find(q => at(run.scene.map, q.x, q.y)?.o === 'seal'); if (near) { act(p, { a: 'interact', u: u.id, ...near }); return; } }
-  const dn = run.units.find(z => z.team === 0 && z.down && (z.flags?.ups || 0) < 3 && dist(z, u) === 1); if (dn) { act(p, { a: 'interact', u: u.id, x: dn.x, y: dn.y }); return; }
+  const dn = !run.vows?.includes('down') && run.units.find(z => z.team === 0 && z.down && (z.flags?.ups || 0) < 3 && dist(z, u) === 1); if (dn) { act(p, { a: 'interact', u: u.id, x: dn.x, y: dn.y }); return; }
   const pot = u.hp < u.base.hp * 0.35 && run.bag.find(i => i.id.startsWith('pocion')); if (pot) { act(p, { a: 'item', u: u.id, uid: pot.uid, x: u.x, y: u.y }); if (u.acted || !run.battle) return; }
   if ((run.spark || 0) >= 100) { // together, as soon as it is worth it
     const m = run.scene.map; let top = { v: b.kind === 'boss' ? 8 : 14, id: '', x: 0, y: 0 };

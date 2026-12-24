@@ -1,0 +1,9 @@
+[
+{"id": "veterans", "name": "Vow 1", "desc": "Sample rule “veterans”.", "icon": "r_elite"},
+{"id": "hearths", "name": "Vow 2", "desc": "Sample rule “hearths”.", "icon": "fire"},
+{"id": "awake", "name": "Vow 3", "desc": "Sample rule “awake”.", "icon": "eye"},
+{"id": "swift", "name": "Vow 4", "desc": "Sample rule “swift”.", "icon": "boots"},
+{"id": "purse", "name": "Vow 5", "desc": "Sample rule “purse”.", "icon": "coin"},
+{"id": "down", "name": "Vow 6", "desc": "Sample rule “down”.", "icon": "feather"},
+{"id": "double", "name": "Vow 7", "desc": "Sample rule “double”.", "icon": "r_boss"}
+]

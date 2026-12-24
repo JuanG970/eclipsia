@@ -95,10 +95,11 @@ function tryRoom(r: Rng, o: GenOpts, simple: boolean, flat = false): Scene | nul
   return { id: o.id, map: m, exits, npcs: [], name: o.name, kind: o.kind, cleared: false, starts };
 }
 /** Spawn tiles for enemies: reachable, away from the entry. */
-export function enemySpots(s: Scene, r: Rng, n: number, minD = 5): Pt[] {
+export function enemySpots(s: Scene, r: Rng, n: number, minD = 5, near = 1): Pt[] {
   const f = flood(s.map, s.starts[0], { mov: 999, jump: 1 });
   let c = [...f.values()].filter(p => { const t = at(s.map, p.x, p.y)!; return !t.o && t.t !== 'water' && !s.starts.some(q => dist(q, p) < minD); });
   if (c.length < n + 2) c = [...f.values()].filter(p => { const t = at(s.map, p.x, p.y)!; return !t.o && !s.starts.some(q => dist(q, p) < 3); });
+  if (near < 1) { const d = (p: Pt) => Math.min(...s.starts.slice(0, 4).map(q => dist(p, q))); c = [...c].sort((a, b) => d(a) - d(b)).slice(0, Math.max(n * 2 + 3, Math.ceil(c.length * near))); } // the closer half, so that nobody spends the first turn only walking
   const out: Pt[] = [];
   for (const p of r.shuffle(c)) { if (out.length >= n) break; if (out.every(q => dist(p, q) >= 2)) out.push({ x: p.x, y: p.y }); }
   for (const p of r.shuffle(c)) { if (out.length >= n) break; if (!out.some(q => q.x === p.x && q.y === p.y)) out.push({ x: p.x, y: p.y }); }

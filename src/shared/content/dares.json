@@ -1,6 +1,6 @@
 [
-{"id": "dare1", "name": "Dare 1", "desc": "Sample dare about toss.", "k": "toss", "n": 2, "icon": "toss"},
-{"id": "dare2", "name": "Dare 2", "desc": "Sample dare about push.", "k": "push", "n": 1, "icon": "pit"},
+{"id": "dare1", "easy": true, "name": "Dare 1", "desc": "Sample dare about toss.", "k": "toss", "n": 2, "icon": "toss"},
+{"id": "dare2", "easy": true, "name": "Dare 2", "desc": "Sample dare about push.", "k": "push", "n": 1, "icon": "pit"},
 {"id": "dare3", "name": "Dare 3", "desc": "Sample dare about kills.", "k": "kills", "n": 4, "icon": "skull"},
 {"id": "dare4", "name": "Dare 4", "desc": "Sample dare about snowfight.", "k": "snowfight", "n": 3, "icon": "snow", "duo": true},
 {"id": "dare5", "name": "Dare 5", "desc": "Sample dare about pinz.", "k": "pinz", "n": 3, "icon": "link"},

@@ -5,9 +5,9 @@ import { h, icon } from './dom';
 /** One short tip at a time, the first time each thing matters. */
 const T: [string, () => boolean, string | (() => string)][] = [
   ['mundo', () => run()!.place === 'refuge' && !run()!.battle, 'Tap the ground to walk and tap people to talk. The tree, the well and the rest can be touched too.'],
-  ['partir', () => run()!.place === 'refuge' && Object.values(run()!.units[0].gear).length > 1, () => `When you’re ready, tap Set out.${G.solo ? '' : ' You only leave if you both agree.'}`],
+  ['partir', () => run()!.place === 'refuge' && !run()!.battle && !run()!.pending.some(p => p.player === G.you || G.solo), () => `When you’re ready, tap Set out.${G.solo ? '' : ' You only leave if you both agree.'}`],
   ['mover', () => !!run()!.battle && !!B.me && !B.me.moved, 'Blue is where you can go. Red is who you can reach. Tap an enemy to see what would happen before you decide.'],
-  ['flechas', () => !!B.aim && B.aim.rows.some(q => q.f?.adv), 'The ▲ arrow means your kind of weapon beats theirs. Edge beats Reach, Reach beats Arcane, Arcane beats Edge.'],
+  ['flechas', () => !!B.aim && B.aim.rows.some(q => q.f?.adv), 'The ▲ arrow means your kind of weapon beats theirs. Blades beat reach, reach beats magic, and magic beats blades.'],
   ['volver', () => !!run()!.battle && !!B.me?.prev, 'You’ve moved. Now you can attack, use a skill, wait, or undo the move.'],
   ['mirar', () => B.mode === 'face', 'Face the danger. You can’t hit back at attacks from behind.'],
   ['amenaza', () => !!run()!.battle?.tele.length, 'The orange tiles will be hit on the next enemy turn. Get out of there.'],
@@ -16,7 +16,7 @@ const T: [string, () => boolean, string | (() => string)][] = [
   ['chispa', () => !!run()!.battle && !!B.me && !B.aim && B.pairs().length > 0, () => `The gauge is full. The golden button is something ${G.solo ? 'two of your people' : 'the two of you'} can only do together. It uses up one turn, and the gauge.`],
   ['caido', () => !!run()!.battle && run()!.units.some(u => u.team === 0 && u.down), 'Someone fell. Stand next to them and tap them to help them up.'],
   ['peligro', () => !!run()!.battle && run()!.battle!.turn === 2 && !!B.me, 'The red triangle shows everything the enemies can reach.'],
-  ['pesca', () => run()!.place === 'refuge' && !run()!.battle, () => `There’s a fishing rod by the water in every refuge. Tap it${G.solo ? '.' : ' and see which of you lands the biggest one.'}`],
+  ['pesca', () => run()!.place === 'refuge' && !run()!.battle && (run()!.area > 0 || G.s!.meta.runs > 1), () => `There’s a fishing rod by the water in every refuge. Tap it${G.solo ? '.' : ' and see which of you lands the biggest one.'}`],
   ['regalo', () => !G.solo && run()!.place === 'refuge' && run()!.area > 0, 'You can wrap something from the bag as a present for the other player. It comes out better than it went in.'],
   ['sellos', () => run()!.battle?.obj.k === 'seals' && !!B.me, 'Tap a seal to close it. Your character will walk over and spend their turn on it.'],
   ['salidas', () => run()!.place === 'dungeon' && run()!.scene.exits.length > 1 && run()!.scene.cleared && !run()!.battle, 'Choose where to go next with the buttons below. The map shows what you already know.'],

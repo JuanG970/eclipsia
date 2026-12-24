@@ -13,7 +13,9 @@ import hats from './content/hats.json';
 import keeps from './content/keepsakes.json';
 import duos from './content/duos.json';
 import dares from './content/dares.json';
-import type { ItemDef, ProfDef, SetDef, SkillDef, SpeciesDef, TraitDef, Stats } from './types';
+import vows from './content/vows.json';
+import twists from './content/twists.json';
+import type { ItemDef, ProfDef, SetDef, SkillDef, SpeciesDef, TraitDef, Stats, TwistDef } from './types';
 
 export interface EnemyDef {
   id: string; name: string; sprite: string; aspect: 'filo' | 'alcance' | 'arcano'; ai: string; boss?: boolean; stats: Stats;
@@ -38,7 +40,11 @@ export const HATS = idx<{ id: string; name: string }>(hats);
 /** Goals that a group keeps for good. `k` and `n` count something over one run; the others are given out by name. */
 export const KEEPS = idx<{ id: string; name: string; desc: string; icon: string; k?: string; n?: number; hat?: string; /** only makes sense with somebody else */ duo?: boolean }>(keeps);
 /** What players may ask of each other between two refuges. `k` counts something over the run; `n` is how much more of it is needed, and 0 means none at all. */
-export const DARES = idx<{ id: string; name: string; desc: string; k: string; n: number; icon: string; duo?: boolean }>(dares);
+export const DARES = idx<{ id: string; name: string; desc: string; k: string; n: number; icon: string; duo?: boolean; /** makes sense to somebody who has never played */ easy?: boolean }>(dares);
+/** Small changes to a skill that somebody already uses. `needs` says which skills they make sense for. */
+export const TWISTS = idx<TwistDef>(twists as TwistDef[]);
+/** What a group that has already won may promise before setting out. */
+export const VOWS = idx<{ id: string; name: string; desc: string; icon: string }>(vows);
 export const CHALLENGES = idx<{ id: string; name: string; desc: string }>(challenges);
 export const PERSONALITIES: Record<string, { name: string; desc: string }> = {
   valiente: { name: 'Brave', desc: '+1 strength. You jump in first and ask later.' },
@@ -53,9 +59,9 @@ export const BACKGROUNDS: Record<string, { name: string; desc: string }> = {
   templo: { name: 'Runaway novice', desc: 'You start with a dawn feather.' },
   feria: { name: 'Fairground folk', desc: 'You start with two firecrackers and a cookie.' },
 };
-export const ASPECT_NAME = { filo: 'Edge', alcance: 'Reach', arcano: 'Arcane' } as const;
+export const ASPECT_NAME = { filo: 'Blade', alcance: 'Reach', arcano: 'Magic' } as const;
 export const EL_NAME: Record<string, string> = { fuego: 'Fire', hielo: 'Ice', rayo: 'Lightning', viento: 'Wind', tierra: 'Earth', luz: 'Light', sombra: 'Shadow' };
-/** Edge beats Reach, Reach beats Arcane, Arcane beats Edge */
+/** Blades beat reach, reach beats magic, magic beats blades */
 export const BEATS = { filo: 'alcance', alcance: 'arcano', arcano: 'filo' } as const;
 export const STATUS: Record<string, { name: string; good: boolean; desc: string }> = {
   burn: { name: 'Burning', good: false, desc: '3 damage each turn' }, poison: { name: 'Poisoned', good: false, desc: '2 damage each turn' },

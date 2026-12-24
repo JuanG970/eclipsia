@@ -1,7 +1,7 @@
-import { BEATS, CONDS, DUOS, ENEMIES, ITEMS, PROFS, SETS, SKILLS, SPECIES } from './content';
+import { BEATS, CONDS, DUOS, ENEMIES, ITEMS, PROFS, SETS, SKILLS, SPECIES, TWISTS } from './content';
 import { at, BREAKABLE, dirTo, DIRS, dist, FLAMMABLE, flood, inside, key, los, Node, pathOf, SOFT, walkable } from './grid';
 import type { Rng } from './rng';
-import type { Battle, Element, Ev, GameMap, Pt, SetBonus, SkillDef, Slot, Stat, Stats, Status, StatusId, Tile, Unit } from './types';
+import type { Battle, Element, Ev, GameMap, Pt, SetBonus, SkillDef, Slot, Stat, Stats, Status, StatusId, Tile, TwistDef, Unit } from './types';
 
 export interface Ctx { map: GameMap; units: Unit[]; battle: Battle | null; rng: Rng; ev: Ev[]; /** how full the shared gauge is */ spark?: number; loot?: (kind: string, u: Unit, x: number, y: number) => void; gold?: (n: number) => void; onHurt?: (u: Unit, n: number, src: Unit | null) => void; onHelp?: (kind: 'heal' | 'pinz' | 'push' | 'up' | 'broke', by: Unit, n: number) => void; onKill?: (killer: Unit | null, dead: Unit, how: string) => void }
 export type FullStats = Stats & { crit: number; eva: number; dmg: number; critMult: number; el?: Element; flags: Set<string>; heal: number };
@@ -78,7 +78,19 @@ export function skillOf(u: Unit, id: string): SkillDef | null {
   if (id === 'attack') { const w = weapon(u); return { ...ATTACK, min: w.min, max: w.max }; }
   const d = SKILLS[id] || DUOS[id]; if (!d) return null;
   const r = rank(u, id), k = perk(d);
-  return { ...d, power: k === 'power' ? d.power + (r - 1) * 2 : d.power, turns: k === 'turns' && r > 1 ? (d.turns || 1) + 1 : d.turns, mp: Math.max(0, d.mp - (u.passives.includes('afinidad') ? 1 : 0) - (r === 3 ? 1 : 0) - (k === 'mp' && r > 1 ? 1 : 0)) };
+  return twist(u, { ...d, power: k === 'power' ? d.power + (r - 1) * 2 : d.power, turns: k === 'turns' && r > 1 ? (d.turns || 1) + 1 : d.turns, mp: Math.max(0, d.mp - (u.passives.includes('afinidad') ? 1 : 0) - (r === 3 ? 1 : 0) - (k === 'mp' && r > 1 ? 1 : 0)) });
+}
+/** What this unit has made of the skill. */
+function twist(u: Unit, d: SkillDef): SkillDef {
+  for (const id of u.mods?.[d.id] || []) { const t = TWISTS[id]; if (!t) continue; if (t.max) d.max += t.max; if (t.power) d.power += t.power; if (t.mp && d.mp) d.mp = Math.max(1, d.mp + t.mp); if (t.push) d.push = (d.push || 0) + t.push; if (t.status && !d.status) { d.status = t.status; d.turns = t.turns; } if (t.bites) { d.hits = (d.hits || 1) + 1; d.mult = (d.mult ?? 1) * t.bites; } }
+  return d;
+}
+/** Does this twist do something for this skill? */
+export function twistFits(d: SkillDef, t: TwistDef): boolean {
+  const hits = d.kind === 'attack', own = d.shape.startsWith('self'); switch (t.needs) {
+    case 'range': return !own && d.max > 0; case 'power': return perk(d) === 'power' && (hits || !!d.heal); case 'mp': return d.mp >= 3; case 'hit': return hits && d.special !== 'pull';
+    case 'plain': return hits && !d.status && !(t.status === 'burn' && d.el === 'hielo') && !(t.status === 'slow' && d.el === 'fuego'); case 'single': return hits && d.shape === 'single' && !d.special && !d.hits; case 'help': return d.kind === 'support' && d.target === 'ally' && !d.status && !d.special;
+  }
 }
 /** How near the other one has to be for the two of them to act as one, and how full the gauge. */
 export const DUO_REACH = 4, SPARK = 100;
@@ -273,7 +285,7 @@ export function hurt(c: Ctx, u: Unit, n: number, o: { src?: Unit | null; el?: El
 }
 function kill(c: Ctx, u: Unit, by: Unit | null, how: string) {
   u.hp = 0; u.st = [];
-  if (u.team === 0) { u.down = true; u.acted = u.moved = true; c.ev.push({ e: 'down', u: u.id }); if (c.battle) c.battle.downs++; }
+  if (u.team === 0) { u.down = true; u.acted = u.moved = true; c.ev.push({ e: 'down', u: u.id }); if (c.battle) { c.battle.downs++; if (u.kind === 'hero') c.battle.fell ??= u.id; } }
   else { c.ev.push({ e: 'die', u: u.id }); c.units.splice(c.units.indexOf(u), 1); if (c.battle) c.battle.tele = c.battle.tele.filter(t => t.by !== u.id); }
   c.onKill?.(by, u, how);
   if (by && by.team === 0 && u.team === 1 && alive(by) && stats(by).flags.has('reap') && !has(by, 'used')) { by.st.push({ id: 'used', n: 1 }); (by.flags ??= {}).again = 1; }

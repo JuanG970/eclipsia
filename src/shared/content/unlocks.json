@@ -9,5 +9,8 @@
 {"id":"farol","name":"Second wind","desc":"Once per run, when everybody falls, you get back up.","cost":70},
 {"id":"comp_e","name":"Companion E","desc":"New companion.","cost":60,"comp":"comp_e"},
 {"id":"comp_f","name":"Companion F","desc":"New companion.","cost":60,"comp":"comp_f"},
-{"id":"libro","name":"Extra lesson","desc":"Each hero starts with a skill from another trade.","cost":55}
+{"id":"libro","name":"Extra lesson","desc":"Each hero starts with a skill from another trade.","cost":55},
+{"id":"luces","name":"Village item 1","desc":"Decoration for the first refuge.","cost":30,"home":true},
+{"id":"cohetes","name":"Village item 2","desc":"Decoration for the first refuge.","cost":30,"home":true},
+{"id":"estatua","name":"Village item 3","desc":"Decoration for the first refuge.","cost":45,"home":true}
 ]

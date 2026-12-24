@@ -44,7 +44,7 @@ describe('choosing together', () => {
     const b = split(); b.s.handle(1, { a: 'duel', ms: -1 }); b.s.handle(0, { a: 'duel', ms: 2000 }); expect(duel(b.ev)).toMatchObject({ win: 0, ms: [2000, -1] });
     const c = split(); c.s.handle(0, { a: 'duel', ms: -1 }); c.s.handle(1, { a: 'duel', ms: -1 }); expect(duel(c.ev).luck).toBe(true);
     const d = split(); d.s.handle(1, { a: 'duel', ms: 900 }); d.s.handle(1, { a: 'duel' }); expect(d.s.run.prompt!.duel).toBeTruthy(); d.s.run.prompt!.duel!.at -= 60000; d.s.handle(1, { a: 'duel' }); expect(duel(d.ev)).toMatchObject({ win: 1, ms: [null, 900] });
-    const e = split(); e.s.handle(0, { a: 'duel', ms: 300 }); e.c.players[1]!.online = false; e.c.players[1]!.gone = true; e.s.settle(); expect(e.s.c.run!.prompt?.id).not.toBe(e.q.id);
+    const e = split(); e.s.handle(0, { a: 'duel', ms: 300 }); e.c.players[1]!.online = false; e.s.handle(0, { a: 'without' }); expect(e.s.c.run!.prompt?.id).not.toBe(e.q.id);
     const f = split(); f.s.handle(1, { a: 'vote', id: f.q.id, opt: f.o[0].id }); expect(f.s.c.run!.prompt?.id).not.toBe(f.q.id); expect(duel(f.ev)).toBeUndefined();
   });
   it('a present that was never opened is still there at the end', () => { const { s, c } = started(); s.run.pending = []; s.give('casco'); s.handle(0, { a: 'wrap', uid: s.run.bag.at(-1)!.uid, note: 'For you' }); s.handle(0, { a: 'abandon' }); s.handle(1, { a: 'abandon' }); expect(c.end!.gifts).toMatchObject([{ from: 0, to: 1, note: 'For you', item: { id: 'casco' } }]); });
