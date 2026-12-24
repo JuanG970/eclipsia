@@ -40,7 +40,9 @@ describe('acting as one', () => {
     expect(r.spark || 0).toBe(0); r.spark = 95; const id = duos(s.ctx(), a)[0].sk.id; expect(s.handle(0, { a: 'act', u: a.id, skill: id, x: 4, y: 2 })).toBeTruthy(); expect(s.handle(0, { a: 'toss', u: a.id, who: b.id, x: 3, y: 2 })).toBeNull(); expect(r.spark).toBe(100); expect(ev.at(-1)!.filter(e => e.e === 'toast' && /in step/.test(e.text)).length).toBe(1);
     expect(s.handle(1, { a: 'act', u: b.id, skill: id, x: foe.x, y: foe.y })).toBeNull(); expect(r.spark).toBe(0); expect(r.stats.by![1].duo).toBe(1); expect(foe.hp).toBeLessThan(500); expect(s.view().run.spark).toBe(0);
     s.handle(0, { a: 'clap' }); s.handle(0, { a: 'clap' }); expect(r.spark).toBe(0); s.handle(1, { a: 'clap' }); expect(r.spark).toBe(30); expect(ev.at(-1)).toMatchObject([{ e: 'five' }]); s.handle(0, { a: 'clap' }); s.handle(1, { a: 'clap' }); expect(r.spark).toBe(30);
-    r.five = { at: Date.now() - 60000, by: [true, false] }; s.handle(1, { a: 'clap' }); expect(r.spark).toBe(30); s.finish(false); expect(r.stats.by![0].hang).toBe(1);
+    r.spark = 0; r.five = { at: Date.now() - 60000, by: [false, false] }; s.handle(1, { a: 'clap' }); expect(r.spark).toBe(0); // nobody raised a hand in time
+    r.five = { at: Date.now() - 300000, up: Date.now() - 200000, by: [true, false] }; s.handle(1, { a: 'clap' }); expect(ev.at(-1)![0]).toMatchObject({ e: 'five' }); expect(r.stats.by![0].arm).toBe(3); // but a raised hand waits
+    r.five = { at: Date.now(), by: [true, false] }; s.finish(false); expect(r.stats.by![0].hang).toBe(1);
   });
   it('is described well enough to choose it', () => { for (const d of Object.values(DUOS)) { expect(d.desc.length).toBeGreaterThan(20); expect(d.sure).toBe(true); expect(d.mp).toBe(0); } });
 });

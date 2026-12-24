@@ -12,7 +12,7 @@ function fresh(b: string): boolean { try { if (sessionStorage.getItem('build') =
 export const tokenOf = (code: string) => { try { return localStorage.getItem('eclipsia:' + code) || undefined; } catch { return undefined; } };
 /** Connection to the room. Reconnects by itself and gets its seat back with a private token. */
 export class Online implements Link {
-  private ws: WebSocket | null = null; private code = ''; private tries = 0; private dead = false; private last = 0; private queue: string[] = []; private beat = 0;
+  private ws: WebSocket | null = null; private code = ''; private tries = 0; private dead = false; private last = 0; private queue: string[] = []; private beat = 0; /** the last choice made here, until the server has said something */ private kept: { m: string; at: number } | null = null; private mute = 0;
   constructor(private first: { t: 'create' | 'join'; name: string; code?: string; claim?: number }, private on: Handlers) {
     this.open(); addEventListener('online', this.wake); addEventListener('pageshow', this.wake); document.addEventListener('visibilitychange', this.wake);
     this.beat = window.setInterval(() => { if (!document.hidden && this.ws?.readyState === 1 && this.code && Date.now() - this.last > 25_000) this.wake(null); }, 10_000);
@@ -28,14 +28,14 @@ export class Online implements Link {
   private again() { this.away = 0; this.tries = 0; const old = this.ws; this.ws = null; try { old?.close(); } catch { /* already gone */ } if (this.code) this.on.net('lost'); this.open(); }
   private open() {
     if (this.dead) return; const ws = this.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`); this.last = Date.now(); let inside = false;
-    setTimeout(() => { if (!inside && ws === this.ws && !this.dead) { this.ws = null; try { ws.close(); } catch { /* never opened */ } this.retry(); } }, 6000); // some networks accept the call and never answer
+    setTimeout(() => { if (!inside && ws === this.ws && !this.dead) { this.ws = null; try { ws.close(); } catch { /* never opened */ } this.retry(); } }, 6000 + 4000 * Math.min(this.tries, 4)); // some networks accept the call and never answer, and some only need longer
     ws.onopen = () => { const f = this.first; const code = this.code || f.code; ws.send(JSON.stringify(code ? { t: 'join', code, name: f.name, token: tokenOf(code), claim: this.code ? undefined : f.claim } : { t: 'create', name: f.name })); if (document.hidden || this.quiet) ws.send('{"t":"away"}'); };
     ws.onmessage = e => { if (ws !== this.ws) return;
       this.last = Date.now(); let m: any; try { m = JSON.parse(e.data); } catch { return; }
-      if (m.t === 'joined') { inside = true; this.code = m.code; this.tries = 0; try { localStorage.setItem('eclipsia:' + m.code, m.token); } catch { /* no storage */ } cfg.codes = [{ code: m.code, at: Date.now(), who: '' }, ...cfg.codes.filter(c => c.code !== m.code)].slice(0, 6); saveCfg(); if (__BUILD__ && m.b && m.b !== __BUILD__) { history.replaceState(null, '', `?room=${m.code}`); if (fresh(m.b)) { this.close(); return; } } this.on.joined(m.code, m.you); this.on.net('on'); this.queue.splice(0).forEach(q => ws.send(q)); }
-      if (m.t === 'state') { const id = (m.ev as Ev[]).reduce((a, q) => (q.e === 'photo' && q.id) || a, 0); if (id && id === this.seen) m.ev = []; else if (id) this.seen = id; this.on.state(m.ev, m.state); }
+      if (m.t === 'joined') { inside = true; this.code = m.code; this.tries = 0; try { localStorage.setItem('eclipsia:' + m.code, m.token); } catch { /* no storage */ } cfg.codes = [{ code: m.code, at: Date.now(), who: '' }, ...cfg.codes.filter(c => c.code !== m.code)].slice(0, 6); saveCfg(); if (__BUILD__ && m.b && m.b !== __BUILD__) { history.replaceState(null, '', `?room=${m.code}`); if (fresh(m.b)) { this.close(); return; } } this.on.joined(m.code, m.you); this.on.net('on'); this.queue.splice(0).forEach(q => ws.send(q)); const k = this.kept; this.kept = null; if (k && Date.now() - k.at < 60_000) { this.mute = Date.now() + 4000; ws.send(k.m); } }
+      if (m.t === 'state') { if (inside) this.kept = null; const id = (m.ev as Ev[]).reduce((a, q) => (q.e === 'photo' && q.id) || a, 0); if (id && id === this.seen) m.ev = []; else if (id) this.seen = id; this.on.state(m.ev, m.state); }
       if (m.t === 'sel') this.on.sel(m);
-      if (m.t === 'err') { this.on.err(m.msg); if (!this.code) this.close(); }
+      if (m.t === 'err') { this.kept = null; if (Date.now() < this.mute) this.mute = 0; /* the choice did get there the first time */ else this.on.err(m.msg); if (!this.code) this.close(); }
       if (m.t === 'full') { this.on.full(m.code, m.slots); this.close(); }
       if (m.t === 'kicked') { this.close(); this.on.kicked(); }
     };
@@ -47,7 +47,11 @@ export class Online implements Link {
   free() { if (this.ws?.readyState === 1) this.ws.send('{"t":"free"}'); }
   sel(u?: string, x?: number, y?: number, w?: string) { if (this.ws?.readyState === 1) this.ws.send(JSON.stringify({ t: 'sel', u, x, y, w })); }
   idle(v: boolean) { this.quiet = v; if (this.ws?.readyState === 1) this.ws.send(v ? '{"t":"away"}' : '{"t":"hi"}'); }
-  a(a: Action) { const m = JSON.stringify({ t: 'a', a }); if (this.ws?.readyState === 1 && this.code) this.ws.send(m); else if (a.a === 'chat') this.queue.push(m); else this.on.err('Reconnecting, one moment'); }
+  /** Every action gets an answer. Without one, the line may be dead and still look open; a choice made on a dead line is sent again on the next one. */
+  a(a: Action) {
+    const m = JSON.stringify({ t: 'a', a }), ws = this.ws, t = Date.now(); if (a.a === 'vote' || a.a === 'pick') this.kept = { m, at: t };
+    if (ws?.readyState === 1 && this.code) { ws.send(m); setTimeout(() => { if (ws === this.ws && this.last < t && !document.hidden && !this.dead) this.wake(null); }, 2500); } else if (a.a === 'chat') this.queue.push(m); else this.on.err('Reconnecting, one moment');
+  }
   close() { this.dead = true; clearInterval(this.beat); removeEventListener('online', this.wake); removeEventListener('pageshow', this.wake); document.removeEventListener('visibilitychange', this.wake); this.ws?.close(); }
 }
 

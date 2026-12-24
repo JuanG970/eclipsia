@@ -122,16 +122,18 @@ export const playFx = (s: Synth, n: string, p = 1) => { s.k = LV[n] ?? 1; FX[n]?
 let ac: AudioContext | null = null, fxS: Synth, muS: Synth, muG: GainNode, fxG: GainNode; const last: Record<string, number> = {};
 interface Deck { key: string; g: GainNode; notes: Note[]; len: number; t0: number; i: number; amb: AudioNode[] }
 let deck: Deck | null = null, want = '', cache = new Map<string, { notes: Note[]; len: number }>();
+/** With both sliders at zero, whatever else is playing on an iPhone goes on playing. */
+const session = () => { try { const s = (navigator as any).audioSession; if (s) s.type = cfg.music || cfg.sfx ? 'playback' : 'ambient'; } catch { /* older iOS */ } };
 /** iPhones only let sound start from a tap, and take it away after a call or a lock screen. Called on every touch until it runs. */
 export function unlockAudio() {
-  if (document.hidden) return; if (!ac) { const C = window.AudioContext || (window as any).webkitAudioContext; if (!C) return; try { (navigator as any).audioSession && ((navigator as any).audioSession.type = 'playback'); } catch { /* older iOS */ }
+  if (document.hidden) return; if (!ac) { const C = window.AudioContext || (window as any).webkitAudioContext; if (!C) return; session();
     ac = new C({ latencyHint: 'interactive' }); const out = ac.createDynamicsCompressor(); out.threshold.value = -14; out.ratio.value = 5; out.attack.value = 0.004; out.release.value = 0.2; out.connect(ac.destination); muG = ac.createGain(); fxG = ac.createGain(); muG.connect(out); fxG.connect(out); fxS = new Synth(ac, fxG, 1.2); muS = new Synth(ac, muG, 1.9); volumes(); setInterval(pump, 180); }
   if (ac.state !== 'running') void ac.resume().then(() => { if (want) change(want); }).catch(() => {}); else if (want && !deck) change(want);
 }
 /** Lowers the music for a moment so a fanfare or a silence can be heard. */
 let ducked = 0;
 export function duck(to: number, secs: number) { if (!ac) return; const t = ac.currentTime; muG.gain.cancelScheduledValues(t); muG.gain.setTargetAtTime(cfg.music ** 1.6 * 0.85 * to, t, 0.04); clearTimeout(ducked); ducked = window.setTimeout(() => { if (ac) muG.gain.setTargetAtTime(cfg.music ** 1.6 * 0.85, ac.currentTime, 0.35); }, secs * 1000); }
-export const volumes = () => { if (!ac) return; const t = ac.currentTime; muG.gain.setTargetAtTime(cfg.music ** 1.6 * 0.85, t, 0.05); fxG.gain.setTargetAtTime(cfg.sfx ** 1.6, t, 0.02); };
+export const volumes = () => { if (!ac) return; session(); const t = ac.currentTime; muG.gain.setTargetAtTime(cfg.music ** 1.6 * 0.85, t, 0.05); fxG.gain.setTargetAtTime(cfg.sfx ** 1.6, t, 0.02); };
 export function sfx(n: string, p = 1) { if (!ac || ac.state !== 'running' || !cfg.sfx) return; const t = ac.currentTime; if (!FX[n] || t - (last[n] ?? -1) < 0.045) return; last[n] = t; playFx(fxS, n, p); }
 /** The place chooses the tune, and a fight or a guardian may bring its own. */
 export function music(place: string, fight = '') { const key = [`${place}_${fight}`, fight && `${place}_fight`, place, 'nieve'].find(k => k && SCORES[k]) || ''; if (key === want) return; want = key; if (ac?.state === 'running') change(key); }

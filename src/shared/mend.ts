@@ -1,6 +1,7 @@
 import { CHALLENGES, CONDS, DARES, ENEMIES, HATS, ITEMS, KEEPS, PROFS, REACTIONS, ROADS, SKILLS, SPECIES, TRAITS, TWISTS, VOWS } from './content';
 import events from './content/events.json';
 import story from './content/story.json';
+import { LEADS } from './content/tricks';
 import type { Campaign, Item, Prompt, Run, Slot, Unit } from './types';
 
 const OBJ = ['rout', 'boss', 'seals', 'survive', 'exit'], CAMP = ['descansar', 'entrenar', 'forjar', 'historia', 'ensenar'];
@@ -19,12 +20,12 @@ export function mend(c: Campaign): string[] {
   if (!['lobby', 'run', 'end'].includes(c.stage) || (c.stage === 'run' && !c.run) || (c.stage === 'end' && !c.end)) { out.push('stage ' + c.stage); c.stage = 'lobby'; c.run = null; }
   const r = c.run; if (!r) return out; const item = (i?: Item) => !!i && !!ITEMS[i.id];
   r.bag = keep(r.bag, item, 'item'); if (r.gifts) r.gifts = keep(r.gifts, g => item(g.item), 'gift'); if (r.dares) r.dares = keep(r.dares, d => !!DARES[d.id], 'dare'); for (const k of Object.keys(r.shop || {})) r.shop[k] = keep(r.shop[k], s => item(s.item), 'item for sale');
-  r.units = keep(r.units, u => u.team === 0 || !!ENEMIES[u.prof], 'enemy'); for (const u of r.units) if (u.team === 0) mendUnit(u, out);
+  r.units = keep(r.units, u => u.team === 0 || !!ENEMIES[u.prof], 'enemy'); for (const u of r.units) if (u.team === 0) mendUnit(u, out); else for (const s of Object.keys(u.gear || {}) as Slot[]) if (!ITEMS[u.gear[s]?.id || '']) { out.push('what the enemy wears'); delete u.gear[s]; if (u.flags) delete u.flags.worn; }
   if (r.road && !ROADS[r.road]) { out.push('road ' + r.road); delete r.road; } if (r.cast) r.cast = keep(r.cast, k => !!ENEMIES[k], 'enemy kind'); if (r.kept) r.kept = r.kept.filter(k => KEEPS[k]);
   if (r.vows) r.vows = keep(r.vows, v => !!VOWS[v], 'vow');
   if (r.ran?.item && !item(r.ran.item)) { out.push('stolen ' + r.ran.item.id); delete r.ran.item; }
   const b = r.battle; if (b) {
-    if (b.lead?.it && !item(b.lead.it)) { out.push('stolen ' + b.lead.it.id); delete b.lead.it; }
+    if (b.lead && !LEADS[b.lead.k]) { out.push('veteran ' + b.lead.k); delete b.lead; } if (b.lead?.it && !item(b.lead.it)) { out.push('stolen ' + b.lead.it.id); delete b.lead.it; }
     if (b.cond && !CONDS[b.cond]) { out.push('weather ' + b.cond); delete b.cond; } if (b.challenge && !CHALLENGES[b.challenge.id]) { out.push('challenge ' + b.challenge.id); delete b.challenge; }
     if (b.back) b.back = keep(b.back, q => !!ENEMIES[q.id], 'reflection');
     if (!OBJ.includes(b.obj?.k) || (b.obj.k === 'boss' && !r.units.some(u => u.id === (b.obj as any).id))) { out.push('goal ' + b.obj?.k); b.obj = { k: 'rout' }; }
@@ -46,7 +47,7 @@ function mendUnit(u: Unit, out: string[]) {
 function promptOf(r: Run, q: Prompt): Prompt | null {
   const only = (ok: (id: string) => boolean): Prompt | null => { const options = q.options.filter(o => ok(o.id)); if (!options.some(o => !o.locked)) return null; return { ...q, options, votes: q.votes.map(v => (v && options.some(o => o.id === v) ? v : null)) }; };
   if (q.kind === 'travel') return r.floor?.rooms.some(n => n.id === q.data?.to) ? q : null; if (q.kind === 'depart') return q.data?.to ? q : null;
-  if (q.kind === 'event') { if (q.data?.road) return only(id => !!ROADS[id]); const e = (events as { id: string; options: { id: string }[] }[]).find(z => z.id === q.data?.ev); return e ? only(id => e.options.some(o => o.id === id)) : null; }
+  if (q.kind === 'event') { if (q.data?.road) return only(id => !!ROADS[id]); const e = (events as { id: string; options: { id: string }[] }[]).find(z => z.id === q.data?.ev); return e ? only(id => (id === 'otra' && !!story.back.again[q.data?.again ?? -1]) || e.options.some(o => o.id === id)) : null; }
   if (q.kind === 'final') return q.data?.final === 'pre' ? only(id => story.final.options.some(o => o.id === id)) : q.data?.final === 'post' ? only(id => id in story.endings) : null;
   return null;
 }

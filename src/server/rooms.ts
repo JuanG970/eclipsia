@@ -40,22 +40,24 @@ class Room {
   flush() { if (!this.dirty) return; try { this.store.write(this.c); this.dirty = false; } catch (e) { console.error('save failed', this.c.code, e); } }
   broadcast(ev: Ev[]) { const m = JSON.stringify({ t: 'state', ev, state: this.s.view() }); for (const c of this.clients) if (c.ws.readyState === 1) c.ws.send(m); }
   enter(cl: Client, slot: number) {
-    this.calm(slot);
+    this.calm(slot); this.letGo(slot);
     for (const o of this.clients) if (o.slot === slot && o !== cl) { o.ws.send(JSON.stringify({ t: 'kicked' })); o.room = undefined; this.clients.delete(o); o.ws.close(4001); }
     const p = this.c.players[slot]!, was = p.online; delete p.dozing; p.online = true; p.gone = false; p.resting = false; cl.room = this; cl.slot = slot; this.clients.add(cl); this.touched = Date.now();
     cl.ws.send(JSON.stringify({ t: 'joined', code: this.c.code, token: p.token, you: slot, b: typeof __BUILD__ === 'undefined' ? '' : __BUILD__ })); const l = this.s.missed(slot); if (l.length) cl.ws.send(JSON.stringify({ t: 'state', ev: l, state: this.s.view() }));
-    this.broadcast(was ? [] : [{ e: 'toast', text: `${p.name} is here`, own: { [slot]: '' } }, ...this.s.welcome(slot)]); this.save();
+    const up = this.s.thaw(slot); this.broadcast(was ? up : [{ e: 'toast', text: `${p.name} is here`, own: { [slot]: '' } }, ...this.s.welcome(slot), ...up]); this.save();
   }
   leave(cl: Client) {
     this.clients.delete(cl); const slot = cl.slot; if ([...this.clients].some(o => o.slot === slot)) return;
     this.absent(slot, this.graceMs, 'lost connection');
   }
+  /** Whoever isn’t there isn’t holding anything. */
+  private letGo(slot: number) { const g = this.c.end?.glow; if (!g?.[slot]) return false; g[slot] = false; return true; }
   private calm(slot: number) { const g = this.grace.get(slot); if (g) { clearTimeout(g.t); this.grace.delete(slot); } }
   private later(slot: number, ms: number, f: (p: NonNullable<Campaign['players'][0]>) => void) { this.calm(slot); this.grace.set(slot, { at: Date.now() + ms, t: setTimeout(() => { this.grace.delete(slot); const p = this.c.players[slot]; if (p) f(p); }, ms) }); }
   /** Short absences are forgiven. Then the partner may move their units. Nothing else is decided for them unless the partner says so. */
   private absent(slot: number, ms: number, why: string) {
     const p0 = this.c.players[slot], g = this.grace.get(slot); if (!p0?.online || (g && g.at <= Date.now() + ms)) return; // a clock that is already running never starts over
-    p0.dozing = true; setTimeout(() => { if (p0.dozing && p0.online) this.broadcast([]); }, NOD); // a blink is not worth mentioning
+    if (this.letGo(slot)) this.broadcast([]); p0.dozing = true; setTimeout(() => { if (p0.dozing && p0.online) this.broadcast([]); }, NOD); // a blink is not worth mentioning
     this.later(slot, ms, p => {
       p.online = false; delete p.dozing; this.s.bookmark(slot); const lone = this.c.players.some(q => q?.online); this.broadcast(lone ? [{ e: 'toast', text: `${p.name} ${why}.${this.c.run?.battle ? ' You can move their units' : ''}` }] : []); this.save();
     });
@@ -65,8 +67,8 @@ class Room {
   /** Any sign of life brings the player back. */
   here(cl: Client) {
     const p = this.c.players[cl.slot]; this.calm(cl.slot);
-    const nod = p?.dozing; if (p) delete p.dozing; if (nod) this.s.caughtUp(cl.slot); if (nod && p!.online && !p!.gone) this.broadcast([]);
-    if (p && (!p.online || p.gone)) { p.online = true; p.gone = false; this.broadcast([{ e: 'toast', text: `${p.name} is here`, own: { [cl.slot]: '' } }, ...this.s.welcome(cl.slot)]); this.save(); }
+    const nod = p?.dozing; if (p) delete p.dozing; if (nod) this.s.caughtUp(cl.slot); if (nod && p!.online && !p!.gone) this.broadcast(this.s.thaw(cl.slot));
+    if (p && (!p.online || p.gone)) { p.online = true; p.gone = false; this.broadcast([{ e: 'toast', text: `${p.name} is here`, own: { [cl.slot]: '' } }, ...this.s.welcome(cl.slot), ...this.s.thaw(cl.slot)]); this.save(); }
   }
 }
 export class Rooms {

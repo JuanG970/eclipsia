@@ -1,4 +1,5 @@
 
+import { ITEMS } from '../../shared/content';
 import { cfg, G, run, saveCfg } from '../game/app';
 import { B } from '../game/battle';
 import { h, icon, wins } from './dom';
@@ -22,7 +23,7 @@ const T: [string, () => boolean, string | (() => string)][] = [
   ['regalo', () => !G.solo && run()!.place === 'refuge' && run()!.area > 0, 'You can wrap something from the bag as a present for the other player. It comes out better than it went in.'],
   ['sellos', () => run()!.battle?.obj.k === 'seals' && !!B.me, 'Tap a seal to close it. Your character will walk over and spend their turn on it.'],
   ['salidas', () => run()!.place === 'dungeon' && run()!.scene.exits.length > 1 && run()!.scene.cleared && !run()!.battle, 'Choose where to go next with the buttons below. The map shows what you already know.'],
-  ['conjunto', () => run()!.bag.filter(i => i).length > 6 && !run()!.battle, 'Check the bag. Glowing pieces are an upgrade for that character, and sets are worth far more together.'],
+  ['conjunto', () => run()!.bag.filter(i => ITEMS[i.id]?.kind !== 'use').length > 1 && !run()!.battle && !run()!.prompt && run()!.scene.cleared, 'Check the bag. Glowing pieces are an upgrade for that character, and sets are worth far more together.'],
 ];
 let shown = 0, cur: HTMLElement | null = null, still: () => boolean = () => true;
 export function hints() { if (cur?.isConnected) { if (run() && still()) return; cur.remove(); } if (!cfg.hints || !run() || wins.length || cineOpen() || /posando|hogar|caido|ganado/.test(document.body.className)) return; /* nobody would see it */ const t = T.find(([k, f]) => !cfg.seen[k] && f()); if (!t) return; cfg.seen[t[0]] = 1; saveCfg(); shown = Date.now(); still = t[1]; const e = (cur = h('div.consejo', { role: 'status' }, icon('help', 26), h('span', null, typeof t[2] === 'string' ? t[2] : t[2]()), h('button.cerrar', { 'aria-label': 'Got it', onclick: () => e.remove() }, icon('close', 16)))); document.getElementById('avisos')!.append(e); setTimeout(() => e.remove(), 9000 + e.textContent!.length * 40); }

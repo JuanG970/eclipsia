@@ -16,7 +16,7 @@ export function highFive(ms = 3200) {
 }
 function hit() {
   if (!el || done) return; done = true; el.classList.add('dada'); sfx('elige'); navigator.vibrate?.(15); G.send({ a: 'clap' });
-  timers.push(window.setTimeout(close, 5000)); if (!G.solo) late = window.setTimeout(() => { if (online(other()) && run()) toast(`${who(other())} left you hanging`, 'hand'); }, 12000); // the other phone may still be watching the blow
+  timers.push(window.setTimeout(close, 5000)); if (!G.solo) late = window.setTimeout(() => { if (online(other()) && run()) toast(`${who(other())} left you hanging. Your hand stays up, just in case`, 'hand'); }, 12000); // the other phone may still be watching the blow
 }
 /** The two hands met. */
 export function slap() { clearTimeout(late); if (!el) return; const e = el; el = null; timers.forEach(clearTimeout); timers = []; e.classList.add('si'); still = Date.now() + 1100; setTimeout(() => e.remove(), 420); setTimeout(() => five.over(), 1150); }

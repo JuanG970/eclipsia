@@ -344,7 +344,30 @@
      "text": "Placeholder victory."
     }
    ],
-   "last": "Sample: boss 1 is about to fall"
+   "last": "Sample: boss 1 is about to fall",
+   "again": {
+    "won": [
+     [
+      {
+       "text": "Placeholder: won, {a} and {b}."
+      }
+     ]
+    ],
+    "lost": [
+     [
+      {
+       "text": "Placeholder: lost, {a} and {b}."
+      }
+     ]
+    ],
+    "bye": [
+     [
+      {
+       "text": "Placeholder: bye, {a} and {b}."
+      }
+     ]
+    ]
+   }
   },
   "boss_b": {
    "intro": [
@@ -358,7 +381,30 @@
      "text": "Placeholder victory."
     }
    ],
-   "last": "Sample: boss 2 is about to fall"
+   "last": "Sample: boss 2 is about to fall",
+   "again": {
+    "won": [
+     [
+      {
+       "text": "Placeholder: won, {a} and {b}."
+      }
+     ]
+    ],
+    "lost": [
+     [
+      {
+       "text": "Placeholder: lost, {a} and {b}."
+      }
+     ]
+    ],
+    "bye": [
+     [
+      {
+       "text": "Placeholder: bye, {a} and {b}."
+      }
+     ]
+    ]
+   }
   },
   "boss_c": {
    "intro": [
@@ -372,7 +418,30 @@
      "text": "Placeholder victory."
     }
    ],
-   "last": "Sample: boss 3 is about to fall"
+   "last": "Sample: boss 3 is about to fall",
+   "again": {
+    "won": [
+     [
+      {
+       "text": "Placeholder: won, {a} and {b}."
+      }
+     ]
+    ],
+    "lost": [
+     [
+      {
+       "text": "Placeholder: lost, {a} and {b}."
+      }
+     ]
+    ],
+    "bye": [
+     [
+      {
+       "text": "Placeholder: bye, {a} and {b}."
+      }
+     ]
+    ]
+   }
   }
  },
  "final": {
@@ -929,7 +998,38 @@
    "sneaky": "Sample: {b}, says {a}.",
    "theirs2": "Sample: {foe}.",
    "none": "Sample: nobody."
-  }
+  },
+  "words": [
+   "Placeholder, line 1.",
+   "Placeholder, line 2.",
+   "Placeholder, line 3.",
+   "Placeholder, line 4.",
+   "Placeholder, line 5.",
+   "Placeholder, line 6.",
+   "Placeholder, line 7."
+  ],
+  "sorry": {
+   "title": "Placeholder.",
+   "yes": "Yes",
+   "no": "No",
+   "said": "{a}: placeholder.",
+   "proud": "{a}: placeholder.",
+   "first": [
+    "Placeholder."
+   ],
+   "still": [
+    "Placeholder."
+   ]
+  },
+  "sleeper": {
+   "back": [
+    "Placeholder."
+   ],
+   "done": "Placeholder {a}"
+  },
+  "arm": [
+   "Placeholder."
+  ]
  },
  "toys": {
   "rockets": {
@@ -1150,11 +1250,65 @@
    "done": "Placeholder.",
    "wears": [
     "Sample line about {it}."
+   ],
+   "worn": [
+    "Placeholder."
    ]
   },
   "word": {
    "sample": "Placeholder about a set"
-  }
+  },
+  "again": [
+   {
+    "text": "Placeholder: the usual, way 1.",
+    "res": "Placeholder {a} and {b}.",
+    "fx": [
+     {
+      "k": "hp",
+      "v": 10
+     }
+    ]
+   },
+   {
+    "text": "Placeholder: the usual, way 2.",
+    "res": "Placeholder {a} and {b}.",
+    "fx": [
+     {
+      "k": "xp",
+      "v": 20
+     }
+    ]
+   },
+   {
+    "text": "Placeholder: the usual, way 3.",
+    "res": "Placeholder {a} and {b}.",
+    "fx": [
+     {
+      "k": "gold",
+      "v": 20
+     }
+    ]
+   },
+   {
+    "text": "Placeholder: the usual, way 4.",
+    "res": "Placeholder {a} and {b}.",
+    "fx": [
+     {
+      "k": "maxhp",
+      "v": 1
+     }
+    ]
+   },
+   {
+    "text": "Placeholder: the usual, way 5.",
+    "res": "Placeholder {a} and {b}.",
+    "fx": [
+     {
+      "k": "gear"
+     }
+    ]
+   }
+  ]
  },
  "dawn": {
   "title": "Placeholder.",
@@ -1173,5 +1327,43 @@
    "compartir": "Placeholder.",
    "quedarse": "Placeholder."
   }
- }
+ },
+ "areaAgain": [
+  [
+   [
+    {
+     "text": "Placeholder: back in area 1, opening 1."
+    }
+   ],
+   [
+    {
+     "text": "Placeholder: back in area 1, opening 2."
+    }
+   ]
+  ],
+  [
+   [
+    {
+     "text": "Placeholder: back in area 2, opening 1."
+    }
+   ],
+   [
+    {
+     "text": "Placeholder: back in area 2, opening 2."
+    }
+   ]
+  ],
+  [
+   [
+    {
+     "text": "Placeholder: back in area 3, opening 1."
+    }
+   ],
+   [
+    {
+     "text": "Placeholder: back in area 3, opening 2."
+    }
+   ]
+  ]
+ ]
 }

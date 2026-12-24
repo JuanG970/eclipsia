@@ -228,8 +228,16 @@ body:has(.velo) #toasts{top:calc(var(--st) + 4px)}@media (max-height:500px) and 
 .set.mezcla{border-image:linear-gradient(var(--c),var(--d)) 1}.oficio{margin-bottom:8px}.carta{position:relative}.carta.senalada{box-shadow:0 0 0 2px #9ae0ff,0 0 18px #58d0ff88}.dedo{display:inline-flex;align-items:center;gap:5px;margin-top:5px;padding:2px 9px 3px;background:#58d0ff;color:#0f1830;font:400 18px/1.1 var(--tit)}.dedo canvas{width:24px;height:auto}
 .envuelto{display:grid;justify-items:center;gap:8px;text-align:center;padding:10px 4px 14px}.envuelto h3{margin:0}.paquete{width:172px;height:172px;display:grid;place-items:center;filter:drop-shadow(0 8px 0 #0006);animation:pulso 1s infinite alternate}.paquete.agitado{animation:agita .5s both}.envuelto .relato{min-height:44px;margin:0}@keyframes agita{0%,100%{transform:none}20%{transform:rotate(-13deg) translateY(-8px)}45%{transform:rotate(12deg)}70%{transform:rotate(-8deg) translateY(-4px)}}
 .quienes .boton small{display:block;font:400 15px/1.15 var(--txt,inherit);opacity:.8}@media (prefers-reduced-motion:reduce){.paquete,.paquete.agitado{animation:none}}
-.falta-de:not(:empty){margin:10px 0;padding:8px 12px 10px;background:#0f0b20;border-left:3px solid var(--oro)}.falta-de p{font-size:17px;line-height:1.25;margin-top:3px}.falta-de .segmento{margin:6px 0 4px}.falta-de .segmento button{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.falta-de:not(:empty){margin:10px 0;padding:8px 12px 10px;background:#0f0b20;border-left:3px solid var(--oro)}.falta-de p{font-size:17px;line-height:1.25;margin-top:3px}.falta-de .segmento{margin:6px 0 4px}.falta-de .segmento{flex-direction:column}.falta-de .segmento button+button{border-top:1px solid var(--oro2)}.falta-de .segmento button{min-height:44px;white-space:normal;line-height:1.05}.falta-de .fila{margin-top:6px}
 .tropa{display:flex;justify-content:center;gap:12px;margin:0 0 9px}.tropa>div{display:grid;justify-items:center;gap:2px;width:52px}.tropa .barra{width:100%}
 .temor li.ahi b{color:#ffc890}.temor+.temor{margin-top:6px}.meta1 .obj em{font-style:normal;color:#ff9c8a}.carta .dos{color:var(--c,#cdbcf0)}
 @media (orientation:portrait){.cinta.win,.cinta.level{top:calc(var(--st) + 9vh)}}.cinta.level span{line-height:1.3}
 #final .fondo .boton{padding-inline:6px}
+/* what somebody on the other side is wearing, and who has hit it */
+.percha{display:inline-flex;align-items:center;gap:2px;padding:0 4px 0 1px;background:#0f0b20;border:1px solid var(--c)}.percha i{width:6px;height:6px;border-radius:50%;background:#4a4166}.percha i.si{background:var(--c)}.puesto b{color:var(--c)}.puesto span{color:var(--oro)}
+/* last words at the door */
+.valor{display:flex;flex-direction:column;gap:5px;margin:8px 0}.valor .boton{white-space:normal;line-height:1.05;font-size:19px;min-height:44px;padding:6px 12px}
+.golpes .dicho{display:block;margin-top:6px}
+button.enlace{background:none;border:0;padding:8px 4px;margin:-8px 0;color:var(--oro);font:inherit;text-decoration:underline;text-underline-offset:3px}
+.gema{width:14px;height:14px;flex:none;background:var(--c);transform:rotate(45deg);margin:0 6px}
+@media (max-width:380px){.pestanas button{font-size:17px;padding-left:2px;padding-right:2px}}
