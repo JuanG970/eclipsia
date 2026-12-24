@@ -16,9 +16,11 @@ import { fishing, fishingOpen, fishTick } from './ui/fish';
 import { close as closeDuel, duelTick } from './ui/duel';
 import { market, who } from './ui/bits';
 import { namingTick } from './ui/naming';
+import { five, fiveUp } from './ui/five';
+import story from '../shared/content/story.json';
 import { act, bossBar, drawHud, edges, facePad, showAim } from './ui/hud';
 import { bindActs, chat, defaultQuality, hearthUpd, eventPrompt, picks, redrawAll, shop, watchChat, watchQuit } from './ui/panels';
-import { closeCine, cineOpen, splat, toast } from './ui/show';
+import { cine, closeCine, cineOpen, splat, toast } from './ui/show';
 import { ending, Go, lobby, resetLobby, seats, title } from './ui/title';
 import { closeAll, wins, winOpen } from './ui/dom';
 import { hints } from './ui/hints';
@@ -46,6 +48,7 @@ const go: Go = {
 };
 function goHome() { quitting = true; link?.close(); link = null; G.send = () => {}; D.reset(); closeCine(); closeAll(); G.s = null; G.solo = false; stage = ''; $i('hud').hidden = true; $i('final').hidden = true; $i('red').hidden = true; history.replaceState(null, '', location.pathname); backdrop(); void title(go); quitting = false; }
 
+const told = () => { try { return localStorage.getItem('eclipsia_told'); } catch { return G.code || 'solo'; } };
 let pendKey = '', asked = '', wake: any = null;
 /** Everything that depends on the state currently on screen. */
 function refresh() {
@@ -55,12 +58,13 @@ function refresh() {
   { const q = s.run?.prompt; if (q && (q.kind === 'travel' || q.kind === 'depart') && !q.votes[G.you] && asked !== q.id && !document.body.classList.contains('hogar')) { asked = q.id; if (wins.length || fishingOpen()) toast(`${who(q.by ?? 1 - G.you)} wants to go on`, 'boots'); sfx('ping'); } }
   B.settle(settled); drawHud(); redrawAll(); watchChat(); hearthUpd?.(); if (settled) watchQuit(); if (!settled || D.busy) return;
   const r = s.run!; duelTick(); if (r.prompt && !r.prompt.duel && r.prompt.kind !== 'travel' && r.prompt.kind !== 'depart' && !winOpen('suceso')) eventPrompt();
+  if (r.n === 1 && !r.area && r.place === 'refuge' && r.pending.some(p => p.kind === 'relic' && (p.player === G.you || G.solo)) && told() !== (G.code || 'solo')) { try { localStorage.setItem('eclipsia_told', G.code || 'solo'); } catch { return; } void cine(story.intro).then(refresh); return; } // the phone was reloaded in the middle of the beginning
   if (D.told) { D.told = false; pendKey = ''; }
-  const mine = r.pending.filter(p => p.player === G.you || G.solo || !present(p.player)), pk = mine.filter(p => p.kind !== 'dare').map(p => p.id).join(); if (pk && pk !== pendKey && !r.battle && !r.prompt && !wins.length) { pendKey = pk; picks(false); } if (!pk) pendKey = '';
+  const mine = r.pending.filter(p => p.player === G.you || G.solo || !present(p.player)), pk = mine.filter(p => p.kind !== 'dare').map(p => p.id).join(); if (pk && pk !== pendKey && !r.battle && !r.prompt && !wins.length && !fiveUp()) { pendKey = pk; picks(false); } if (!pk) pendKey = '';
   if (X.after && !winOpen('eleccion')) { if (Date.now() - X.since > 60_000 || mine.length || r.prompt || r.battle) X.after = ''; else if (!r.pending.length) { const to = X.after; X.after = ''; X.exit(to); } }
   namingTick(); hints();
 }
-B.onChange = () => { if (G.s?.stage === 'run') { drawHud(); showAim(); } }; D.onState = refresh; X.onOpen = k => { if (k === 'hearth') act.hearth(); else if (k === 'fish') fishing(); else if (k === 'dare') picks(); else if (market()) shop(k === 'smith' ? 'smith' : 'shop'); };
+five.over = () => { if (G.s?.stage === 'run') refresh(); }; B.onChange = () => { if (G.s?.stage === 'run') { drawHud(); showAim(); } }; D.onState = refresh; X.onOpen = k => { if (k === 'hearth') act.hearth(); else if (k === 'fish') fishing(); else if (k === 'dare') picks(); else if (market()) shop(k === 'smith' ? 'smith' : 'shop'); };
 bindActs(() => goHome()); Object.assign(keys, { menu: () => act.menu(), chat: () => { if (!G.solo) chat(); }, bag: () => B.setMode('bolsa'), danger: () => { B.danger = !B.danger; B.draw(); }, end: () => (document.querySelector('[data-k="fin"]') as HTMLElement | null)?.click(), sheet: () => act.sheet(), map: () => act.map(), journal: () => act.map(), help: () => act.help() });
 /** Keeps the phone awake by the fire, and anywhere else until nobody has touched it for a while. */
 let touched = Date.now(), since = Date.now(), quiet = false; for (const e of ['pointerdown', 'keydown']) document.addEventListener(e, () => { touched = Date.now(); if (quiet) { quiet = false; link?.idle?.(false); } }, { passive: true, capture: true });

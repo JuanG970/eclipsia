@@ -19,7 +19,7 @@ export function dressOf(u: Partial<Unit> & Partial<Npc>): { key: string; dress?:
   if (u.snow) { const d = dressOf({ ...u, snow: undefined }); return { ...d, key: 'snow|' + d.key, snow: true }; }
   if (u.sprite?.startsWith('h:')) { const [, pr, sp, c] = u.sprite.split(':'), n = +c; const d: Dress = { look: { species: sp, skin: n % 5, hair: (n * 3) % 8, hairColor: n % 8, c1: 7, c2: n % 10 }, prof: pr, weapon: ENEMY_WEAPON[pr], metal: '#c87a6a' }; return { key: u.sprite, dress: d }; }
   const own = u.sprite || COMP_ART[(u as Unit).comp || '']; if (own) return { key: own, beast: own };
-  const on = (u as Unit).boot ? 'boot' : (u as Unit).silly, L = on ? { ...u.look!, hat: on } : u.look!, w = u.gear?.weapon ? ITEMS[u.gear.weapon.id] : null, wi = w ? w.icon : u.gear ? 'dagger' : '', metal = w?.set ? SETS[w.set].color : undefined;
+  const on = (u as Unit).boot ? 'boot' : (u as Unit).silly, L = on === 'beard' ? { ...u.look!, hat: `${u.look!.hat || ''}+beard` } : on ? { ...u.look!, hat: on } : u.look!, w = u.gear?.weapon ? ITEMS[u.gear.weapon.id] : null, wi = w ? w.icon : u.gear ? 'dagger' : '', metal = w?.set ? SETS[w.set].color : undefined;
   return { key: ['p', u.prof, L.species, L.skin, L.hair, L.hairColor, L.c1, L.c2, wi, metal || '', L.hat || ''].join('|'), dress: { look: L, prof: u.prof!, weapon: wi, metal } };
 }
 /** The same person without anything on their head. Animals and those who wear nothing give nothing. */

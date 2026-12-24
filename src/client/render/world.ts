@@ -148,10 +148,10 @@ export class World {
   private dropUnit(v: UnitView) { this.unitG.remove(v.root); v.geo.dispose(); (v.mesh.material as THREE.Material).dispose(); (v.xray.material as THREE.Material).dispose(); (v.ring.material as THREE.Material).dispose(); }
   removeUnit(id: string) { const v = this.units.get(id); if (!v) return; this.dropUnit(v); this.units.delete(id); }
   /** Refreshes looks after changing weapon or data. */
-  syncUnit(u: Unit) { const v = this.units.get(u.id); if (!v) return this.addUnit(u); v.u = u; const o = v.bare ? (bareOf(u) as Unit) || u : u, k = dressOf(o).key; if (k !== v.key) { v.key = k; v.sheet = sheetOf(o); const m = v.mesh.material as THREE.MeshLambertMaterial; m.map = v.sheet.map; m.emissiveMap = v.sheet.glow; (v.xray.material as THREE.MeshBasicMaterial).map = v.sheet.map; } return v; }
+  syncUnit(u: Unit) { const v = this.units.get(u.id); if (!v) return this.addUnit(u); v.u = u; const o = v.bare && !u.silly ? (bareOf(u) as Unit) || u : u, k = dressOf(o).key; if (k !== v.key) { v.key = k; v.sheet = sheetOf(o); const m = v.mesh.material as THREE.MeshLambertMaterial; m.map = v.sheet.map; m.emissiveMap = v.sheet.glow; (v.xray.material as THREE.MeshBasicMaterial).map = v.sheet.map; } return v; }
   /** A snowball knocks off whatever they wear on their head. They pick it up a few seconds later. */
   knock(v: UnitView, from: Pt) {
-    if (v.bare || v.npc || v.hold === 'down') return; const c = hatOf(v.u as Unit); if (!c) return; v.bare = true; this.syncUnit(v.u as Unit);
+    if (v.bare || v.npc || v.hold === 'down' || (v.u as Unit).silly) return; const c = hatOf(v.u as Unit); if (!c) return; v.bare = true; this.syncUnit(v.u as Unit);
     const t = texOf(c), m = new THREE.Mesh(new THREE.PlaneGeometry(c.width / PPU, c.height / PPU * YS), new THREE.MeshLambertMaterial({ map: t, alphaTest: 0.5, side: THREE.DoubleSide, emissive: 0x333344 })), dx = Math.sign(v.x - from.x) || 0, dz = Math.sign(v.y - from.y) || 0, n = Math.hypot(dx, dz) || 1, p = v.root.position.clone(), land = this.wx3(Math.round(v.x), Math.round(v.y)); let k = 0;
     this.addDyn(m, dt => {
       k += dt; const f = Math.min(1, k / 0.75), hop = f < 1 ? Math.sin(f * Math.PI) * 0.8 : 0, a = this.yaw + Math.PI / 4; m.position.set(p.x + (dx / n) * 0.42 * f, p.y + (1.45 * v.big) * (1 - f) + (land.y - p.y + 0.14) * f + hop, p.z + (dz / n) * 0.42 * f + 0.02); m.rotation.set(0, a, f < 1 ? f * Math.PI * 4 : 0);

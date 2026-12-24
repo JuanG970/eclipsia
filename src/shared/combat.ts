@@ -1,7 +1,7 @@
-import { BEATS, CONDS, DUOS, ENEMIES, ITEMS, PROFS, SETS, SKILLS, SPECIES, TWISTS } from './content';
+import { BEATS, BLENDS, CONDS, DUOS, ENEMIES, ITEMS, PROFS, SETS, SKILLS, SPECIES, TWISTS } from './content';
 import { at, BREAKABLE, dirTo, DIRS, dist, FLAMMABLE, flood, inside, key, los, Node, pathOf, SOFT, walkable } from './grid';
 import type { Rng } from './rng';
-import { fallNote, fell, harmless } from './content/tricks';
+import { fallNote, fell, harmless, leadGuard, leadMove } from './content/tricks';
 import type { Battle, Element, Ev, GameMap, Pt, SetBonus, SkillDef, Slot, Stat, Stats, Status, StatusId, Tile, TwistDef, Unit } from './types';
 
 export interface Ctx { map: GameMap; units: Unit[]; battle: Battle | null; rng: Rng; ev: Ev[]; /** how full the shared gauge is */ spark?: number; /** how hard the scenery hits enemies here */ rough?: number; loot?: (kind: string, u: Unit, x: number, y: number) => void; gold?: (n: number) => void; onHurt?: (u: Unit, n: number, src: Unit | null) => void; onHelp?: (kind: 'pass' | 'heal' | 'pinz' | 'own' | 'push' | 'up' | 'broke', by: Unit, n: number) => void; onKill?: (killer: Unit | null, dead: Unit, how: string) => void }
@@ -21,10 +21,12 @@ export function setCounts(u: Unit): Record<string, number> {
   for (const g of Object.values(u.gear)) { const s = g && ITEMS[g.id].set; if (s) r[s] = (r[s] || 0) + 1; }
   return r;
 }
+/** What two halves of different sets add up to, if anything. */
+export function blendOf(u: Unit) { const l = Object.entries(setCounts(u)).filter(([, n]) => n >= 2).map(([k]) => k); return l.length < 2 ? undefined : Object.values(BLENDS).find(b => b.pair.every(k => l.includes(k))); }
 export function activeBonuses(u: Unit): SetBonus[] {
   const out: SetBonus[] = [];
   for (const [id, n] of Object.entries(setCounts(u))) { if (n >= 2) out.push(SETS[id].b2); if (n >= 3) out.push(SETS[id].b3); }
-  return out;
+  const bl = blendOf(u); if (bl) out.push(bl.b); return out;
 }
 const KEYS: Stat[] = ['hp', 'mp', 'str', 'mag', 'def', 'res', 'spd', 'skl', 'mov', 'jump'];
 /** Final stats of a unit: base + gear, times set multipliers, plus passives and statuses. */
@@ -45,6 +47,7 @@ export function stats(u: Unit, c: Ctx | null = null): FullStats {
   if (p.includes('bendicion')) s.heal *= 1.4;
   s.crit += Math.floor(s.skl / 2);
   if (u.species === 'nocthar' && c && (c.map.dark || 0) > 0.55) s.crit += 10;
+  if (c && u.team === 1) s.mov += leadMove(c, u);
   if (has(u, 'slow')) { s.mov -= 2; s.spd -= 3; }
   if (has(u, 'haste')) { s.mov += 2; s.spd += 3; }
   if (has(u, 'guard')) { s.def += 4; s.res += 4; }
@@ -211,14 +214,14 @@ export function forecast(c: Ctx, a: Unit, d: Unit, sk: SkillDef, from: Pt = a, i
   if (el === 'luz' && (c.map.biome === 'grieta') && d.team === 1 && !d.boss) { mult *= 1.3; notes.push('Weak to light'); }
   if (sk.special === 'backstab' && side === 'back') { mult *= 2; }
   if (sk.special === 'crescendo') atk += 3 * c.units.filter(u => u !== a && u.team === a.team && alive(u) && dist(u, from) <= 2).length;
-  let guard = useMag ? D.res : D.def; if (sk.special === 'pierce' || sk.sure) guard = Math.floor(guard / 2);
+  let guard = useMag ? D.res : D.def; if (sk.special === 'pierce' || sk.sure) guard = Math.floor(guard / 2); const wall = leadGuard(c, d); if (wall) { guard += wall; notes.push(`Shield-bearer −${wall}`); }
   const dmg = Math.max(1, Math.round((atk - guard) * mult));
   let hits = sk.hits ?? 1;
   if (doubles(sk) && !isCounter) { const diff = A.spd - D.spd; if (diff >= (a.passives.includes('gemela') ? 2 : 4)) hits = 2; if (A.flags.has('triple') && diff >= 12) hits = 3; }
   hits += sk.bites || 0;
   if (isCounter && a.reaction === 'sombra') crit += 20;
   const f: Forecast = { dmg: dmg + (isCounter && a.reaction === 'contragolpe' ? 7 : 0), hits, hit: sk.sure ? 100 : Math.max(5, Math.min(100, hit)), crit: Math.max(0, Math.min(100, crit)), side, adv, el, notes, lethal: false };
-  const left = d.hp + (has(d, 'shield')?.p || 0), floor = brink(d, c.battle?.turn); f.lethal = !floor && f.dmg * f.hits >= left;
+  const left = d.hp + (DUOS[sk.id] ? 0 : has(d, 'shield')?.p || 0), floor = brink(d, c.battle?.turn); f.lethal = !floor && f.dmg * f.hits >= left;
   if (!isCounter && sk.shape === 'single' && !sk.duo) {
     if (canCounter(c, d, a, from, side) && !f.lethal) f.counter = forecast(c, d, a, skillOf(d, 'attack')!, d, true);
     if (dist(from, d) === 1) {
@@ -304,12 +307,13 @@ export function heal(c: Ctx, u: Unit, n: number, by?: Unit) {
   if (!alive(u)) return; const v = Math.min(Math.round(n), maxHp(u) - u.hp); if (v <= 0) return;
   u.hp += v; c.ev.push({ e: 'heal', u: u.id, n: v, hp: u.hp }); if (by) c.onHelp?.('heal', by, v);
 }
-export function hurt(c: Ctx, u: Unit, n: number, o: { src?: Unit | null; el?: Element | 'fall' | 'poison'; crit?: boolean; how?: string } = {}) {
+export function hurt(c: Ctx, u: Unit, n: number, o: { src?: Unit | null; el?: Element | 'fall' | 'poison'; crit?: boolean; how?: string; /** no shield stands in its way */ through?: boolean } = {}) {
   if (!alive(u)) return 0;
   n = Math.max(0, Math.round(n));
   if (u.boss && c.battle?.hold?.left !== undefined && !c.battle.phase) c.battle.hold.left -= n; // whatever stops the blow, it has felt it
   const sh = has(u, 'shield');
-  if (sh && sh.p) { const k = Math.min(sh.p, n); sh.p -= k; n -= k; if (sh.p <= 0) dropStatus(c, u, 'shield'); if (!n) { c.ev.push({ e: 'float', u: u.id, text: 'Absorbed', color: '#a8d8ff' }); return 0; } }
+  if (sh && sh.p && o.through) { dropStatus(c, u, 'shield'); c.ev.push({ e: 'float', u: u.id, text: 'Shield broken!', color: '#ffd76a' }); }
+  else if (sh && sh.p) { const k = Math.min(sh.p, n); sh.p -= k; n -= k; if (sh.p <= 0) dropStatus(c, u, 'shield'); if (!n) { c.ev.push({ e: 'float', u: u.id, text: 'Absorbed', color: '#a8d8ff' }); return 0; } }
   if (u.reaction === 'escudo_mana' && u.mp > 0 && o.src) { const k = Math.min(u.mp, Math.floor(n / 3)); if (k) { u.mp -= k; n -= k; c.ev.push({ e: 'mp', u: u.id, mp: u.mp }); } }
   if (u.hp - n <= 0 && u.reaction === 'ultima_luz' && !u.flags?.ultima && u.hp > 1) { (u.flags ??= {}).ultima = 1; n = u.hp - 1; c.ev.push({ e: 'float', u: u.id, text: 'Last light!', color: '#ffe08a' }); }
   const turn = c.battle?.turn, mark = brink(u, turn);
@@ -414,7 +418,7 @@ function strike(c: Ctx, a: Unit, d: Unit, sk: SkillDef, f: Forecast, melee: bool
     if (g) { const h = Math.floor(n / 2); n -= h; c.ev.push({ e: 'float', u: g.id, text: 'Steps in', color: '#a8c8ff' }); hurt(c, g, Math.max(1, h - Math.floor(stats(g, c).def / 3)), { src: a, el: f.el }); }
   }
   const wet = has(tgt, 'wet') || at(c.map, tgt.x, tgt.y)?.t === 'water';
-  hurt(c, tgt, n, { src: a, el: f.el, crit });
+  const dealt = hurt(c, tgt, n, { src: a, el: f.el, crit, through: !!DUOS[sk.id] }); if (dealt && S.flags.has('sip')) heal(c, a, Math.max(1, dealt / 4));
   if (alive(tgt)) {
     if (f.el === 'hielo' && wet) { dropStatus(c, tgt, 'wet'); addStatus(c, tgt, 'frozen', 1); }
     else if (sk.status && sk.kind === 'attack') addStatus(c, tgt, sk.status, sk.turns || 1, sk.sp);

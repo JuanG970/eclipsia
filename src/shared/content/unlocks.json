@@ -12,5 +12,6 @@
 {"id":"libro","name":"Extra lesson","desc":"Each hero starts with a skill from another trade.","cost":55},
 {"id":"luces","name":"Village item 1","desc":"Decoration for the first refuge.","cost":30,"home":true},
 {"id":"cohetes","name":"Village item 2","desc":"Decoration for the first refuge.","cost":30,"home":true},
-{"id":"estatua","name":"Village item 3","desc":"Decoration for the first refuge.","cost":45,"home":true}
+{"id":"estatua","name":"Village item 3","desc":"Decoration for the first refuge.","cost":45,"home":true},
+{"id":"callings","name":"Second callings","desc":"Every profession has another way to start.","cost":40}
 ]

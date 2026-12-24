@@ -221,3 +221,7 @@ body:has(.velo) #toasts{top:calc(var(--st) + 4px)}@media (max-height:500px) and 
 .dime .fila>.boton{white-space:normal;line-height:1;font-size:19px;min-height:48px}
 @media (max-height:620px) and (orientation:portrait){body:has(#toasts .aviso) .consejo{opacity:0}}@media (max-height:520px) and (orientation:landscape){body:has(#sala) #toasts{top:calc(var(--st) + 92px)}}
 .desc+.boton,h4+.boton{margin-top:8px}.boton+.diario{margin-top:10px}
+
+.set.mezcla{border-image:linear-gradient(var(--c),var(--d)) 1}.oficio{margin-bottom:8px}.carta{position:relative}.carta.senalada{box-shadow:0 0 0 2px #9ae0ff,0 0 18px #58d0ff88}.dedo{display:inline-flex;align-items:center;gap:5px;margin-top:5px;padding:2px 9px 3px;background:#58d0ff;color:#0f1830;font:400 18px/1.1 var(--tit)}.dedo canvas{width:24px;height:auto}
+.envuelto{display:grid;justify-items:center;gap:8px;text-align:center;padding:10px 4px 14px}.envuelto h3{margin:0}.paquete{width:172px;height:172px;display:grid;place-items:center;filter:drop-shadow(0 8px 0 #0006);animation:pulso 1s infinite alternate}.paquete.agitado{animation:agita .5s both}.envuelto .relato{min-height:44px;margin:0}@keyframes agita{0%,100%{transform:none}20%{transform:rotate(-13deg) translateY(-8px)}45%{transform:rotate(12deg)}70%{transform:rotate(-8deg) translateY(-4px)}}
+.quienes .boton small{display:block;font:400 15px/1.15 var(--txt,inherit);opacity:.8}@media (prefers-reduced-motion:reduce){.paquete,.paquete.agitado{animation:none}}

@@ -59,11 +59,11 @@ class BattleCtl {
   // ───────── throwing a friend ─────────
   tossed: string | null = null; /** landings that knock over more than one */ private lanes: Pt[] = [];
   tossable(): Unit[] { const u = this.me; return u && !u.acted ? run()!.units.filter(q => q !== u && q.team === 0 && alive(q) && dist(q, u) === 1 && !q.st.some(s => s.id === 'root')) : []; }
-  startToss(id?: string) {
+  startToss(id?: string, quiet = false) {
     const u = this.me, l = this.tossable(), t = l.find(q => q.id === id) || l.find(q => q.owner !== u?.owner) || l[0]; if (!u || !t || !this.open) return; if (this.mode === 'toss' && this.tossed === t.id && !this.aim) { this.cancel(); return; }
-    this.aim = null; this.going = null; this.item = null; this.look = null; this.mode = 'toss'; this.tossed = t.id; const c = this.ctx(); this.targets = []; this.lanes = []; for (let y = u.y - TOSS; y <= u.y + TOSS; y++) for (let x = u.x - TOSS; x <= u.x + TOSS; x++) if (!validToss(c, u, t, x, y)) { this.targets.push({ x, y }); if (tossHits(c, t, { x, y }).filter(q => q.u.team && !unpushable(c, q.u)).length > 1) this.lanes.push({ x, y }); } sfx('elige'); this.draw();
+    this.aim = null; this.going = null; this.item = null; this.look = null; this.mode = 'toss'; this.tossed = t.id; const c = this.ctx(); this.targets = []; this.lanes = []; for (let y = u.y - TOSS; y <= u.y + TOSS; y++) for (let x = u.x - TOSS; x <= u.x + TOSS; x++) if (!validToss(c, u, t, x, y)) { this.targets.push({ x, y }); if (tossHits(c, t, { x, y }).filter(q => q.u.team && !unpushable(c, q.u)).length > 1) this.lanes.push({ x, y }); } if (!quiet) sfx('elige'); this.draw();
   }
-  private planToss(p: Pt) { const u = this.me!, t = unit(this.tossed)!; this.aim = { kind: 'toss', x: p.x, y: p.y, stand: { x: u.x, y: u.y }, stands: [], rows: [], cells: [p], label: `Toss ${t.name}` }; sfx('elige'); this.draw(); }
+  private planToss(p: Pt, quiet = false) { const u = this.me!, t = unit(this.tossed)!; this.aim = { kind: 'toss', x: p.x, y: p.y, stand: { x: u.x, y: u.y }, stands: [], rows: [], cells: [p], label: `Toss ${t.name}` }; if (!quiet) sfx('elige'); this.draw(); }
   /** What the landing would do, in words. */
   tossText(): string {
     const a = this.aim!, t = unit(this.tossed)!, c = this.ctx(); const l = tossHits(c, t, a).map(h => { const n = h.u.name.split(',')[0]; if (unpushable(c, h.u)) return ''; const r = pushPath({ ...c, units: c.units.map(q => (q === t ? { ...t, x: a.x, y: a.y } : q)) }, h.u, h.dir, 1); return r.void ? `${n} falls into the void` : r.fall >= 2 ? `${n} falls ${r.fall} levels` : r.bump ? `${n} slams into something (3 damage)` : `${n} is shoved back`; }).filter(Boolean);
@@ -100,7 +100,7 @@ class BattleCtl {
     this.aim = { kind: this.item ? 'item' : 'skill', skill: sk || undefined, item: this.item || undefined, x: q.x, y: q.y, stand: s, stands, rows, cells, land, label: this.item ? ITEMS[this.item.id].name : !rows.length && sk!.id === 'attack' ? `Break the ${THINGS[at(run()!.scene.map, q.x, q.y)?.o || ''] || 'obstacle'}` : sk!.name }; this.going = null; sfx('elige'); this.draw(); return true;
   }
   /** Seals, chests and fallen friends. */
-  usable(p: Pt): string | null { const r = run()!, t = at(r.scene.map, p.x, p.y), d = r.units.find(q => q.team === 0 && q.down && same(q, p)); return d ? (r.vows?.includes('down') || (d.flags?.ups || 0) >= 3 ? null : `Help ${d.name} up`) : t?.o === 'seal' ? 'Close the seal' : t?.o === 'chest' ? 'Open the chest' : null; }
+  usable(p: Pt): string | null { const r = run()!, t = at(r.scene.map, p.x, p.y), d = r.units.find(q => q.team === 0 && q.down && same(q, p)); return d ? (r.vows?.includes('down') || (d.flags?.ups || 0) >= 3 ? null : `Help ${d.name} up`) : t?.o === 'seal' ? 'Close the seal' : t?.o === 'chest' ? 'Open' : null; }
   planUse(p: Pt): boolean { const u = this.me, l = this.usable(p); if (!u || !l || u.acted) return false; const st = this.stops(u).filter(s => dist(s, p) === 1); if (!st.length) return false; const s = st.find(q => same(q, u)) || st.sort((a, b) => a.cost - b.cost)[0]; this.aim = { kind: 'use', x: p.x, y: p.y, stand: { x: s.x, y: s.y }, stands: st.map(q => ({ x: q.x, y: q.y })), rows: [], cells: [p], label: l }; this.going = null; sfx('elige'); this.draw(); return true; }
   confirm() {
     const a = this.aim, u = this.me; if (!u || !this.open) return; if (!a) { if (this.going) this.move(this.going); return; }
@@ -186,7 +186,9 @@ class BattleCtl {
     if (!this.open) { this.draw(); return; }
     if (t !== this.turn) { this.turn = t; this.acted = null; const l = this.todo(); this.select(l[0]?.id || null, G.world.byHand); return; }
     if (this.sel && (!u || !alive(u) || u.acted || !mine(u))) { const auto = this.acted === this.sel; this.acted = null; const l = this.todo(); this.select(auto && l.length ? l[0].id : null); return; }
-    if (u && this.mode === 'toss') { this.mode = ''; this.aim = null; }
+    if (u && this.mode === 'toss') { // whatever the other one was doing, this throw is still on unless its friend has gone
+      const at_ = this.aim, id = this.tossed; this.mode = ''; this.aim = null; this.reach = this.moves(u); if (this.tossable().some(q => q.id === id)) { this.startToss(id!, true); if (at_ && this.targets.some(q => same(q, at_))) this.planToss(at_, true); return; } toast(`${unit(id)?.name || 'Your friend'} isn’t next to you anymore`, 'boots');
+    }
     if (u && this.mode.startsWith('duo_') && !this.pairs().some(q => q.sk.id === this.mode)) { this.mode = ''; this.aim = null; toast((run()!.spark || 0) < SPARK ? 'You’ve just done that one together' : 'You can’t do that together right now', 'link'); } // the other one was faster, or fell
     if (u) { const keep = this.aim, m = this.mode, it = this.item, g = this.going; this.reach = this.moves(u); this.targets = this.findTargets(u, m && m !== 'face' && m !== 'bolsa' ? m : 'attack'); if (keep && keep.kind !== 'use') { this.mode = m; this.item = it; if (!this.plan(same(keep, u) ? u : keep, keep.stand)) this.aim = null; } if (g && !this.reach.has(key(g.x, g.y))) this.going = null; if (back && !this.aim && !G.world.byHand) this.see(this.going || u); } // the camera went to look at somebody else's blow
     this.draw();

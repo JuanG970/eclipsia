@@ -91,8 +91,8 @@ function tryRoom(r: Rng, o: GenOpts, simple: boolean, flat = false): Scene | nul
   if (!connected(m, entry, must)) return null;
   const f = flood(m, entry, { mov: 999, jump: 1 }); let land = 0; for (const t of tiles) if (walkable(t)) land++;
   if (f.size < land * 0.72 || f.size < (small ? 30 : 55)) return null;
-  const starts = [...flood(m, entry, { mov: 5, jump: 2 }).values()].filter(p => { const t = T(p.x, p.y); return t.t !== 'water' && t.t !== 'bridge' && !t.o && f.has(key(p.x, p.y)); }).sort((a, b) => a.cost - b.cost).slice(0, 8).map(p => ({ x: p.x, y: p.y }));
-  if (starts.length < 5) return null;
+  const near_ = [...flood(m, entry, { mov: 5, jump: 2 }).values()].filter(p => { const t = T(p.x, p.y); return t.t !== 'water' && t.t !== 'bridge' && !t.o && f.has(key(p.x, p.y)); }).sort((a, b) => a.cost - b.cost).map(p => ({ x: p.x, y: p.y })), first: Pt[] = []; for (const p of near_) if (first.length < 4 && first.every(q => dist(q, p) > 1 && !(p.x - q.x === p.y - q.y))) first.push(p); // never touching, nor one right behind the other from where the camera looks
+  const starts = [...first, ...near_.filter(p => !first.includes(p))].slice(0, 8); if (starts.length < 5) return null;
   return { id: o.id, map: m, exits, npcs: [], name: o.name, kind: o.kind, cleared: false, starts };
 }
 /** Spawn tiles for enemies: reachable, away from the entry. */

@@ -598,6 +598,38 @@
       ]
      }
     ]
+   },
+   "hurry": {
+    "title": "Sample question",
+    "options": [
+     {
+      "text": "Answer 1",
+      "say": [
+       "Sample answer."
+      ],
+      "back": [
+       "Sample comeback."
+      ]
+     },
+     {
+      "text": "Answer 2",
+      "say": [
+       "Sample answer."
+      ],
+      "back": [
+       "Sample comeback."
+      ]
+     },
+     {
+      "text": "Answer 3",
+      "say": [
+       "Sample answer."
+      ],
+      "back": [
+       "Sample comeback."
+      ]
+     }
+    ]
    }
   },
   "help": [
@@ -718,7 +750,38 @@
      "after": "do sample thing 8"
     }
    ]
-  }
+  },
+  "deeds": {
+   "strike": "did a sample thing {times}",
+   "jinx": "did a sample thing {times}",
+   "push": "did a sample thing {times}",
+   "up": "did a sample thing {times}",
+   "snowfight": "did a sample thing {times}",
+   "pinz": "did a sample thing {times}",
+   "flown": "did a sample thing {times}",
+   "toss": "did a sample thing {times}",
+   "falls": "did a sample thing {times}",
+   "kills": "did a sample thing {times}",
+   "dmg": "did a sample thing {times}",
+   "none": "was there"
+  },
+  "hurry": [
+   [
+    "Sample hurry 1."
+   ],
+   [
+    "Sample hurry 2."
+   ],
+   [
+    "Sample hurry 3."
+   ]
+  ],
+  "beard": [
+   "Sample line."
+  ],
+  "jinx": [
+   "Sample line for two!"
+  ]
  },
  "toys": {
   "rockets": {

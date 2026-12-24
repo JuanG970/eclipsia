@@ -9,6 +9,12 @@ export const seasoned = (_e: EnemyDef) => true;
 export const harmless = (_u: Unit) => false;
 export const tollOf = (_u: Unit) => 0;
 export const harmNote = (_u: Unit) => 'Sample note.';
+export const LEADS: Record<string, { name: string; desc: string }> = { sample: { name: 'Sample rule', desc: 'Sample rule for an elite fight.' } };
+export const chooseLead = (_seen: (k: string) => boolean, _crowded: boolean, _r: Ctx['rng']) => 'sample';
+export const inPairs = (_k?: string) => false;
+export const leadNote = (c: Ctx, u: Unit) => (c.battle?.lead?.u === u.id ? LEADS[c.battle.lead.k] : undefined);
+export const leadMove = (_c: Ctx, _u: Unit) => 0;
+export const leadGuard = (_c: Ctx, _u: Unit) => 0;
 export function opening(_c: Ctx) {}
 export function mark(_u: Unit) {}
 export function fallNote(_c: Ctx, _d: Unit, _from: Pt): string { return ''; }

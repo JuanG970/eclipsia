@@ -6,14 +6,17 @@ import { toast } from './show';
 
 /** A hand goes up during a move for two. If both of them tap it, the gauge doesn't start again from zero. */
 let el: HTMLElement | null = null, done = false, timers: number[] = [];
-const close = () => { timers.forEach(clearTimeout); timers = []; el?.remove(); el = null; };
-export function highFive() {
+/** Is there a hand in the air? Whatever opens by itself waits for it. */
+let still = 0; export const fiveUp = () => !!el || Date.now() < still, five = { over: () => {} };
+const close = () => { timers.forEach(clearTimeout); timers = []; const was = !!el; el?.remove(); el = null; if (was) five.over(); };
+/** After a win it stays up a little longer. */
+export function highFive(ms = 3200) {
   close(); done = false; const b = h('button.choca', { 'aria-label': 'High five', onpointerdown: (e: Event) => { e.preventDefault(); hit(); }, onclick: () => hit() }, icon('hand', 62), h('b', null, 'High five!')), me = el = b;
-  document.getElementById('ui')!.append(b); timers.push(window.setTimeout(() => { if (!done && el === me) close(); }, 3200));
+  document.getElementById('ui')!.append(b); timers.push(window.setTimeout(() => { if (!done && el === me) close(); }, ms));
 }
 function hit() {
   if (!el || done) return; done = true; el.classList.add('dada'); sfx('elige'); navigator.vibrate?.(15); G.send({ a: 'clap' });
   timers.push(window.setTimeout(() => { if (el) { close(); if (!G.solo && online(other()) && run()) toast(`${who(other())} left you hanging`, 'hand'); } }, 5000));
 }
 /** The two hands met. */
-export function slap() { if (!el) return; const e = el; el = null; timers.forEach(clearTimeout); timers = []; e.classList.add('si'); setTimeout(() => e.remove(), 420); }
+export function slap() { if (!el) return; const e = el; el = null; timers.forEach(clearTimeout); timers = []; e.classList.add('si'); still = Date.now() + 1100; setTimeout(() => e.remove(), 420); setTimeout(() => five.over(), 1150); }

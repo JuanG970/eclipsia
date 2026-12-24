@@ -11,15 +11,15 @@ void ATTACK;
 import story from '../src/shared/content/story.json';
 const COMPS = story.companions.slice(0, 4).map(c => c.id);
 export interface BotResult { win: boolean; area: number; battles: { area: number; kind: string; obj: string; turns: number; acts: number; downs: number; hp: number }[]; errors: string[]; ecos: number; lvl: number; steps: number; endings: string[] }
-export function playRun(seed: number, o: { solo?: boolean; diff?: number; profs?: string[]; log?: boolean; vows?: string[]; /** nobody has played before */ first?: boolean; onStep?: (s: Session) => void } = {}): BotResult {
+export function playRun(seed: number, o: { solo?: boolean; diff?: number; profs?: string[]; log?: boolean; vows?: string[]; /** nobody has played before */ first?: boolean; /** who starts with the second calling */ alt?: boolean[]; onStep?: (s: Session) => void } = {}): BotResult {
   const r = new Rng(seed), camp: Campaign = newCampaign('BOT' + seed, !!o.solo), errors: string[] = []; let last: Ev[] = [];
   const s = new Session(camp, { emit: e => { last = e; }, save: () => {}, salt: seed }); void last;
   const np = o.solo ? 1 : 2, base = Object.values(PROFS).filter(p => !p.unlock).map(p => p.id);
-  camp.diff = o.diff ?? 1; camp.meta.runs = o.first ? 0 : seed; if (o.vows?.length) camp.vows = o.vows;
+  camp.diff = o.diff ?? 1; camp.meta.runs = o.first ? 0 : seed; if (!o.first) camp.meta.unlocks.push('callings'); if (o.vows?.length) camp.vows = o.vows;
   for (let i = 0; i < np; i++) camp.players[i] = { name: 'P' + i, token: 't' + i, hero: null, comp: null, ready: false, online: true };
   const profs = o.profs || r.shuffle(base), comps = r.shuffle(COMPS);
   const act = (p: number, a: any) => { const e = s.handle(p, a); if (e) errors.push(`${a.a}: ${e}`); return e; };
-  for (let i = 0; i < np; i++) { act(i, { a: 'hero', hero: { name: 'H' + i, pronoun: 'el', prof: profs[i], personality: 'valiente', background: 'aldea', look: { species: r.pick(['aureliano', 'virelio', 'ferrano', 'aeritho', 'nocthar', 'silicario']), skin: 0, hair: 0, hairColor: 0, c1: 0, c2: 0 } } }); act(i, { a: 'comp', comp: comps[i] }); }
+  for (let i = 0; i < np; i++) { act(i, { a: 'hero', hero: { name: 'H' + i, pronoun: 'el', prof: profs[i], personality: 'valiente', background: 'aldea', alt: !o.first && (o.alt?.[i] ?? r.chance(0.5)), look: { species: r.pick(['aureliano', 'virelio', 'ferrano', 'aeritho', 'nocthar', 'silicario']), skin: 0, hair: 0, hairColor: 0, c1: 0, c2: 0 } } }); act(i, { a: 'comp', comp: comps[i] }); }
   for (let i = 0; i < np; i++) act(i, { a: 'ready', v: true });
   const battles: BotResult['battles'] = []; let steps = 0, cur: any = null, acts = 0;
   while (camp.stage === 'run' && steps++ < 6000 && errors.length < 20) {

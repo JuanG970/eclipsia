@@ -1,0 +1,12 @@
+[
+{"id": "blend_1", "pair": ["set_a", "set_b"], "name": "Sample blend 1", "b": {"mult": {"str": 1.1, "mag": 1.1}, "text": "Sample bonus"}},
+{"id": "blend_2", "pair": ["set_a", "set_c"], "name": "Sample blend 2", "b": {"mult": {"str": 1.1, "mag": 1.1}, "text": "Sample bonus"}},
+{"id": "blend_3", "pair": ["set_a", "set_d"], "name": "Sample blend 3", "b": {"mult": {"str": 1.1, "mag": 1.1}, "text": "Sample bonus"}},
+{"id": "blend_4", "pair": ["set_a", "set_e"], "name": "Sample blend 4", "b": {"mult": {"str": 1.1, "mag": 1.1}, "text": "Sample bonus"}},
+{"id": "blend_5", "pair": ["set_b", "set_c"], "name": "Sample blend 5", "b": {"mult": {"str": 1.1, "mag": 1.1}, "text": "Sample bonus"}},
+{"id": "blend_6", "pair": ["set_b", "set_d"], "name": "Sample blend 6", "b": {"mult": {"str": 1.1, "mag": 1.1}, "text": "Sample bonus"}},
+{"id": "blend_7", "pair": ["set_b", "set_e"], "name": "Sample blend 7", "b": {"mult": {"str": 1.1, "mag": 1.1}, "text": "Sample bonus"}},
+{"id": "blend_8", "pair": ["set_c", "set_d"], "name": "Sample blend 8", "b": {"mult": {"str": 1.1, "mag": 1.1}, "text": "Sample bonus"}},
+{"id": "blend_9", "pair": ["set_c", "set_e"], "name": "Sample blend 9", "b": {"mult": {"str": 1.1, "mag": 1.1}, "text": "Sample bonus"}},
+{"id": "blend_10", "pair": ["set_d", "set_e"], "name": "Sample blend 10", "b": {"mult": {"str": 1.1, "mag": 1.1}, "text": "Sample bonus"}}
+]

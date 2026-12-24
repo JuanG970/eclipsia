@@ -3,6 +3,7 @@ import species from './content/species.json';
 import traits from './content/traits.json';
 import reactions from './content/reactions.json';
 import skills from './content/skills.json';
+import blends from './content/blends.json';
 import sets from './content/sets.json';
 import items from './content/items.json';
 import enemies from './content/enemies.json';
@@ -15,7 +16,7 @@ import duos from './content/duos.json';
 import dares from './content/dares.json';
 import vows from './content/vows.json';
 import twists from './content/twists.json';
-import type { ItemDef, ProfDef, SetDef, SkillDef, SpeciesDef, TraitDef, Stats, TwistDef } from './types';
+import type { SetBonus, ItemDef, ProfDef, SetDef, SkillDef, SpeciesDef, TraitDef, Stats, TwistDef } from './types';
 
 export interface EnemyDef {
   id: string; name: string; sprite: string; aspect: 'filo' | 'alcance' | 'arcano'; ai: string; boss?: boolean; stats: Stats;
@@ -31,6 +32,8 @@ export const SKILLS = idx<SkillDef>(skills);
 /** What two characters can only do together, one for each pair of weapon kinds. */
 export const DUOS = idx<SkillDef & { pair: string[] }>(duos);
 export const SETS = idx<SetDef>(sets);
+/** Two pieces of one set and two of another make something that neither set says. */
+export const BLENDS = idx<{ id: string; pair: string[]; name: string; b: SetBonus }>(blends);
 export const ITEMS = idx<ItemDef>(items);
 export const ENEMIES = idx<EnemyDef>(enemies);
 export const CONDS = idx<{ id: string; name: string; desc: string; icon: string }>(conditions);
