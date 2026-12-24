@@ -1,0 +1,130 @@
+import { act, alive, area, breakProp, canStop, Ctx, dropStatus, addStatus, endPhase, forecast, has, healAmount, hurt, inRange, maxHp, moveRange, moveUnit, num, push, setTile, skillOf, startPhase, stats, targetsOf, tickSurfaces, validAct, weapon } from './combat';
+import { ENEMIES } from './content';
+import { bossTurn } from './content/bosses';
+import { at, DIRS, dirTo, dist, flood, key, walkable } from './grid';
+import type { Pt, Telegraph, Unit } from './types';
+
+interface Plan { x: number; y: number; skill?: string; tx?: number; ty?: number; score: number }
+/** Scores every reachable tile and every useful action from it. Shared by enemies and by the helper that plays absent heroes. */
+export function plan(c: Ctx, u: Unit): Plan {
+  const ox = u.x, oy = u.y, foes = c.units.filter(o => o.team !== u.team && alive(o)), pals = c.units.filter(o => o.team === u.team && alive(o));
+  const reach = u.moved ? new Map([[key(u.x, u.y), { x: u.x, y: u.y, cost: 0, prev: -1 }]]) : moveRange(c, u);
+  const tn = has(u, 'taunt'), taunter = tn && foes.find(f => num(f) === tn.p), ai = u.ai || 'hero';
+  const df = distField(c, u, foes), w = weapon(u), hurtF = 1 - u.hp / maxHp(u);
+  let best: Plan = { x: ox, y: oy, score: -1e9 }; const bold = u.team === 1 || (c.battle?.turn ?? 0) > 8; // enemies never stand there out of fear
+
+  const skills = ['attack', ...u.skills].map(id => skillOf(u, id)!).filter(s => s && u.mp >= s.mp);
+  for (const n of reach.values()) {
+    if (!canStop(c, u, n.x, n.y)) continue;
+    const t = at(c.map, n.x, n.y)!; u.x = n.x; u.y = n.y;
+    let base = 0; const near = Math.min(9, ...foes.map(f => dist(f, n)));
+    base += t.h * (ai === 'sniper' || ai === 'kite' ? 0.9 : 0.35); if (t.o === 'bush') base += 1.2;
+    if (t.s === 'fire') base -= 7; if (t.s === 'poison') base -= 4; if (t.o === 'shroom' && !ENEMIES[u.prof]?.spores && foes.length) base -= 3; if (t.t === 'water') base -= 1.5; if (t.o === 'trap' && u.team === 0) base -= 0;
+    if (t.o === 'bloom') base += hurtF * 6;
+    if (c.battle?.tele.length) for (const g of c.battle.tele) if (u.team === 0 && g.tiles.some(p => p.x === n.x && p.y === n.y)) base -= g.dmg * 1.6;
+    if (['sniper', 'kite', 'caster', 'healer'].includes(ai) || (u.team === 0 && w.max > 1)) base += Math.min(near, w.max) * 0.8; 
+    if (u.team === 0 && hurtF > 0.6) base += near * 0.6;
+    if (pals.some(p => p !== u && dist(p, n) === 1)) base += u.team === 0 ? 0.8 : 0.3;
+    base -= n.cost * 0.05;
+    const idle = base - (df.get(key(n.x, n.y)) ?? 60) * (ai === 'healer' ? 0.4 : 0.9);
+    if (idle - 14 > best.score) best = { x: n.x, y: n.y, score: idle - 14 };
+    for (const sk of skills) {
+      const cand: Pt[] = [];
+      if (sk.shape.startsWith('self')) cand.push({ x: n.x, y: n.y });
+      else if (sk.shape === 'line') DIRS.forEach(d => cand.push({ x: n.x + d.x, y: n.y + d.y }));
+      else if (sk.kind === 'support' && sk.id !== 'nana') pals.forEach(p => cand.push(p === u ? { x: n.x, y: n.y } : p));
+      else if (sk.kind === 'terrain') continue;
+      else foes.forEach(f => { cand.push(f); if (sk.shape === 'cross') DIRS.forEach(d => cand.push({ x: f.x + d.x, y: f.y + d.y })); });
+      for (const p of cand) {
+        if (validAct(c, u, sk.id, p.x, p.y)) continue;
+        if (taunter && sk.kind === 'attack' && sk.shape === 'single' && !(taunter.x === p.x && taunter.y === p.y)) continue;
+        let v = evalAct(c, u, sk.id, p, ai); if (v < 1 && sk.kind === 'attack' && bold) { const ts = targetsOf(c, u, sk, u, p); if (ts.length && ts.every(t => t.team !== u.team)) v = 1; } if (v <= 0) continue;
+        const s = base + v + c.rng.next() * 0.8;
+        if (s > best.score) best = { x: n.x, y: n.y, skill: sk.id, tx: p.x, ty: p.y, score: s };
+      }
+    }
+  }
+  u.x = ox; u.y = oy; return best;
+}
+function evalAct(c: Ctx, u: Unit, id: string, p: Pt, ai: string): number {
+  const sk = skillOf(u, id)!, ts = targetsOf(c, u, sk, u, p); if (!ts.length) return 0;
+  let v = 0;
+  if (sk.kind === 'attack') {
+    for (const t of ts) {
+      const f = forecast(c, u, t, sk, u), sg = t.team === u.team ? -1.6 : 1, ex = Math.min(t.hp + 2, f.dmg * f.hits * (1 + f.crit / 100)) * f.hit / 100;
+      let s = ex + (f.lethal ? 14 * f.hit / 100 : 0) + (1 - t.hp / maxHp(t)) * 3;
+      if (f.pincer) s += f.pincer.dmg; if (f.push === 'Falls into the void') s += t.team === 1 ? 25 : 6; else if (f.push?.startsWith('Falls')) s += 6;
+      if (sk.status && !has(t, sk.status)) s += { root: 2, slow: 2, burn: 3, poison: 3, acid: 2.5, mark: 1.5, stun: 7 }[sk.status as string] ?? 1;
+      if (ai === 'assassin') s += (t.kind === 'hero' ? 1 : 0) + (stats(t, c).def < 5 ? 3 : 0) + (f.side === 'back' ? 4 : 0);
+      if (ai === 'caster' && weapon(t).aspect === 'arcano') s += 1.5;
+      if (f.counter) s -= Math.min(u.hp, f.counter.dmg * f.counter.hits * f.counter.hit / 100) * (u.team === 0 ? 0.7 : 0.35) + (f.counter.lethal ? (u.team === 0 ? 10 : 2) : 0);
+      v += s * sg;
+    }
+    v += 6 - sk.mp * 0.35;
+  } else {
+    if (sk.heal || sk.special === 'rewind') { const a = sk.heal ? healAmount(c, u, sk) : 8; for (const t of ts) { const miss = maxHp(t) - t.hp; if (miss >= Math.min(6, maxHp(t) * 0.3)) v += Math.min(a, miss) * (t.hp / maxHp(t) < 0.45 ? 1.8 : 1) + (ai === 'healer' ? 4 : 0); } }
+    if (sk.special === 'again') { for (const t of ts) v += t.hp / maxHp(t) > 0.4 ? 14 : 0; }
+    if (sk.special === 'cleanse') for (const t of ts) { const n = t.st.filter(s => ['burn', 'poison', 'slow', 'acid', 'root'].includes(s.id)).length; if (n) v += n * 2.5 + 2; }
+    if (sk.status && !sk.heal && c.units.some(o => o.team !== u.team && alive(o) && dist(o, u) < 6)) for (const t of ts) if (!has(t, sk.status)) v += { bless: 2.6, guard: 2, shield: 4, haste: 1.5, taunt: 2.5, frozen: 6 }[sk.status as string] ?? 1;
+    v -= sk.mp * 0.3;
+  }
+  return v;
+}
+function distField(c: Ctx, u: Unit, foes: Unit[]): Map<number, number> {
+  const r = new Map<number, number>(), j = stats(u, c).jump;
+  const goals: Pt[] = u.team === 0 && c.battle?.obj.k === 'seals' && u.id.length ? sealTiles(c) : foes;
+  for (const g of goals.length ? goals : foes) for (const n of flood(c.map, g, { mov: 40, jump: j + 1 }).values()) { const k = key(n.x, n.y); if ((r.get(k) ?? 99) > n.cost) r.set(k, n.cost); }
+  return r;
+}
+export const sealTiles = (c: Ctx): Pt[] => { const o: Pt[] = []; c.map.tiles.forEach((t, i) => { if (t.o === 'seal') o.push({ x: i % c.map.w, y: Math.floor(i / c.map.w) }); }); return o; };
+
+/** Runs the plan for one unit, returns when it is done. */
+export function runUnit(c: Ctx, u: Unit) {
+  if (!alive(u) || (u.moved && u.acted)) return;
+  const p = plan(c, u);
+  if ((p.x !== u.x || p.y !== u.y) && !u.moved) { moveUnit(c, u, p.x, p.y); if (!alive(u)) return; }
+  if (!u.acted && p.skill && !validAct(c, u, p.skill, p.tx!, p.ty!)) act(c, u, p.skill, p.tx!, p.ty!);
+  else if (!u.acted) {
+    // the plan fell through (a trap, a shove): attack whatever is at hand
+    u.moved = true; const q = plan(c, u); if (q.skill && !validAct(c, u, q.skill, q.tx!, q.ty!)) act(c, u, q.skill, q.tx!, q.ty!);
+    else { const foe = c.units.filter(o => o.team !== u.team && alive(o)).sort((a, b) => dist(a, u) - dist(b, u))[0]; if (foe) { u.f = dirTo(u, foe); c.ev.push({ e: 'face', u: u.id, f: u.f }); } }
+  }
+  u.moved = u.acted = true;
+}
+export function enemyPhase(c: Ctx, over: () => boolean) {
+  const b = c.battle!;
+  resolveTelegraphs(c); if (over()) return;
+  startPhase(c, 1); if (over()) return;
+  for (const u of c.units.filter(o => o.team === 1).sort((a, z) => (a.boss ? 1 : 0) - (z.boss ? 1 : 0))) {
+    if (!alive(u) || !c.units.includes(u)) continue;
+    if (u.flags?.idle) { const heroes = c.units.filter(o => o.team === 0 && alive(o)); if (b.turn < 3 && !heroes.some(h => dist(h, u) <= stats(u, c).mov + weapon(u).max)) { u.moved = u.acted = true; continue; } u.flags.idle = 0; }
+    if (u.boss) bossTurn(c, u);
+    const seen = c.ev.length; runUnit(c, u); if (over()) return;
+    if (alive(u)) unstick(c, u, c.ev.slice(seen).some(e => e.e === 'act'));
+    if (u.boss && b.turn % 2 === 0 && u.phase2 && alive(u)) { u.acted = u.moved = false; runUnit(c, u); if (over()) return; }
+  }
+  endPhase(c, 1);
+}
+/** Burnt bridges and raised ground can cut an enemy off. After three turns of that it leaps back in, so no fight can stall. */
+function unstick(c: Ctx, u: Unit, acted: boolean) {
+  const us = c.units.filter(o => o.team === 0 && alive(o)), f = (u.flags ??= {}); if (!us.length || !stats(u, c).mov) return;
+  const ground = us.map(o => flood(c.map, o, { mov: 999, jump: stats(o, c).jump })), met = ground.some(g => DIRS.some(d => g.has(key(u.x + d.x, u.y + d.y))));
+  if (acted && met) { f.lost = 0; return; } f.lost = (f.lost || 0) + 1; if (f.lost < 3) return;
+  const spot = ground.flatMap(g => [...g.values()]).filter(n => canStop(c, u, n.x, n.y) && at(c.map, n.x, n.y)!.t !== 'water' && !at(c.map, n.x, n.y)!.s && us.every(o => dist(o, n) > 1)).sort((a, b) => dist(a, u) + a.cost - dist(b, u) - b.cost)[0]; if (!spot) return;
+  f.lost = 0; u.x = spot.x; u.y = spot.y; c.ev.push({ e: 'move', u: u.id, path: [{ x: u.x, y: u.y }], f: u.f });
+}
+function resolveTelegraphs(c: Ctx) {
+  const b = c.battle!, l = b.tele; if (!l.length) return; b.tele = []; c.ev.push({ e: 'tele', list: [] });
+  for (const t of l) {
+    const by = c.units.find(u => u.id === t.by); if (!by) continue;
+    c.ev.push({ e: 'banner', text: t.name, kind: 'small' }); for (const p of t.tiles) c.ev.push({ e: 'fx', k: 'tele:' + (t.el || ''), x: p.x, y: p.y }); c.ev.push({ e: 'shake', n: 6 });
+    const set = new Set(t.tiles.map(p => key(p.x, p.y)));
+    for (const u of [...c.units]) if (u.team === 0 && alive(u) && set.has(key(u.x, u.y))) { const s = stats(u, c); hurt(c, u, Math.max(3, t.dmg - Math.floor((t.el ? s.res : s.def) / 2)), { src: by, el: t.el }); if (t.push && alive(u)) push(c, u, dirTo(by, u), t.push, by); if (t.st) addStatus(c, u, t.st, 2); }
+    for (const p of t.tiles) if (at(c.map, p.x, p.y)?.o === 'crystal' && t.el) breakProp(c, p.x, p.y, by);
+  }
+}
+export const spawnNear = (c: Ctx, p: Pt, r = 5): Pt | null => { const f: Pt[] = []; for (let y = 0; y < c.map.h; y++) for (let x = 0; x < c.map.w; x++) { const t = at(c.map, x, y)!; if (dist(p, { x, y }) <= r && dist(p, { x, y }) > 1 && walkable(t) && !t.o && t.t !== 'water' && !c.units.some(u => u.x === x && u.y === y)) f.push({ x, y }); } return f.length ? c.rng.pick(f) : null; };
+let spawner: ((id: string, lvl: number, p: Pt) => Unit) | null = null;
+export const setSpawner = (f: typeof spawner) => { spawner = f; };
+export function spawn(c: Ctx, id: string, lvl: number, p: Pt) { const u = spawner!(id, lvl, p); u.moved = u.acted = true; c.units.push(u); c.ev.push({ e: 'spawn', unit: JSON.parse(JSON.stringify(u)) }); return u; }
+export { ENEMIES, tickSurfaces, dropStatus, area, inRange };

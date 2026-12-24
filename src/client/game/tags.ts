@@ -1,0 +1,33 @@
+import { STATUS } from '../../shared/content';
+import { maxHp } from '../../shared/combat';
+import type { Pt, Unit } from '../../shared/types';
+import { h, icon } from '../ui/dom';
+import { G, mine, run } from './app';
+import type { UnitView } from '../render/world';
+const root = () => document.getElementById('tags')!;
+interface Tag { el: HTMLElement; bar: HTMLElement; lag: HTMLElement; num: HTMLElement; st: HTMLElement; key: string; ghost: number }
+const tags = new Map<string, Tag>(); const floats: { el: HTMLElement; id?: string; p?: Pt; t: number; d: number; slot: number }[] = []; const says = new Map<string, { el: HTMLElement; t: number }>();
+export const ST_ICON: Record<string, string> = { burn: 'fire', poison: 'acid', wet: 'drop', frozen: 'ice', slow: 'clock', guard: 'shield', haste: 'stat_spd', bless: 'hymn', shield: 'halo', mark: 'aim', taunt: 'shout', stun: 'stop', regen: 'heal', root: 'roots', acid: 'flask' };
+export let danger = new Set<string>(); export const setTargets = (s: Set<string>) => { danger = s; };
+function draw(v: UnitView, t: Tag) {
+  const u = v.u as Unit, mx = Math.max(1, v.maxShown), hp = Math.max(0, v.hpShown), st = u.st?.filter(s => STATUS[s.id]) || []; const k = [hp, mx, st.map(s => s.id + s.n + (s.p || '')).join(), v.team, u.owner, u.acted, danger.has(u.id), !!run()?.battle].join('|'); if (k === t.key) return; t.key = k;
+  t.el.className = 'tag ' + (v.team ? 'malo' : u.owner === G.you || G.solo ? 'mio' : 'suyo') + (u.boss ? ' jefe' : '') + (danger.has(u.id) ? ' blanco' : '') + (v.team === 0 && u.acted && run()?.battle?.phase === 0 ? ' hecho' : '') + (run()?.battle ? '' : ' paz');
+  t.bar.style.width = t.lag.style.width = (hp / mx) * 100 + '%'; t.num.textContent = String(hp); t.st.replaceChildren(...st.slice(0, 4).map(s => icon(ST_ICON[s.id] || 'star', 15, STATUS[s.id].good ? 'bien' : 'mal')));
+}
+/** Runs once per frame: keeps every label glued to its unit. */
+export function updateTags(dt: number) {
+  const w = G.world, W = w.el.clientWidth, live = new Set<string>();
+  for (const v of w.units.values()) { if (v.npc || v.dead || (v.u as Unit).down) continue; live.add(v.id); let t = tags.get(v.id); if (!t) { const bar = h('i'), lag = h('b'), num = h('span'), st = h('div.st'); t = { el: h('div.tag', null, st, h('div.vida', null, lag, bar), num), bar, lag, num, st, key: '', ghost: 0 }; tags.set(v.id, t); root().append(t.el); } draw(v, t); const p = w.unitScreen(v.id, v.big > 1.3 ? 1.95 : 1.82)!; t.el.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-100%)`; }
+  for (const [k, t] of tags) if (!live.has(k)) { t.el.remove(); tags.delete(k); }
+  for (let i = floats.length - 1; i >= 0; i--) { const f = floats[i]; f.t += dt; const p = f.id && w.units.has(f.id) ? w.unitScreen(f.id, 1.5) : f.p ? w.screen(w.wx3(f.p.x, f.p.y).setY(w.wx3(f.p.x, f.p.y).y + 1.3)) : null; if (f.t > f.d || !p) { f.el.remove(); floats.splice(i, 1); continue; } if (f.t >= 0) { f.el.style.transform = `translate(${p.x.toFixed(1)}px,${(p.y - f.slot * 22 - 26 * Math.min(1, f.t * 3) ** 0.5).toFixed(1)}px) translate(-50%,-50%)`; f.el.style.opacity = String(Math.min(1, (f.d - f.t) * 4)); } }
+  for (const [k, s] of says) { s.t -= dt; const p = w.unitScreen(k, 2.05); if (s.t <= 0 || !p) { s.el.remove(); says.delete(k); continue; } const bw = s.el.offsetWidth / 2 + 6, x = Math.max(bw, Math.min(W - bw, p.x)); s.el.style.transform = `translate(${x.toFixed(1)}px,${Math.max(s.el.offsetHeight + 58, p.y).toFixed(1)}px) translate(-50%,-100%)`; s.el.style.setProperty('--px', (p.x - x).toFixed(0) + 'px'); }
+}
+export function floatText(id: string, text: string, cls = '', color?: string) {
+  const v = G.world.units.get(id), el = h('div.flota.' + (cls || 'n'), { style: color ? `color:${color}` : '' }, text); root().append(el); const near = floats.filter(f => f.id === id && f.t < 0.55); el.style.opacity = '0';
+  floats.push({ el, id, p: v ? { x: v.x, y: v.y } : undefined, t: 0, d: cls === 'nombre' ? 1 : cls === 'dano' || cls === 'crit' ? 0.95 : 1.35, slot: near.length ? Math.max(...near.map(f => f.slot)) + 1 : 0 });
+}
+export function say(id: string, text: string) { says.get(id)?.el.remove(); const el = h('div.globo', { onclick: () => { const s = says.get(id); if (s) s.t = 0; } }, text); root().append(el); says.set(id, { el, t: 2.4 + text.length * 0.055 }); }
+export function emoteFx(id: string, k: string) { const e = h('div.flota.emo', null, icon(k === 'fuego' ? 'fire' : k, 38)); root().append(e); floats.push({ el: e, id, t: 0, d: 2, slot: 0 }); }
+export const clearTags = () => { tags.forEach(t => t.el.remove()); tags.clear(); floats.splice(0).forEach(f => f.el.remove()); says.forEach(s => s.el.remove()); says.clear(); };
+export const maxOf = (u: Unit) => (u.look || u.gear ? maxHp(u) : 1);
+export { mine };

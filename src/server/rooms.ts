@@ -1,0 +1,92 @@
+import { createHash, randomBytes, randomInt } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, copyFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { WebSocket } from 'ws';
+import { newCampaign, SAVE_VERSION, Session } from '../shared/session';
+import type { Campaign, Ev } from '../shared/types';
+
+const ALPHA = 'BCDFGHJKLMNPQRSTVWXZ'; // no vowels: codes never spell anything
+const GRACE = 15_000, IDLE = 3600_000, MAX_ROOMS = 200;
+interface Client { ws: WebSocket; room?: Room; slot: number; budget: number; alive: boolean; last: number }
+
+/** One JSON file per campaign: checksum, atomic rename and a previous copy in case the last one is damaged. */
+export class Store {
+  constructor(private dir: string) { mkdirSync(dir, { recursive: true }); }
+  private f(code: string) { return join(this.dir, code + '.json'); }
+  exists(code: string) { return existsSync(this.f(code)) || existsSync(this.f(code) + '.bak'); }
+  write(c: Campaign) {
+    const body = JSON.stringify(c), sum = createHash('sha256').update(body).digest('hex').slice(0, 16), f = this.f(c.code);
+    writeFileSync(f + '.tmp', JSON.stringify({ v: SAVE_VERSION, sum }) + '\n' + body);
+    if (existsSync(f)) copyFileSync(f, f + '.bak'); renameSync(f + '.tmp', f);
+  }
+  read(code: string): Campaign | null {
+    for (const f of [this.f(code), this.f(code) + '.bak']) {
+      try { const t = readFileSync(f, 'utf8'), i = t.indexOf('\n'), h = JSON.parse(t.slice(0, i)), body = t.slice(i + 1);
+        if (createHash('sha256').update(body).digest('hex').slice(0, 16) !== h.sum) throw new Error('checksum'); return migrate(JSON.parse(body)); } catch (e: any) { if (e.code !== 'ENOENT') console.error('save damaged', f, e.message); }
+    }
+    return null;
+  }
+}
+export function migrate(c: Campaign): Campaign { if (c.v > SAVE_VERSION) throw new Error('save from a newer version'); c.v = SAVE_VERSION; c.chat ??= []; return c; }
+
+class Room {
+  s: Session; clients = new Set<Client>(); dirty = false; timer: NodeJS.Timeout | null = null; touched = Date.now(); grace = new Map<number, NodeJS.Timeout>();
+  constructor(public c: Campaign, private store: Store, private graceMs: number) {
+    c.players.forEach(p => p && (p.online = false));
+    this.s = new Session(c, { emit: ev => this.broadcast(ev), save: () => this.save() });
+  }
+  save() { this.dirty = true; this.touched = Date.now(); this.timer ??= setTimeout(() => { this.timer = null; this.flush(); }, 250); }
+  flush() { if (!this.dirty) return; try { this.store.write(this.c); this.dirty = false; } catch (e) { console.error('save failed', this.c.code, e); } }
+  broadcast(ev: Ev[]) { const m = JSON.stringify({ t: 'state', ev, state: this.s.view() }); for (const c of this.clients) if (c.ws.readyState === 1) c.ws.send(m); }
+  enter(cl: Client, slot: number) {
+    const g = this.grace.get(slot); if (g) { clearTimeout(g); this.grace.delete(slot); }
+    for (const o of this.clients) if (o.slot === slot && o !== cl) { o.ws.send(JSON.stringify({ t: 'kicked' })); o.room = undefined; this.clients.delete(o); o.ws.close(4001); }
+    const p = this.c.players[slot]!, was = p.online; p.online = true; p.resting = false; cl.room = this; cl.slot = slot; this.clients.add(cl); this.touched = Date.now();
+    cl.ws.send(JSON.stringify({ t: 'joined', code: this.c.code, token: p.token, you: slot }));
+    this.broadcast(was ? [] : [{ e: 'toast', text: `${p.name} is here` }]); this.save();
+  }
+  leave(cl: Client) {
+    this.clients.delete(cl); const slot = cl.slot; if ([...this.clients].some(o => o.slot === slot)) return;
+    // short drops are forgiven before the other player takes over
+    this.grace.set(slot, setTimeout(() => { this.grace.delete(slot); const p = this.c.players[slot]; if (!p) return; p.online = false; this.s.ev = []; if (this.c.run && this.clients.size) this.s.settle(); this.broadcast([{ e: 'toast', text: `${p.name} lost connection. You can move their units` }, ...this.s.ev]); this.save(); }, this.graceMs));
+  }
+}
+export class Rooms {
+  rooms = new Map<string, Room>(); store: Store; made: number[] = [];
+  constructor(dir: string, private graceMs = GRACE) {
+    this.store = new Store(join(dir, 'campaigns'));
+    setInterval(() => { for (const [k, r] of this.rooms) if (!r.clients.size && Date.now() - r.touched > IDLE) { r.flush(); this.rooms.delete(k); } }, 60_000).unref();
+  }
+  flush() { this.rooms.forEach(r => r.flush()); }
+  private get(code: string): Room | null { let r = this.rooms.get(code); if (!r) { const c = this.store.read(code); if (!c) return null; r = new Room(c, this.store, this.graceMs); this.rooms.set(code, r); } return r; }
+  connect(ws: WebSocket) {
+    const cl: Client = { ws, slot: -1, budget: 60, alive: true, last: Date.now() };
+    const beat = setInterval(() => { if (!cl.alive) { ws.terminate(); return; } cl.alive = false; ws.ping(); }, 20_000);
+    ws.on('pong', () => { cl.alive = true; }); ws.on('error', () => {}); ws.on('close', () => { clearInterval(beat); cl.room?.leave(cl); });
+    ws.on('message', raw => {
+      const now = Date.now(); cl.budget = Math.min(60, cl.budget + (now - cl.last) / 1000 * 20) - 1; cl.last = now; cl.alive = true; if (cl.budget < 0) return;
+      let m: any; try { m = JSON.parse(String(raw)); } catch { return; }
+      try { this.onMsg(cl, m); } catch (e) { console.error('message failed', e); ws.send(JSON.stringify({ t: 'err', msg: 'Something went wrong' })); }
+    });
+  }
+  private onMsg(cl: Client, m: any) {
+    const err = (msg: string) => cl.ws.send(JSON.stringify({ t: 'err', msg, n: m.n })), name = String(m.name || '').trim().slice(0, 16);
+    if (m.t === 'hi') { cl.ws.send(JSON.stringify({ t: 'hi' })); return; }
+    if (m.t === 'create') {
+      if (!name) return err('Type your name'); const now = Date.now(); this.made = this.made.filter(t => now - t < 3600e3); if (this.made.length > 60 || this.rooms.size > MAX_ROOMS) return err('Too many rooms right now');
+      let code = ''; do code = Array.from({ length: 5 }, () => ALPHA[randomInt(ALPHA.length)]).join(''); while (this.store.exists(code) || this.rooms.has(code)); this.made.push(now);
+      const c = newCampaign(code, false); c.players[0] = { name, token: tok(), hero: null, comp: null, ready: false }; const r = new Room(c, this.store, this.graceMs); this.rooms.set(code, r); if (cl.room) cl.room.leave(cl); r.enter(cl, 0); return;
+    }
+    if (m.t === 'join') {
+      const code = String(m.code || '').toUpperCase().replace(/[^A-Z]/g, ''); if (code.length !== 5) return err('The code is 5 letters'); const r = this.get(code); if (!r) return err('That room doesn’t exist');
+      const ps = r.c.players; let i = m.token ? ps.findIndex(p => p && p.token === m.token) : -1;
+      if (i < 0 && Number.isInteger(m.claim) && ps[m.claim] && !ps[m.claim]!.online) { i = m.claim; ps[i]!.token = tok(); }
+      if (i < 0) { i = ps.findIndex(p => !p); if (i >= 0) { if (!name) return err('Type your name'); if (r.c.stage !== 'lobby') return err('That game already started'); ps[i] = { name, token: tok(), hero: null, comp: null, ready: false }; } }
+      if (i < 0) { cl.ws.send(JSON.stringify({ t: 'full', code, slots: ps.map((p, k) => ({ i: k, name: p!.name, online: !!p!.online })) })); return; }
+      if (cl.room && cl.room !== r) cl.room.leave(cl); r.enter(cl, i); return;
+    }
+    if (m.t === 'a') { if (!cl.room || typeof m.a !== 'object' || !m.a) return err('Join a room first'); const e = cl.room.s.handle(cl.slot, m.a); if (e) err(e); return; }
+    if (m.t === 'leave') { cl.room?.leave(cl); cl.room = undefined; }
+  }
+}
+const tok = () => randomBytes(12).toString('base64url');

@@ -1,0 +1,352 @@
+{
+ "texts": {
+  "start": "The run begins.",
+  "gift": "Starting gift",
+  "trunk": "Extra gear",
+  "lost": "The run is over",
+  "bossLoot": "Boss reward"
+ },
+ "intro": [
+  {
+   "text": "Placeholder introduction."
+  }
+ ],
+ "companions": [
+  {
+   "id": "comp_a",
+   "name": "Companion A",
+   "prof": "guardian",
+   "species": "ferrano",
+   "pronoun": "elle",
+   "tag": "Placeholder.",
+   "bio": "Placeholder.",
+   "look": {
+    "species": "ferrano",
+    "skin": 0,
+    "hair": 0,
+    "hairColor": 0,
+    "c1": 0,
+    "c2": 1
+   },
+   "talk": [
+    "Placeholder line."
+   ],
+   "camp": "Placeholder campfire story."
+  },
+  {
+   "id": "comp_b",
+   "name": "Companion B",
+   "prof": "arquero",
+   "species": "aeritho",
+   "pronoun": "elle",
+   "tag": "Placeholder.",
+   "bio": "Placeholder.",
+   "look": {
+    "species": "aeritho",
+    "skin": 1,
+    "hair": 1,
+    "hairColor": 1,
+    "c1": 1,
+    "c2": 2
+   },
+   "talk": [
+    "Placeholder line."
+   ],
+   "camp": "Placeholder campfire story."
+  },
+  {
+   "id": "comp_c",
+   "name": "Companion C",
+   "prof": "sanador",
+   "species": "virelio",
+   "pronoun": "elle",
+   "tag": "Placeholder.",
+   "bio": "Placeholder.",
+   "look": {
+    "species": "virelio",
+    "skin": 2,
+    "hair": 2,
+    "hairColor": 2,
+    "c1": 2,
+    "c2": 3
+   },
+   "talk": [
+    "Placeholder line."
+   ],
+   "camp": "Placeholder campfire story."
+  },
+  {
+   "id": "comp_d",
+   "name": "Companion D",
+   "prof": "alquimista",
+   "species": "nocthar",
+   "pronoun": "elle",
+   "tag": "Placeholder.",
+   "bio": "Placeholder.",
+   "look": {
+    "species": "nocthar",
+    "skin": 3,
+    "hair": 3,
+    "hairColor": 3,
+    "c1": 3,
+    "c2": 4
+   },
+   "talk": [
+    "Placeholder line."
+   ],
+   "camp": "Placeholder campfire story."
+  }
+ ],
+ "refuges": [
+  {
+   "npcs": [
+    {
+     "id": "shop0",
+     "name": "Shopkeeper",
+     "x": 2,
+     "y": 3,
+     "f": 1,
+     "role": "shop",
+     "sprite": "shopkeeper",
+     "lines": [
+      "Placeholder line."
+     ]
+    },
+    {
+     "id": "smith0",
+     "name": "Smith",
+     "x": 6,
+     "y": 3,
+     "f": 1,
+     "role": "smith",
+     "sprite": "smith",
+     "lines": [
+      "Placeholder line."
+     ]
+    },
+    {
+     "id": "talk0",
+     "name": "Villager",
+     "x": 2,
+     "y": 6,
+     "f": 0,
+     "role": "talk",
+     "sprite": "villager",
+     "lines": [
+      "First line.",
+      "Second line."
+     ]
+    }
+   ]
+  },
+  {
+   "npcs": [
+    {
+     "id": "shop1",
+     "name": "Shopkeeper",
+     "x": 2,
+     "y": 3,
+     "f": 1,
+     "role": "shop",
+     "sprite": "shopkeeper",
+     "lines": [
+      "Placeholder line."
+     ]
+    },
+    {
+     "id": "smith1",
+     "name": "Smith",
+     "x": 6,
+     "y": 3,
+     "f": 1,
+     "role": "smith",
+     "sprite": "smith",
+     "lines": [
+      "Placeholder line."
+     ]
+    },
+    {
+     "id": "talk1",
+     "name": "Villager",
+     "x": 2,
+     "y": 6,
+     "f": 0,
+     "role": "talk",
+     "sprite": "villager",
+     "lines": [
+      "First line.",
+      "Second line."
+     ]
+    }
+   ],
+   "extra": {
+    "good": {
+     "id": "giver",
+     "name": "Grateful villager",
+     "x": 6,
+     "y": 6,
+     "f": 2,
+     "role": "gift",
+     "item": "pluma",
+     "sprite": "villager",
+     "lines": [
+      "Thank you."
+     ]
+    }
+   }
+  },
+  {
+   "npcs": [
+    {
+     "id": "shop2",
+     "name": "Shopkeeper",
+     "x": 2,
+     "y": 3,
+     "f": 1,
+     "role": "shop",
+     "sprite": "shopkeeper",
+     "lines": [
+      "Placeholder line."
+     ]
+    },
+    {
+     "id": "smith2",
+     "name": "Smith",
+     "x": 6,
+     "y": 3,
+     "f": 1,
+     "role": "smith",
+     "sprite": "smith",
+     "lines": [
+      "Placeholder line."
+     ]
+    },
+    {
+     "id": "talk2",
+     "name": "Villager",
+     "x": 2,
+     "y": 6,
+     "f": 0,
+     "role": "talk",
+     "sprite": "villager",
+     "lines": [
+      "First line.",
+      "Second line."
+     ]
+    }
+   ]
+  }
+ ],
+ "areas": [
+  "Area 1",
+  "Area 2",
+  "Area 3"
+ ],
+ "areaIntro": [
+  [
+   {
+    "text": "Placeholder introduction for area 1."
+   }
+  ],
+  [
+   {
+    "text": "Placeholder introduction for area 2."
+   }
+  ],
+  [
+   {
+    "text": "Placeholder introduction for area 3."
+   }
+  ]
+ ],
+ "bosses": {
+  "boss_a": {
+   "intro": [
+    {
+     "text": "Placeholder boss introduction."
+    }
+   ],
+   "phase2": "The boss changes",
+   "win": [
+    {
+     "text": "Placeholder victory."
+    }
+   ]
+  },
+  "boss_b": {
+   "intro": [
+    {
+     "text": "Placeholder boss introduction."
+    }
+   ],
+   "phase2": "The boss changes",
+   "win": [
+    {
+     "text": "Placeholder victory."
+    }
+   ]
+  },
+  "boss_c": {
+   "intro": [
+    {
+     "text": "Placeholder boss introduction."
+    }
+   ],
+   "phase2": "The boss changes",
+   "win": [
+    {
+     "text": "Placeholder victory."
+    }
+   ]
+  }
+ },
+ "final": {
+  "title": "Before the last fight",
+  "text": "Placeholder.",
+  "options": [
+   {
+    "id": "fight",
+    "text": "Fight",
+    "res": "Placeholder."
+   },
+   {
+    "id": "talk",
+    "text": "Talk first",
+    "need": {
+     "good": 2
+    },
+    "res": "Placeholder."
+   }
+  ]
+ },
+ "ending": {
+  "title": "The end",
+  "text": "Placeholder.",
+  "options": [
+   {
+    "id": "one",
+    "text": "First ending"
+   },
+   {
+    "id": "two",
+    "text": "Second ending",
+    "need": {
+     "good": 2
+    }
+   }
+  ]
+ },
+ "endings": {
+  "one": {
+   "title": "Ending one",
+   "text": "Placeholder."
+  },
+  "two": {
+   "title": "Ending two",
+   "text": "Placeholder."
+  }
+ },
+ "defeat": [
+  "Placeholder defeat."
+ ]
+}

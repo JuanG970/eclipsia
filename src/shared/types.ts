@@ -1,0 +1,98 @@
+export type Stat = 'hp' | 'mp' | 'str' | 'mag' | 'def' | 'res' | 'spd' | 'skl' | 'mov' | 'jump';
+export type Stats = Record<Stat, number>;
+export type Aspect = 'filo' | 'alcance' | 'arcano';
+export type Element = 'fuego' | 'hielo' | 'rayo' | 'viento' | 'tierra' | 'luz' | 'sombra';
+export type Terrain = 'grass' | 'dirt' | 'stone' | 'sand' | 'snow' | 'water' | 'ice' | 'wood' | 'bridge' | 'crystal' | 'moss' | 'ash' | 'rift' | 'carpet' | 'void';
+export type Prop = 'tree' | 'pine' | 'bush' | 'rock' | 'crystal' | 'pillar' | 'crate' | 'bloom' | 'shroom' | 'chest' | 'chestOpen' | 'seal' | 'sealOff' | 'fire' | 'lantern' | 'table' | 'stall' | 'house' | 'fence' | 'barrel' | 'xmas' | 'well' | 'bench' | 'statue' | 'glowtree' | 'arch' | 'bed' | 'anvil' | 'snowman' | 'trap' | 'tent' | 'shelf' | 'gifts' | 'bigshroom' | 'cart';
+export type Surface = 'fire' | 'poison' | 'smoke';
+export interface Tile { h: number; t: Terrain; o?: Prop; ohp?: number; s?: Surface; st?: number; br?: boolean }
+export type Biome = 'nieve' | 'bosque' | 'mercado' | 'ruinas' | 'posada' | 'grieta';
+export interface GameMap { w: number; h: number; tiles: Tile[]; biome: Biome; dark?: number; weather?: 'none' | 'snow' | 'rain' | 'spores' | 'motes' | 'ash' }
+export interface Pt { x: number; y: number }
+
+export type StatusId = 'burn' | 'poison' | 'wet' | 'frozen' | 'slow' | 'guard' | 'haste' | 'bless' | 'shield' | 'mark' | 'taunt' | 'stun' | 'regen' | 'root' | 'acid' | 'used';
+export interface Status { id: StatusId; n: number; p?: number }
+
+export type Slot = 'weapon' | 'head' | 'body' | 'charm';
+export interface Item { uid: string; id: string; up?: number }
+export interface ItemDef {
+  id: string; name: string; desc: string; kind: 'weapon' | 'head' | 'body' | 'charm' | 'use';
+  icon: string; price: number; tier: number; aspect?: Aspect; stat?: 'str' | 'mag'; might?: number; hit?: number; crit?: number;
+  min?: number; max?: number; mods?: Partial<Record<Stat | 'crit' | 'eva', number>>; set?: string; el?: Element; heals?: number;
+  use?: { heal?: number; mp?: number; cure?: boolean; revive?: boolean; status?: StatusId; turns?: number; throwDmg?: number; el?: Element };
+}
+export interface SetBonus { mods?: Partial<Record<Stat | 'crit' | 'eva', number>>; mult?: Partial<Record<Stat, number>>; dmg?: number; critMult?: number; el?: Element; flag?: string; text: string }
+export interface SetDef { id: string; name: string; color: string; desc: string; b2: SetBonus; b3: SetBonus }
+
+export interface SkillDef {
+  id: string; name: string; desc: string; prof: string; kind: 'attack' | 'support' | 'terrain'; stat: 'str' | 'mag' | 'weapon';
+  power: number; mult?: number; hits?: number; el?: Element; min: number; max: number; shape: 'single' | 'cross' | 'square' | 'line' | 'self1' | 'self2';
+  target: 'enemy' | 'ally' | 'tile' | 'self'; mp: number; push?: number; st?: string; status?: StatusId; turns?: number; sp?: number;
+  heal?: number; sure?: boolean; ff?: boolean; special?: string; thrown?: boolean; icon: string; crit?: number; enemyOnly?: boolean;
+}
+export interface TraitDef { id: string; name: string; desc: string; prof: string }
+export interface ProfDef {
+  id: string; name: string; desc: string; aspect: Aspect; base: Partial<Stats>; grow: Partial<Stats>; weapon: string;
+  skills: string[]; passive: string; reaction: string; start: string[]; unlock?: number; colors: string[];
+}
+export interface SpeciesDef { id: string; name: string; desc: string; mods: Partial<Stats>; trait: string }
+
+export interface Look { species: string; skin: number; hair: number; hairColor: number; c1: number; c2: number }
+export type Pronoun = 'el' | 'ella' | 'elle';
+export interface HeroDef { name: string; pronoun: Pronoun; look: Look; prof: string; personality: string; background: string }
+
+export interface Unit {
+  id: string; name: string; team: 0 | 1; owner: number; kind: 'hero' | 'comp' | 'enemy' | 'npc';
+  prof: string; species: string; aspect: Aspect; look?: Look; sprite?: string; pronoun?: Pronoun; personality?: string; comp?: string;
+  lvl: number; xp: number; base: Stats; hp: number; mp: number;
+  x: number; y: number; f: number;
+  gear: Partial<Record<Slot, Item>>;
+  skills: string[]; known: string[]; uses: Record<string, number>; passives: string[]; reaction?: string; knownReactions: string[];
+  st: Status[]; moved: boolean; acted: boolean; down: boolean; prev?: { x: number; y: number; f: number } | null;
+  ai?: string; boss?: boolean; elite?: boolean; phase2?: boolean; size?: number; flags?: Record<string, number>; trust?: number; gold?: number; big?: number;
+}
+
+export type Objective =
+  | { k: 'rout' } | { k: 'boss'; id: string } | { k: 'survive'; turns: number } | { k: 'seals'; total: number } | { k: 'escape'; x: number; y: number };
+export interface Telegraph { by: string; tiles: Pt[]; dmg: number; el?: Element; push?: number; st?: StatusId; name: string }
+export interface Battle {
+  turn: number; phase: 0 | 1; obj: Objective; cond?: string; challenge?: { id: string; ok: boolean }; ended: number[];
+  tele: Telegraph[]; reward: { gold: number; xp: number }; kind: 'fight' | 'elite' | 'boss'; result?: 'win' | 'lose'; downs: number; turnStartedAt?: number;
+}
+
+export type Ev =
+  | { e: 'move'; u: string; path: Pt[]; f: number } | { e: 'face'; u: string; f: number } | { e: 'act'; u: string; skill: string; x: number; y: number; name?: string; f: number; el?: Element }
+  | { e: 'dmg'; u: string; n: number; crit?: boolean; hp: number; el?: Element | 'fall' | 'poison' } | { e: 'miss'; u: string } | { e: 'heal'; u: string; n: number; hp: number } | { e: 'mp'; u: string; mp: number }
+  | { e: 'st'; u: string; id: StatusId; on: boolean; n?: number } | { e: 'push'; u: string; x: number; y: number; fall: number; void?: boolean } | { e: 'down'; u: string } | { e: 'die'; u: string } | { e: 'up'; u: string; hp: number }
+  | { e: 'tile'; x: number; y: number; tile: Tile; why?: string } | { e: 'say'; u: string; text: string } | { e: 'phase'; p: 0 | 1; turn: number } | { e: 'banner'; text: string; sub?: string; kind?: string }
+  | { e: 'spawn'; unit: Unit } | { e: 'tele'; list: Telegraph[] } | { e: 'float'; u: string; text: string; color?: string } | { e: 'toast'; text: string; icon?: string } | { e: 'scene' } | { e: 'shake'; n: number } | { e: 'fx'; k: string; x: number; y: number } | { e: 'cine'; lines: { who?: string; text: string }[]; focus?: string } | { e: 'emote'; u: string; k: string } | { e: 'ping'; x: number; y: number; p: number };
+
+export interface Exit { x: number; y: number; to: string; dir: number; label: string }
+export interface Npc { id: string; name: string; x: number; y: number; f: number; look?: Look; prof?: string; sprite?: string; role: string }
+export interface Scene { id: string; map: GameMap; exits: Exit[]; npcs: Npc[]; name: string; kind: RoomKind; cleared: boolean; starts: Pt[] }
+export type RoomKind = 'start' | 'fight' | 'elite' | 'event' | 'treasure' | 'camp' | 'boss' | 'refuge' | 'shop';
+export interface RoomNode { id: string; gx: number; gy: number; kind: RoomKind; links: string[]; visited: boolean; cleared: boolean; seen: boolean; scene?: Scene; event?: string }
+export interface Floor { area: number; rooms: RoomNode[] }
+
+export interface PromptOption { id: string; text: string; note?: string; locked?: string; tag?: string }
+export interface Prompt { id: string; kind: 'event' | 'travel' | 'depart' | 'final'; title: string; text: string; art?: string; options: PromptOption[]; votes: (string | null)[]; data?: any; by?: number }
+export interface Pending { id: string; player: number; unit: string; kind: 'level' | 'camp' | 'relic'; options: { id: string; k: string; v: string; name: string; desc: string; icon: string }[]; title: string }
+export interface Run {
+  n: number; seed: number; rng: number; area: number; place: 'refuge' | 'dungeon'; diff: number; solo: boolean; gold: number; bag: Item[]; flags: Record<string, number>;
+  units: Unit[]; floor: Floor | null; room: string; scene: Scene; battle: Battle | null; prompt: Prompt | null; pending: Pending[]; journal: string[]; shop: Record<string, { item: Item; price: number; sold?: boolean }[]>;
+  seenEvents: string[]; stats: { kills: number; dmg: number; turns: number; rooms: number; time: number }; uid: number; talk: Record<string, number>;
+}
+export interface PlayerSlot { name: string; token: string; hero: HeroDef | null; comp: string | null; ready: boolean; online?: boolean; resting?: boolean }
+export interface EndInfo { win: boolean; ending?: string; title: string; text: string; ecos: number; stats: Run['stats']; area: number }
+export interface Campaign {
+  v: number; code: string; created: number; updated: number; solo: boolean; players: (PlayerSlot | null)[]; diff: number;
+  meta: { ecos: number; unlocks: string[]; runs: number; wins: number; endings: string[] }; stage: 'lobby' | 'run' | 'end'; run: Run | null; end: EndInfo | null; chat: { p: number; text: string }[]; rev: number;
+}
+
+export type Action =
+  | { a: 'hero'; hero: HeroDef } | { a: 'comp'; comp: string } | { a: 'ready'; v: boolean } | { a: 'diff'; v: number } | { a: 'unlock'; id: string } | { a: 'again' }
+  | { a: 'walk'; u: string; x: number; y: number; from?: Pt } | { a: 'use'; x: number; y: number } | { a: 'talk'; npc: string } | { a: 'exit'; to: string }
+  | { a: 'move'; u: string; x: number; y: number } | { a: 'undo'; u: string } | { a: 'act'; u: string; skill: string; x: number; y: number } | { a: 'item'; u: string; uid: string; x: number; y: number }
+  | { a: 'interact'; u: string; x: number; y: number } | { a: 'wait'; u: string; f: number } | { a: 'end' }
+  | { a: 'vote'; id: string; opt: string } | { a: 'pick'; id: string; opt: string } | { a: 'equip'; u: string; uid: string } | { a: 'unequip'; u: string; slot: Slot } | { a: 'loadout'; u: string; skills: string[]; reaction?: string }
+  | { a: 'buy'; shop: string; uid: string } | { a: 'sell'; uid: string } | { a: 'upgrade'; uid: string } | { a: 'bagUse'; u: string; uid: string } | { a: 'chat'; text: string } | { a: 'emote'; k: string } | { a: 'ping'; x: number; y: number } | { a: 'rest'; v: boolean } | { a: 'abandon' };

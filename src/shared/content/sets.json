@@ -1,0 +1,7 @@
+[
+{"id":"set_a","name":"Sample set A","color":"#ff7a3c","desc":"Placeholder set.","b2":{"mods":{"str":2,"mag":2},"text":"Two-piece bonus"},"b3":{"el":"fuego","flag":"ignite","text":"Three-piece bonus","mods":{"spd":2}}},
+{"id":"set_b","name":"Sample set B","color":"#7fc8ff","desc":"Placeholder set.","b2":{"mods":{"str":2,"mag":2},"text":"Two-piece bonus"},"b3":{"mods":{"spd":2},"el":"rayo","flag":"triple","text":"Three-piece bonus"}},
+{"id":"set_c","name":"Sample set C","color":"#a8f0ff","desc":"Placeholder set.","b2":{"mods":{"str":2,"mag":2},"text":"Two-piece bonus"},"b3":{"flag":"chill","text":"Three-piece bonus","mods":{"spd":2}}},
+{"id":"set_d","name":"Sample set D","color":"#c06cff","desc":"Placeholder set.","b2":{"mods":{"str":2,"mag":2},"text":"Two-piece bonus"},"b3":{"mods":{"spd":2},"flag":"reap","text":"Three-piece bonus"}},
+{"id":"set_e","name":"Sample set E","color":"#ffd76a","desc":"Placeholder set.","b2":{"mods":{"str":2,"mag":2},"text":"Two-piece bonus"},"b3":{"flag":"radiant","text":"Three-piece bonus","mods":{"spd":2}}}
+]

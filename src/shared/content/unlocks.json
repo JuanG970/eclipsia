@@ -1,0 +1,8 @@
+[
+{"id":"geomante","name":"Geomancer","desc":"New profession.","cost":30,"prof":"geomante"},
+{"id":"cronoguardian","name":"Chronowarden","desc":"New profession.","cost":30,"prof":"cronoguardian"},
+{"id":"armonista","name":"Harmonist","desc":"New profession.","cost":30,"prof":"armonista"},
+{"id":"bolsa","name":"Bigger purse","desc":"Every run starts with 50 more gold.","cost":25},
+{"id":"botiquin","name":"First aid kit","desc":"Every run starts with 2 potions and a feather.","cost":25},
+{"id":"herencia","name":"Extra gear","desc":"Pick one more piece of gear at the start.","cost":60}
+]

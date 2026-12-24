@@ -1,0 +1,27 @@
+import { h, icon } from './dom';
+import { cfg, G, run } from '../game/app';
+import { ENEMIES } from '../../shared/content';
+import { portrait } from '../art/tex';
+import { sfx } from '../audio';
+import type { Unit } from '../../shared/types';
+const top = () => document.getElementById('avisos')!;
+export function toast(text: string, ic?: string, cls = '') { const e = h('div.aviso.' + (cls || 'n'), { role: 'status' }, ic ? icon(ic, 24) : null, h('span', null, text)); const box = document.getElementById('toasts')!; while (box.children.length > 3) box.firstElementChild!.remove(); box.append(e); setTimeout(() => e.classList.add('fuera'), 2600 + text.length * 30); setTimeout(() => e.remove(), 3000 + text.length * 30); }
+let bn: HTMLElement | null = null;
+/** Large ribbon over the map. Returns how long it deserves to be alone on screen. */
+export function banner(text: string, sub?: string, kind = 'small'): number { bn?.remove(); const e = h('div.cinta.' + kind, null, h('b', null, text), sub ? h('span', null, sub) : null); bn = e; top().append(e); const d = kind === 'boss' ? 2.6 : kind === 'place' ? 2.4 : kind === 'win' ? 2.6 : kind === 'set' ? 2.8 : kind === 'turn' || kind === 'turnE' ? 1.1 : kind === 'battle' ? 2.2 + (sub ? 1 : 0) : 1.7; setTimeout(() => e.classList.add('fuera'), (d * 1000) / Math.max(1, cfg.speed * 0.8)); setTimeout(() => e.remove(), (d * 1000) / Math.max(1, cfg.speed * 0.8) + 350); return kind === 'turn' || kind === 'turnE' ? 0.7 : kind === 'battle' || kind === 'boss' ? 1.5 : kind === 'set' || kind === 'win' ? 1.2 : kind === 'place' ? 0.2 : 0.7; }
+function faceOf(who: string): HTMLCanvasElement | null { const r = run(); const u = r?.units.find(q => q.name === who || q.name.startsWith(who)) || r?.scene.npcs.find(n => n.name.startsWith(who)); if (u) return portrait(u, 4); const all = Object.values(ENEMIES), e = all.find(q => q.name.startsWith(who + ',')) || all.find(q => q.name.startsWith(who)); return e ? portrait({ sprite: e.sprite } as Partial<Unit>, 4) : null; }
+let closeNow: (() => void) | null = null;
+/** Story text. Tap to complete the line, tap again for the next one. */
+export function cine(lines: { who?: string; text: string }[]): Promise<void> {
+  closeNow?.(); return new Promise(ok => {
+    let i = -1, t = 0, full = true; const tx = h('p'), nm = h('b'), pic = h('div.cara'), el = h('div.cine', { role: 'dialog', 'aria-live': 'polite' }, h('div.hoja', null, pic, h('div.txt', null, nm, tx), h('div.sig', null, '▼'), lines.length > 2 ? h('button.saltar', { onclick: (e: Event) => { e.stopPropagation(); end(); } }, 'Skip') : null));
+    const end = () => { if (closeNow !== end) return; closeNow = null; clearInterval(t); removeEventListener('keydown', key, true); el.classList.add('fuera'); setTimeout(() => el.remove(), 220); ok(); };
+    const next = () => { if (!full) { full = true; clearInterval(t); tx.textContent = lines[i].text; el.classList.add('listo'); return; } if (++i >= lines.length) return end(); const L = lines[i]; nm.textContent = L.who || ''; const f = L.who ? faceOf(L.who) : null; pic.replaceChildren(...(f ? [f] : [])); el.classList.toggle('con', !!f); el.classList.remove('listo'); full = false; let n = 0; clearInterval(t); if (cfg.calm) { full = true; tx.textContent = L.text; el.classList.add('listo'); return; } tx.textContent = ''; const ghost = L.text; t = window.setInterval(() => { n += 2; tx.replaceChildren(ghost.slice(0, n), h('i.resto', { 'aria-hidden': 'true' }, ghost.slice(n))); if (n % 6 === 0) sfx('texto'); if (n >= ghost.length) { full = true; clearInterval(t); el.classList.add('listo'); } }, 26); };
+    const key = (e: KeyboardEvent) => { if ([' ', 'Enter', 'Escape', 'e', 'E'].includes(e.key)) { e.preventDefault(); e.stopPropagation(); if (e.key === 'Escape') end(); else next(); } };
+    closeNow = end; el.addEventListener('click', next); addEventListener('keydown', key, true); document.getElementById('ui')!.append(el); next();
+  });
+}
+export const cineOpen = () => !!closeNow; export const closeCine = () => closeNow?.();
+/** Curtain between rooms. */
+export async function curtain(mid: () => void) { const c = document.getElementById('telon')!; c.className = 'baja'; await new Promise(r => setTimeout(r, document.hidden || cfg.calm ? 0 : 230)); try { mid(); } finally { requestAnimationFrame(() => { c.className = 'sube'; }); setTimeout(() => { if (c.className === 'sube') c.className = ''; }, 420); } }
+void G;

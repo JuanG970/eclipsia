@@ -1,0 +1,48 @@
+type Kid = Node | string | number | null | undefined | false | Kid[];
+type Props = Record<string, any>;
+/** Small DOM builder: h('button.oro', { onclick }, 'Text'). Text is always inserted as text, never as HTML. */
+export function h(tag: string, props: Props | null = null, ...kids: Kid[]): HTMLElement {
+  const id = tag.match(/#([\w-]+)/)?.[1], [t, ...cls] = tag.replace(/#[\w-]+/, '').split('.'), e = document.createElement(t || 'div'); if (cls.length) e.className = cls.join(' '); if (id) e.id = id;
+  if (props) for (const [k, v] of Object.entries(props)) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k === 'tip') tip(e, v); else if (k === 'style') e.style.cssText = v; else if (k === 'class') e.className += ' ' + v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k in e && !k.includes('-')) (e as any)[k] = v; else e.setAttribute(k, v === true ? '' : String(v));
+  }
+  add(e, kids); return e;
+}
+export function add(e: Element, kids: Kid[]) { for (const k of kids) { if (Array.isArray(k)) add(e, k); else if (k || k === 0) e.append(k instanceof Node ? k : String(k)); } }
+export const $ = <T extends HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T | null;
+
+const files = import.meta.glob('../../../art/iconos/*.svg', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const ICONS = Object.fromEntries(Object.entries(files).map(([k, v]) => [k.split('/').pop()!.slice(0, -4), v]));
+export const iconUrl = (n: string) => ICONS[n] || ICONS.star;
+export const icon = (n: string, size = 28, cls = '') => { const i = document.createElement('img'); i.src = iconUrl(n); i.width = i.height = size; i.alt = ''; i.draggable = false; i.className = 'ico ' + cls; return i; };
+
+// ───────── tooltips ─────────
+type Tip = string | (() => Node | string | null);
+let box: HTMLElement | null = null, owner: Element | null = null;
+const hide = () => { box?.remove(); box = null; owner = null; };
+function show(e: HTMLElement, t: Tip) {
+  const c = typeof t === 'function' ? t() : t; hide(); if (!c) return; owner = e; box = h('div.tip', null, c); document.body.append(box); const r = e.getBoundingClientRect(), b = box.getBoundingClientRect();
+  let x = r.left + r.width / 2 - b.width / 2, y = r.top - b.height - 8; if (y < 6) y = r.bottom + 8; if (y + b.height > innerHeight - 6) { y = Math.max(6, innerHeight - b.height - 6); x = r.right + 8; if (x + b.width > innerWidth - 6) x = r.left - b.width - 8; }
+  box.style.left = Math.max(6, Math.min(innerWidth - b.width - 6, x)) + 'px'; box.style.top = y + 'px';
+}
+export function tip(e: HTMLElement, t: Tip) {
+  let hold = 0; e.addEventListener('pointerenter', v => { if (v.pointerType === 'mouse') show(e, t); }); e.addEventListener('pointerleave', hide); e.addEventListener('focus', () => { if (e.matches(':focus-visible')) show(e, t); }); e.addEventListener('blur', hide);
+  e.addEventListener('touchstart', () => { hold = window.setTimeout(() => show(e, t), 380); }, { passive: true }); e.addEventListener('touchend', () => { clearTimeout(hold); setTimeout(hide, 1800); });
+}
+setInterval(() => { if (owner && !owner.isConnected) hide(); }, 300);
+
+// ───────── windows ─────────
+export interface Win { el: HTMLElement; body: HTMLElement; close(): void; id: string; redraw?: () => void }
+export const wins: Win[] = [];
+/** Opens a framed window. Only one per id. `redraw` runs again every time the state of the game changes. */
+export function openWin(id: string, title: string | null, o: { cls?: string; draw: (body: HTMLElement, w: Win) => void; onClose?: () => void; fixed?: boolean; live?: boolean }): Win {
+  wins.find(w => w.id === id)?.close(); hide();
+  const body = h('div.cuerpo'), w = {} as Win, prev = document.activeElement as HTMLElement | null; const el = h('div.velo', { onpointerdown: (e: PointerEvent) => { if (e.target === el && !o.fixed) w.close(); } }, h('div.ventana.' + (o.cls || 'media'), { role: 'dialog', 'aria-label': title || id }, title ? h('h2', null, title) : null, o.fixed ? null : h('button.cerrar', { 'aria-label': 'Close', onclick: () => w.close() }, icon('close', 20)), body));
+  w.id = id; w.el = el; w.body = body; w.close = () => { const i = wins.indexOf(w); if (i < 0) return; wins.splice(i, 1); hide(); el.classList.add('fuera'); setTimeout(() => el.remove(), 160); o.onClose?.(); prev?.isConnected && prev.focus?.({ preventScroll: true }); };
+  const draw = () => { const sc = [...body.querySelectorAll('[data-sc]'), body].map(e => [(e as HTMLElement).dataset?.sc || 'b', e.scrollTop] as const); const f = (document.activeElement as HTMLElement)?.dataset?.k; hide(); body.replaceChildren(); o.draw(body, w); for (const [k, v] of sc) { const e = k === 'b' ? body : body.querySelector(`[data-sc="${k}"]`); if (e) e.scrollTop = v; } if (f) (body.querySelector(`[data-k="${CSS.escape(f)}"]`) as HTMLElement | null)?.focus({ preventScroll: true }); };
+  if (o.live !== false) w.redraw = draw; wins.push(w); document.getElementById('ui')!.append(el); draw(); return w;
+}
+export const winOpen = (id?: string) => (id ? wins.some(w => w.id === id) : wins.length > 0);
+export const closeTop = () => { const w = [...wins].reverse().find(q => q.el.querySelector('.cerrar')); if (w) w.close(); return !!w; };
+export const closeAll = () => [...wins].forEach(w => w.close());

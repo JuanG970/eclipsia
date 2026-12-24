@@ -1,0 +1,38 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createServer, type Server } from 'node:http';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { WebSocket, WebSocketServer } from 'ws';
+import { Rooms } from '../src/server/rooms';
+import { COMPS, hero } from './helpers';
+
+let http: Server, port = 0, dir = '', rooms: Rooms; const all: WebSocket[] = [];
+beforeAll(async () => { dir = mkdtempSync(join(tmpdir(), 'rooms-')); rooms = new Rooms(dir, 150); http = createServer(); const w = new WebSocketServer({ server: http }); w.on('connection', s => rooms.connect(s)); await new Promise<void>(r => http.listen(0, '127.0.0.1', r)); port = (http.address() as any).port; });
+afterAll(() => { all.forEach(w => w.terminate()); http.close(); });
+class Phone {
+  got: any[] = []; ws!: WebSocket; token = ''; code = ''; you = -1; state: any; private wait: (() => void)[] = [];
+  static async open() { const p = new Phone(); p.ws = new WebSocket(`ws://127.0.0.1:${port}`); all.push(p.ws); p.ws.on('message', d => { const m = JSON.parse(String(d)); p.got.push(m); if (m.t === 'joined') { p.token = m.token; p.code = m.code; p.you = m.you; } if (m.t === 'state') p.state = m.state; p.wait.splice(0).forEach(f => f()); }); await new Promise(r => p.ws.once('open', r)); return p; }
+  send(m: any) { this.ws.send(JSON.stringify(m)); } a(a: any) { this.send({ t: 'a', a }); }
+  async until(f: (p: Phone) => any, ms = 3000) { const end = Date.now() + ms; while (!f(this)) { if (Date.now() > end) throw new Error('timeout, last: ' + JSON.stringify(this.got.at(-1)).slice(0, 200)); await new Promise<void>(r => { this.wait.push(r); setTimeout(r, 50); }); } return f(this); }
+}
+async function pair() { const a = await Phone.open(); a.send({ t: 'create', name: 'One' }); await a.until(p => p.state); const b = await Phone.open(); b.send({ t: 'join', code: a.code.toLowerCase(), name: 'Two' }); await b.until(p => p.state); return { a, b }; }
+async function play() { const { a, b } = await pair(); [a, b].forEach((p, i) => { p.a({ a: 'hero', hero: hero(i ? 'arquero' : 'espadachin', 'H' + i) }); p.a({ a: 'comp', comp: COMPS[i] }); }); await new Promise(r => setTimeout(r, 40)); a.a({ a: 'ready', v: true }); b.a({ a: 'ready', v: true }); await a.until(p => p.state.stage === 'run'); await b.until(p => p.state.stage === 'run'); return { a, b }; }
+describe('rooms', () => {
+  it('two phones share one room and see the same thing', async () => { const { a, b } = await play(); expect([a.you, b.you]).toEqual([0, 1]); a.a({ a: 'chat', text: 'hello' }); await b.until(p => p.state.chat.some((m: any) => m.text === 'hello')); expect(b.state.rev).toBe(a.state.rev); expect(JSON.stringify(b.state)).not.toContain(a.token); });
+  it('a third phone is told the room is full', async () => { const { a } = await pair(), c = await Phone.open(); c.send({ t: 'join', code: a.code, name: 'Three' }); const m = await c.until(p => p.got.find(q => q.t === 'full')); expect(m.slots.length).toBe(2); expect(c.state).toBeUndefined(); });
+  it('a dropped phone gets its own seat back, and nobody notices a short drop', async () => {
+    const { a, b } = await play(); b.ws.terminate(); await new Promise(r => setTimeout(r, 60)); const c = await Phone.open(); c.send({ t: 'join', code: a.code, name: 'Two', token: b.token }); await c.until(p => p.state); expect(c.you).toBe(1); await new Promise(r => setTimeout(r, 200)); expect(a.state.players[1].online).toBe(true);
+    c.ws.terminate(); await a.until(p => !p.state.players[1].online); const d = await Phone.open(); d.send({ t: 'join', code: a.code, token: b.token }); await d.until(p => p.state?.stage === 'run'); await a.until(p => p.state.players[1].online);
+  });
+  it('someone who lost their token can only claim an empty seat', async () => { const { a, b } = await play(), x = await Phone.open(); x.send({ t: 'join', code: a.code, name: 'Two', claim: 1 }); await x.until(p => p.got.find(q => q.t === 'full')); b.ws.terminate(); await a.until(p => !p.state.players[1].online); x.send({ t: 'join', code: a.code, name: 'Two', claim: 1 }); await x.until(p => p.state); expect(x.you).toBe(1); const old = await Phone.open(); old.send({ t: 'join', code: a.code, token: b.token }); await old.until(p => p.got.find(q => q.t === 'full')); });
+  it('opening the game twice moves it to the newest phone', async () => { const { a, b } = await play(), c = await Phone.open(); c.send({ t: 'join', code: a.code, token: b.token }); await b.until(p => p.got.find(q => q.t === 'kicked')); await c.until(p => p.state); expect(a.state.players[1].online).toBe(true); });
+  it('ignores garbage and floods', async () => { const { a, b } = await pair(); a.ws.send('{{{'); a.ws.send('null'); a.send({ t: 'a', a: null }); a.send({ t: 'a', a: { a: 'hero', hero: 'x' } }); for (let i = 0; i < 300; i++) a.a({ a: 'ping', x: i, y: 0 }); await new Promise(r => setTimeout(r, 150)); expect(b.got.filter(m => m.ev?.[0]?.e === 'ping').length).toBeLessThan(90); b.a({ a: 'chat', text: 'still here' }); await b.until(p => p.state.chat.length === 1); });
+});
+describe('saves on disk', () => {
+  it('a restarted server brings the run back, and a damaged file falls back to the copy', async () => {
+    const { a } = await play(); a.a({ a: 'chat', text: 'saved' }); await new Promise(r => setTimeout(r, 400)); a.a({ a: 'chat', text: 'newer' }); await new Promise(r => setTimeout(r, 400)); rooms.flush();
+    const again = new Rooms(dir, 150), f = join(dir, 'campaigns', a.code + '.json'); expect(again.store.read(a.code)!.chat.map(c => c.text)).toEqual(['saved', 'newer']);
+    const t = readFileSync(f, 'utf8'); writeFileSync(f, t.replace('newer', 'forged')); expect(again.store.read(a.code)!.chat.map(c => c.text)).toEqual(['saved']); writeFileSync(f, t.slice(0, 200)); expect(again.store.read(a.code)!.stage).toBe('run'); expect(again.store.read('ZZZZZ')).toBeNull();
+  });
+});

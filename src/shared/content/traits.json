@@ -1,0 +1,13 @@
+[
+{"id":"gemela","name":"Twin blade","desc":"You strike twice with only a 2 speed lead.","prof":"espadachin"},
+{"id":"halcon","name":"Hawk eye","desc":"+1 range with ranged weapons when you’re higher than the target.","prof":"arquero"},
+{"id":"muralla","name":"Rampart","desc":"You can’t be pushed. Allies next to you get +2 defense.","prof":"guardian"},
+{"id":"afinidad","name":"Affinity","desc":"Your skills cost 1 less mana.","prof":"hechicero"},
+{"id":"bendicion","name":"Blessing","desc":"Your healing is 40% stronger.","prof":"sanador"},
+{"id":"pies_ligeros","name":"Light feet","desc":"+1 movement and +1 jump.","prof":"explorador"},
+{"id":"oportunista","name":"Opportunist","desc":"+30 crit from behind.","prof":"picaro"},
+{"id":"alforja","name":"Saddlebag","desc":"Using an item doesn’t spend your action, and its effect is 50% stronger.","prof":"alquimista"},
+{"id":"piel_piedra","name":"Stone skin","desc":"+3 defense and +3 resistance if you didn’t move this turn.","prof":"geomante"},
+{"id":"pulso","name":"Steady pulse","desc":"You recover 2 extra mana each turn.","prof":"cronoguardian"},
+{"id":"acorde","name":"Chord","desc":"Bonuses for fighting next to allies are doubled.","prof":"armonista"}
+]

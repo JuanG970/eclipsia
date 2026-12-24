@@ -1,0 +1,8 @@
+[
+{"id":"brasas","name":"Ember air","desc":"Fire deals 50% more damage, to everyone.","icon":"fire"},
+{"id":"niebla","name":"Thick fog","desc":"Ranged attacks have −1 range.","icon":"smoke"},
+{"id":"seco","name":"Dry well","desc":"Nobody recovers mana at the start of the turn.","icon":"drop"},
+{"id":"ligera","name":"Low gravity","desc":"+2 jump, and pushes go 1 tile farther.","icon":"feather"},
+{"id":"claro","name":"Blessed clearing","desc":"All healing is 50% stronger.","icon":"heal"},
+{"id":"hermandad","name":"Kinship moon","desc":"Bonuses for fighting next to allies are doubled.","icon":"moon"}
+]

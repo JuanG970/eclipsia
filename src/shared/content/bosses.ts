@@ -1,0 +1,23 @@
+import { spawn, spawnNear } from '../ai';
+import { addStatus, alive, Ctx, maxHp, stats } from '../combat';
+import { at, DIRS, inside } from '../grid';
+import type { Ev, Pt, Run, Unit } from '../types';
+import story from './story.json';
+
+/** One boss per area, in order. */
+export const BOSS_IDS = ['boss_a', 'boss_b', 'boss_c'];
+/** What happened during the run may change how a boss starts. */
+export function prepareBoss(r: Run, bu: Unit) { if (r.flags.final_talk) bu.base.str -= 1; }
+/** Runs once everyone else is on the map. */
+export function bossGuards(_r: Run, _bu: Unit, _ev: Ev[]) {}
+/** Placeholder pattern: marks a cross around every hero, and calls a helper at half health. */
+export function bossTurn(c: Ctx, u: Unit) {
+  const b = c.battle!, heroes = c.units.filter(o => o.team === 0 && alive(o)); if (!heroes.length) return;
+  if (!u.phase2 && u.hp <= maxHp(u) / 2) {
+    u.phase2 = true; c.ev.push({ e: 'banner', text: (story.bosses as any)[u.prof].phase2, kind: 'boss' }); u.st = []; addStatus(c, u, 'bless', 3);
+    const p = spawnNear(c, u); if (p) spawn(c, 'sample_melee', u.lvl, p);
+  }
+  if (b.turn % 2) return; const s = stats(u, c), tiles: Pt[] = [];
+  for (const h of heroes) for (const d of [{ x: 0, y: 0 }, ...DIRS]) { const p = { x: h.x + d.x, y: h.y + d.y }; if (inside(c.map, p.x, p.y) && at(c.map, p.x, p.y)!.t !== 'void' && !tiles.some(t => t.x === p.x && t.y === p.y)) tiles.push(p); }
+  b.tele.push({ by: u.id, name: 'Sample telegraph', tiles, dmg: Math.round(Math.max(s.str, s.mag) * 0.8), el: 'tierra' }); c.ev.push({ e: 'tele', list: b.tele.map(t => ({ ...t })) });
+}

@@ -1,0 +1,57 @@
+import profs from './content/professions.json';
+import species from './content/species.json';
+import traits from './content/traits.json';
+import reactions from './content/reactions.json';
+import skills from './content/skills.json';
+import sets from './content/sets.json';
+import items from './content/items.json';
+import enemies from './content/enemies.json';
+import conditions from './content/conditions.json';
+import challenges from './content/challenges.json';
+import type { ItemDef, ProfDef, SetDef, SkillDef, SpeciesDef, TraitDef, Stats } from './types';
+
+export interface EnemyDef {
+  id: string; name: string; sprite: string; aspect: 'filo' | 'alcance' | 'arcano'; ai: string; boss?: boolean; stats: Stats;
+  range: number[]; might: number; stat: 'str' | 'mag'; skills: string[]; area: number; w: number; cost: number;
+  /** Takes extra damage from this element. */ weak?: string; /** Walks through mushrooms unharmed. */ spores?: boolean;
+}
+const idx = <T extends { id: string }>(a: unknown): Record<string, T> => Object.fromEntries((a as T[]).map(x => [x.id, x]));
+export const PROFS = idx<ProfDef>(profs);
+export const SPECIES = idx<SpeciesDef>(species);
+export const TRAITS = idx<TraitDef>(traits);
+export const REACTIONS = idx<TraitDef>(reactions);
+export const SKILLS = idx<SkillDef>(skills);
+export const SETS = idx<SetDef>(sets);
+export const ITEMS = idx<ItemDef>(items);
+export const ENEMIES = idx<EnemyDef>(enemies);
+export const CONDS = idx<{ id: string; name: string; desc: string; icon: string }>(conditions);
+export const CHALLENGES = idx<{ id: string; name: string; desc: string }>(challenges);
+export const PERSONALITIES: Record<string, { name: string; desc: string }> = {
+  valiente: { name: 'Brave', desc: '+1 strength. You jump in first and ask later.' },
+  prudente: { name: 'Careful', desc: '+1 defense. You see traps coming.' },
+  compasivo: { name: 'Kind', desc: '+1 resistance. People trust you.' },
+  ambicioso: { name: 'Ambitious', desc: '+1 skill. There’s always a better deal.' },
+  curioso: { name: 'Curious', desc: '+1 magic. What if we touch it?' },
+};
+export const BACKGROUNDS: Record<string, { name: string; desc: string }> = {
+  aldea: { name: 'Village child', desc: 'You start with two honey potions.' },
+  caravana: { name: 'Raised in a caravan', desc: 'You start with 40 gold.' },
+  templo: { name: 'Runaway novice', desc: 'You start with a dawn feather.' },
+  feria: { name: 'Fairground folk', desc: 'You start with two firecrackers and a cookie.' },
+};
+export const ASPECT_NAME = { filo: 'Edge', alcance: 'Reach', arcano: 'Arcane' } as const;
+export const EL_NAME: Record<string, string> = { fuego: 'Fire', hielo: 'Ice', rayo: 'Lightning', viento: 'Wind', tierra: 'Earth', luz: 'Light', sombra: 'Shadow' };
+/** Edge beats Reach, Reach beats Arcane, Arcane beats Edge */
+export const BEATS = { filo: 'alcance', alcance: 'arcano', arcano: 'filo' } as const;
+export const STATUS: Record<string, { name: string; good: boolean; desc: string }> = {
+  burn: { name: 'Burning', good: false, desc: '3 damage each turn' }, poison: { name: 'Poisoned', good: false, desc: '2 damage each turn' },
+  wet: { name: 'Wet', good: false, desc: 'Lightning deals double and ice freezes' }, frozen: { name: 'Frozen', good: false, desc: 'Loses their turn. Damage breaks the ice' },
+  slow: { name: 'Slowed', good: false, desc: '−2 movement, −3 speed' }, guard: { name: 'Bulwark', good: true, desc: '+4 defense and resistance' },
+  haste: { name: 'Swift', good: true, desc: '+2 movement, +3 speed' }, bless: { name: 'Inspired', good: true, desc: '+3 attack' },
+  shield: { name: 'Shield', good: true, desc: 'Absorbs damage' }, mark: { name: 'Marked', good: false, desc: '+20 hit chance against them' },
+  taunt: { name: 'Taunted', good: false, desc: 'Can only attack whoever taunted them' }, stun: { name: 'Stopped', good: false, desc: 'Loses their turn' },
+  regen: { name: 'Regenerating', good: true, desc: 'Heals 4 each turn' }, root: { name: 'Pinned', good: false, desc: 'Can’t move' }, acid: { name: 'Corroded', good: false, desc: '−4 defense and resistance' },
+};
+export const PRON: Record<string, string> = { el: 'o', ella: 'a', elle: 'e' };
+/** Replaces {o/a/e} style tokens according to the pronoun. */
+export const gender = (t: string, p?: string) => t.replace(/\{([^/}]*)\/([^/}]*)\/([^}]*)\}/g, (_, a, b, c) => (p === 'ella' ? b : p === 'elle' ? c : a));

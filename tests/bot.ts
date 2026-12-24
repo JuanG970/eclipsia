@@ -1,0 +1,68 @@
+import { Session, newCampaign } from '../src/shared/session';
+import { plan, sealTiles } from '../src/shared/ai';
+import { alive, validAct, ATTACK } from '../src/shared/combat';
+import { at, dist, flood, DIRS, key, walkable } from '../src/shared/grid';
+import { PROFS, ITEMS } from '../src/shared/content';
+import { Rng } from '../src/shared/rng';
+import type { Campaign, Ev, Unit } from '../src/shared/types';
+void ATTACK;
+import story from '../src/shared/content/story.json';
+const COMPS = story.companions.map(c => c.id);
+export interface BotResult { win: boolean; area: number; battles: { area: number; kind: string; obj: string; turns: number; acts: number; downs: number; hp: number }[]; errors: string[]; ecos: number; lvl: number; steps: number; endings: string[] }
+export function playRun(seed: number, o: { solo?: boolean; diff?: number; profs?: string[]; log?: boolean; onStep?: (s: Session) => void } = {}): BotResult {
+  const r = new Rng(seed), camp: Campaign = newCampaign('BOT' + seed, !!o.solo), errors: string[] = []; let last: Ev[] = [];
+  const s = new Session(camp, { emit: e => { last = e; }, save: () => {}, salt: seed }); void last;
+  const np = o.solo ? 1 : 2, base = Object.values(PROFS).filter(p => !p.unlock).map(p => p.id);
+  camp.diff = o.diff ?? 1; camp.meta.runs = seed; 
+  for (let i = 0; i < np; i++) camp.players[i] = { name: 'P' + i, token: 't' + i, hero: null, comp: null, ready: false, online: true };
+  const profs = o.profs || r.shuffle(base), comps = r.shuffle(COMPS);
+  const act = (p: number, a: any) => { const e = s.handle(p, a); if (e) errors.push(`${a.a}: ${e}`); return e; };
+  for (let i = 0; i < np; i++) { act(i, { a: 'hero', hero: { name: 'H' + i, pronoun: 'el', prof: profs[i], personality: 'valiente', background: 'aldea', look: { species: r.pick(['aureliano', 'virelio', 'ferrano', 'aeritho', 'nocthar', 'silicario']), skin: 0, hair: 0, hairColor: 0, c1: 0, c2: 0 } } }); act(i, { a: 'comp', comp: comps[i] }); }
+  for (let i = 0; i < np; i++) act(i, { a: 'ready', v: true });
+  const battles: BotResult['battles'] = []; let steps = 0, cur: any = null, acts = 0;
+  while (camp.stage === 'run' && steps++ < 6000 && errors.length < 20) {
+    const run = camp.run!; o.onStep?.(s);
+    if (run.pending.length) { const q = run.pending[0], best = q.options.find(z => z.k === 'gear' && ownsSet(s, ITEMS[z.v].set)) || (q.kind === 'camp' ? q.options[run.units.some(u => u.hp < 12) ? 0 : 2] : r.pick(q.options)); act(q.player, { a: 'pick', id: q.id, opt: best.id }); continue; }
+    if (run.prompt) { const q = run.prompt, op = r.pick(q.options.filter(z => !z.locked && z.id !== 'no')); for (let i = 0; i < np && run.prompt === q; i++) if (!q.votes[i]) act(i, { a: 'vote', id: q.id, opt: op.id }); continue; }
+    if (run.battle) {
+      const b = run.battle; if (cur !== b) { cur = b; acts = 0; battles.push({ area: run.area, kind: b.kind, obj: b.obj.k, turns: 1, acts: 0, downs: 0, hp: 0 }); }
+      const rec = battles[battles.length - 1]; rec.turns = b.turn; if (b.turn > 40) { errors.push('battle too long ' + b.obj.k + ' ' + run.units.filter(u => u.team).map(u => u.prof + u.hp)); break; }
+      const u = run.units.find(z => z.team === 0 && alive(z) && !z.acted); if (!u) { errors.push('stuck'); break; } acts++; rec.acts = acts;
+      botUnit(s, u, act); rec.downs = Math.max(rec.downs, b.downs); rec.hp = Math.round(100 * run.units.filter(z => z.team === 0).reduce((q, z) => q + z.hp, 0) / run.units.filter(z => z.team === 0).reduce((q, z) => q + z.base.hp, 0)); continue;
+    }
+    // equip anything that completes sets, spend gold
+    equipBest(s, act);
+    if (run.place === 'refuge') { const g = run.shop.shop.find(z => !z.sold && z.price <= run.gold && (ownsSet(s, ITEMS[z.item.id].set) || z.item.id === 'pocion')); if (g) { act(0, { a: 'buy', shop: 'shop', uid: g.item.uid }); continue; } act(0, { a: 'exit', to: 'depart' }); continue; }
+    const n = s.node()!; const h = s.hero(0);
+    for (const u of run.units) if (u.hp < 12 && u.hp < u.base.hp) { const pot = run.bag.find(i => i.id.startsWith('pocion')); if (pot) act(u.owner, { a: 'bagUse', u: u.id, uid: pot.uid }); }
+    const ti = run.scene.map.tiles.findIndex(t => t.o === 'chest' || (t.o === 'fire' && n.kind === 'camp' && !run.flags['camp_' + run.area + '_' + run.room]));
+    if (ti >= 0) { const x = ti % run.scene.map.w, y = Math.floor(ti / run.scene.map.w), f = flood(run.scene.map, h, { mov: 99, jump: 3 }); const d = DIRS.find(d => f.has(key(x + d.x, y + d.y)) && walkable(at(run.scene.map, x + d.x, y + d.y))); if (d) { if (h.x !== x + d.x || h.y !== y + d.y) act(0, { a: 'walk', u: h.id, x: x + d.x, y: y + d.y }); if (dist(s.hero(0), { x, y }) <= 2) act(0, { a: 'use', x, y }); else { errors.push('cannot reach chest'); break; } continue; } }
+    // explore everything before the boss
+    const target = nextRoom(s); if (!target) { errors.push('no next room'); break; } act(0, { a: 'exit', to: target });
+  }
+  return { win: !!camp.end?.win, area: camp.end?.area ?? camp.run?.area ?? -1, battles, errors, ecos: camp.end?.ecos || 0, lvl: 0, steps, endings: camp.meta.endings };
+}
+function ownsSet(s: Session, set?: string) { return !!set && s.run.units.some(u => Object.values(u.gear).some(g => ITEMS[g!.id].set === set)); }
+function equipBest(s: Session, act: any) {
+  for (const it of [...s.run.bag]) { const d = ITEMS[it.id]; if (d.kind === 'use') continue;
+    const c = s.run.units.map(u => { const cur = u.gear[d.kind as 'head'], cd = cur && ITEMS[cur.id]; if (d.kind === 'weapon' && (d.stat !== PROFSTAT(u) || (d.might || 0) + (it.up || 0) * 2 <= (cd?.might || 0) + (cur?.up || 0) * 2)) return { u, v: -1 }; const same = d.set ? Object.values(u.gear).filter(g => ITEMS[g!.id].set === d.set).length : 0, cs = cd?.set ? Object.values(u.gear).filter(g => ITEMS[g!.id].set === cd.set).length : 0; return { u, v: same * 3 + 1 - (cur ? cs * 3 + 0.5 : 0) }; }).sort((a, b) => b.v - a.v)[0];
+    if (c.v > 0) act(c.u.owner, { a: 'equip', u: c.u.id, uid: it.uid }); }
+}
+const PROFSTAT = (u: Unit) => (PROFS[u.prof].base.str! >= PROFS[u.prof].base.mag! ? 'str' : 'mag');
+function nextRoom(s: Session): string | null {
+  const run = s.run; const next = run.scene.exits.find(e => e.to === 'refuge'); if (next) return 'refuge';
+  const cur = run.room, seen = new Map<string, string | null>([[cur, null]]), q = [cur]; let boss: string | null = null, tgt: string | null = null;
+  while (q.length) { const id = q.shift()!, n = s.node(id)!; if (id !== cur && !n.visited) { if (n.kind === 'boss') boss ??= id; else { tgt = id; break; } continue; } for (const l of n.links) if (!seen.has(l)) { seen.set(l, id); q.push(l); } }
+  let t = tgt || boss; if (!t) return null; while (seen.get(t) !== cur) t = seen.get(t)!; return t;
+}
+export function botUnit(s: Session, u: Unit, act: any) {
+  const run = s.run, c = s.ctx(), b = run.battle!, p = u.owner;
+  if (b.obj.k === 'seals') { const near = DIRS.map(d => ({ x: u.x + d.x, y: u.y + d.y })).find(q => at(run.scene.map, q.x, q.y)?.o === 'seal'); if (near) { act(p, { a: 'interact', u: u.id, ...near }); return; } }
+  const dn = run.units.find(z => z.team === 0 && z.down && dist(z, u) === 1); if (dn) { act(p, { a: 'interact', u: u.id, x: dn.x, y: dn.y }); return; }
+  const pot = u.hp < u.base.hp * 0.35 && run.bag.find(i => i.id.startsWith('pocion')); if (pot) { act(p, { a: 'item', u: u.id, uid: pot.uid, x: u.x, y: u.y }); if (u.acted || !run.battle) return; }
+  const pl = plan(c, u); if (!u.moved && (pl.x !== u.x || pl.y !== u.y)) act(p, { a: 'move', u: u.id, x: pl.x, y: pl.y });
+  if (!s.c.run?.battle || !alive(u) || u.acted) return;
+  if (pl.skill && !validAct(s.ctx(), u, pl.skill, pl.tx!, pl.ty!)) { act(p, { a: 'act', u: u.id, skill: pl.skill, x: pl.tx!, y: pl.ty! }); return; }
+  if (b.obj.k === 'seals') { const near = sealTiles(s.ctx()).find(q => dist(q, u) === 1); if (near) { act(p, { a: 'interact', u: u.id, ...near }); return; } }
+  act(p, { a: 'wait', u: u.id, f: u.f });
+}

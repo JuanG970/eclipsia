@@ -1,0 +1,21 @@
+import type { Action, Campaign, Unit } from '../../shared/types';
+import type { World } from '../render/world';
+export type View = Campaign;
+export interface Settings { name: string; music: number; sfx: number; quality: number; speed: number; tilt: boolean; hints: boolean; seen: Record<string, 1>; codes: { code: string; at: number; who: string }[]; scale: number; calm: boolean; crt: number }
+const DEF: Settings = { name: '', music: 0.6, sfx: 0.8, quality: -1, speed: 1, tilt: true, hints: true, seen: {}, codes: [], scale: 1, calm: false, crt: 0.6 };
+const read = (): Settings => { try { return { ...DEF, ...JSON.parse(localStorage.getItem('eclipsia') || '{}') }; } catch { return { ...DEF }; } };
+export const cfg: Settings = read();
+export const saveCfg = () => { try { localStorage.setItem('eclipsia', JSON.stringify(cfg)); } catch { /* private window: settings last until the tab closes */ } };
+/** Shared by every part of the client. `s` is what is on screen; the server may already be ahead of it. */
+export const G = {
+  s: null as View | null, you: 0, code: '', solo: false, world: null as unknown as World, net: 'off' as 'off' | 'on' | 'lost',
+  send: (_a: Action) => {}, leave: () => {}, waiting: 0,
+};
+export const run = () => G.s?.run || null;
+export const online = (p: number) => !!G.s?.players[p]?.online;
+/** Units you may give orders to: yours, and those of a partner who is away. */
+export const mine = (u: Unit) => u.team === 0 && (u.owner === G.you || G.solo || !online(u.owner));
+export const unit = (id: string | null | undefined) => run()?.units.find(u => u.id === id);
+export const hero = (p = G.you) => run()?.units.find(u => u.kind === 'hero' && u.owner === p);
+/** Retro screen: the picture bends and fringes in the 3D view, and the lines cover everything. */
+export const applyCrt = () => { const k = cfg.calm ? Math.min(cfg.crt, 0.6) : cfg.crt; if (G.world) G.world.crt = k; document.documentElement.style.setProperty('--crt', String(k)); document.body.classList.toggle('crt', k > 0); };

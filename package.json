@@ -1,0 +1,30 @@
+{
+  "name": "eclipsia",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite & HOST=127.0.0.1 PORT=3210 tsx watch src/server/dev.ts",
+    "check": "tsc -p .",
+    "test": "vitest run --root .",
+    "sim": "tsx tests/sim.ts",
+    "build": "node build.mjs full"
+  },
+  "dependencies": {
+    "@fontsource/alegreya-sans": "^5.3.1",
+    "@fontsource/jacquard-24": "^5.3.1",
+    "@fontsource/jersey-15": "^5.3.1",
+    "three": "^0.188.0",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.188.0",
+    "@types/ws": "^8.18.2",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
