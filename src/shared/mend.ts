@@ -15,6 +15,7 @@ export function mend(c: Campaign): string[] {
   }
   if (c.end?.gifts) c.end.gifts = c.end.gifts.filter(g => !g.item || !!ITEMS[g.item.id]); if (c.end?.keeps) c.end.keeps = c.end.keeps.filter(k => KEEPS[k]);
   if (c.vows) c.vows = keep(c.vows, v => !!VOWS[v], 'vow'); if (c.meta.past) c.meta.past = c.meta.past.filter(q => PROFS[q.prof] && SPECIES[q.look?.species]); if (c.end?.vows) c.end.vows = c.end.vows.filter(v => VOWS[v]);
+  if (c.meta.book) c.meta.book = c.meta.book.filter(q => q.who?.length && q.who.every(w => PROFS[w.prof] && SPECIES[w.look?.species])); if (c.meta.seen) c.meta.seen = c.meta.seen.filter(k => (events as { id: string }[]).some(e => e.id === k));
   if (!['lobby', 'run', 'end'].includes(c.stage) || (c.stage === 'run' && !c.run) || (c.stage === 'end' && !c.end)) { out.push('stage ' + c.stage); c.stage = 'lobby'; c.run = null; }
   const r = c.run; if (!r) return out; const item = (i?: Item) => !!i && !!ITEMS[i.id];
   r.bag = keep(r.bag, item, 'item'); if (r.gifts) r.gifts = keep(r.gifts, g => item(g.item), 'gift'); if (r.dares) r.dares = keep(r.dares, d => !!DARES[d.id], 'dare'); for (const k of Object.keys(r.shop || {})) r.shop[k] = keep(r.shop[k], s => item(s.item), 'item for sale');

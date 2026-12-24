@@ -3,7 +3,7 @@ import { at, BREAKABLE, dirTo, DIRS, dist, FLAMMABLE, flood, inside, key, los, N
 import type { Rng } from './rng';
 import type { Battle, Element, Ev, GameMap, Pt, SetBonus, SkillDef, Slot, Stat, Stats, Status, StatusId, Tile, TwistDef, Unit } from './types';
 
-export interface Ctx { map: GameMap; units: Unit[]; battle: Battle | null; rng: Rng; ev: Ev[]; /** how full the shared gauge is */ spark?: number; loot?: (kind: string, u: Unit, x: number, y: number) => void; gold?: (n: number) => void; onHurt?: (u: Unit, n: number, src: Unit | null) => void; onHelp?: (kind: 'heal' | 'pinz' | 'push' | 'up' | 'broke', by: Unit, n: number) => void; onKill?: (killer: Unit | null, dead: Unit, how: string) => void }
+export interface Ctx { map: GameMap; units: Unit[]; battle: Battle | null; rng: Rng; ev: Ev[]; /** how full the shared gauge is */ spark?: number; loot?: (kind: string, u: Unit, x: number, y: number) => void; gold?: (n: number) => void; onHurt?: (u: Unit, n: number, src: Unit | null) => void; onHelp?: (kind: 'pass' | 'heal' | 'pinz' | 'push' | 'up' | 'broke', by: Unit, n: number) => void; onKill?: (killer: Unit | null, dead: Unit, how: string) => void }
 export type FullStats = Stats & { crit: number; eva: number; dmg: number; critMult: number; el?: Element; flags: Set<string>; heal: number };
 
 export const has = (u: Unit, id: StatusId) => u.st.find(s => s.id === id);
@@ -82,13 +82,13 @@ export function skillOf(u: Unit, id: string): SkillDef | null {
 }
 /** What this unit has made of the skill. */
 function twist(u: Unit, d: SkillDef): SkillDef {
-  for (const id of u.mods?.[d.id] || []) { const t = TWISTS[id]; if (!t) continue; if (t.max) d.max += t.max; if (t.power) d.power += t.power; if (t.mp && d.mp) d.mp = Math.max(1, d.mp + t.mp); if (t.push) d.push = (d.push || 0) + t.push; if (t.status && !d.status) { d.status = t.status; d.turns = t.turns; } if (t.bites) { d.hits = (d.hits || 1) + 1; d.mult = (d.mult ?? 1) * t.bites; } }
+  for (const id of u.mods?.[d.id] || []) { const t = TWISTS[id]; if (!t) continue; if (t.max) d.max += t.max; if (t.power) d.power += t.power; if (t.push) d.push = (d.push || 0) + t.push; if (t.status && !d.status) { d.status = t.status; d.turns = t.turns; } if (t.bites) { d.hits = (d.hits || 1) + 1; d.mult = (d.mult ?? 1) * t.bites; } }
   return d;
 }
 /** Does this twist do something for this skill? */
 export function twistFits(d: SkillDef, t: TwistDef): boolean {
   const hits = d.kind === 'attack', own = d.shape.startsWith('self'); switch (t.needs) {
-    case 'range': return !own && d.max > 0; case 'power': return perk(d) === 'power' && (hits || !!d.heal); case 'mp': return d.mp >= 3; case 'hit': return hits && d.special !== 'pull';
+    case 'range': return !own && d.max > 0; case 'power': return perk(d) === 'power' && (hits || !!d.heal); case 'hit': return hits && d.special !== 'pull';
     case 'plain': return hits && !d.status && !(t.status === 'burn' && d.el === 'hielo') && !(t.status === 'slow' && d.el === 'fuego'); case 'single': return hits && d.shape === 'single' && !d.special && !d.hits; case 'help': return d.kind === 'support' && d.target === 'ally' && !d.status && !d.special;
   }
 }
@@ -170,7 +170,7 @@ export function sideOf(att: Pt, def: Unit): Side {
   if (dot > 0 && dot >= cross) return 'front';
   return 'side';
 }
-export interface Forecast { dmg: number; hits: number; hit: number; crit: number; side: Side; adv: -1 | 0 | 1; el?: Element; notes: string[]; counter?: Forecast; pincer?: { by: string; dmg: number; /** the two players did it together */ duet?: boolean }; lethal: boolean; push?: string }
+export interface Forecast { dmg: number; hits: number; hit: number; crit: number; side: Side; adv: -1 | 0 | 1; el?: Element; notes: string[]; counter?: Forecast; pincer?: { by: string; dmg: number; /** the two players did it together */ duet?: boolean }; /** counts everything: every blow, the push, the shield in the way */ lethal: boolean; push?: string; /** what being pushed costs on top of the blows */ shove?: number; /** a friend gets a free blow out of the push */ pass?: string }
 
 export function forecast(c: Ctx, a: Unit, d: Unit, sk: SkillDef, from: Pt = a, isCounter = false): Forecast {
   const A = stats(a, c), D = stats(d, c), w = weapon(a), notes: string[] = [];
@@ -183,7 +183,7 @@ export function forecast(c: Ctx, a: Unit, d: Unit, sk: SkillDef, from: Pt = a, i
   if (BEATS[w.aspect] === da) { adv = 1; atk += 2; hit += 15; } else if (BEATS[da] === w.aspect) { adv = -1; atk -= 2; hit -= 15; }
   let side = sideOf(from, d);
   if (d.boss && !isCounter && dist(from, d) === 1 && c.units.some(u => u !== a && u.team === a.team && alive(u) && u.x === d.x * 2 - from.x && u.y === d.y * 2 - from.y)) side = 'back'; // a guardian only shows its back when it has someone on each side
-  if (side === 'side') hit += 10; if (side === 'back') { hit += 25; crit += 10; notes.push('From behind'); if (a.passives.includes('oportunista')) crit += 30; }
+  if (side === 'side') hit += 10; if (side === 'back') { atk += BACK; hit += 25; crit += 10; notes.push(`From behind +${BACK}`); if (a.passives.includes('oportunista')) crit += 30; }
   const dh = at(c.map, from.x, from.y)!.h - at(c.map, d.x, d.y)!.h;
   if (dh > 0) { atk += Math.min(3, dh); hit += Math.min(3, dh) * 4; notes.push(`High ground +${Math.min(3, dh)}`); } else if (dh < -1) { hit -= 8; notes.push('Uphill'); }
   const allies = c.units.filter(u => u !== a && u.team === a.team && alive(u) && dist(u, from) === 1).length;
@@ -191,7 +191,7 @@ export function forecast(c: Ctx, a: Unit, d: Unit, sk: SkillDef, from: Pt = a, i
   if (am) { hit += am * 5; atk += am; }
   const guards = c.units.filter(u => u !== d && u.team === d.team && alive(u) && dist(u, d) === 1).length;
   if (guards) hit -= Math.min(2, guards) * 5 * (cond(c, 'hermandad') || d.passives.includes('acorde') ? 2 : 1);
-  if (has(d, 'mark')) hit += 20;
+  if (has(d, 'mark')) { atk += 3; hit += 20; notes.push('Marked +3'); }
   if (has(a, 'cheer')) { hit += 15; crit += 15; notes.push('Cheered on'); }
   if (useMag) { // resonant crystals nearby
     const near = DIRS.some(v => at(c.map, from.x + v.x, from.y + v.y)?.o === 'crystal');
@@ -207,13 +207,13 @@ export function forecast(c: Ctx, a: Unit, d: Unit, sk: SkillDef, from: Pt = a, i
   if (el === 'luz' && (c.map.biome === 'grieta') && d.team === 1 && !d.boss) { mult *= 1.3; notes.push('Weak to light'); }
   if (sk.special === 'backstab' && side === 'back') { mult *= 2; }
   if (sk.special === 'crescendo') atk += 3 * c.units.filter(u => u !== a && u.team === a.team && alive(u) && dist(u, from) <= 2).length;
-  let guard = useMag ? D.res : D.def; if (sk.special === 'pierce') guard = Math.floor(guard / 2);
+  let guard = useMag ? D.res : D.def; if (sk.special === 'pierce' || sk.sure) guard = Math.floor(guard / 2);
   const dmg = Math.max(1, Math.round((atk - guard) * mult));
   let hits = sk.hits ?? 1;
-  if (sk.id === 'attack' && !isCounter) { const diff = A.spd - D.spd; if (diff >= (a.passives.includes('gemela') ? 2 : 4)) hits = 2; if (A.flags.has('triple') && diff >= 12) hits = 3; }
+  if (doubles(sk) && !isCounter) { const diff = A.spd - D.spd; if (diff >= (a.passives.includes('gemela') ? 2 : 4)) hits = 2; if (A.flags.has('triple') && diff >= 12) hits = 3; }
   if (isCounter && a.reaction === 'sombra') crit += 20;
   const f: Forecast = { dmg: dmg + (isCounter && a.reaction === 'contragolpe' ? 7 : 0), hits, hit: sk.sure ? 100 : Math.max(5, Math.min(100, hit)), crit: Math.max(0, Math.min(100, crit)), side, adv, el, notes, lethal: false };
-  f.lethal = f.dmg * f.hits >= d.hp + (has(d, 'shield')?.p || 0);
+  const left = d.hp + (has(d, 'shield')?.p || 0), floor = halfway(d); f.lethal = !floor && f.dmg * f.hits >= left;
   if (!isCounter && sk.shape === 'single' && !sk.duo) {
     if (canCounter(c, d, a, from, side) && !f.lethal) f.counter = forecast(c, d, a, skillOf(d, 'attack')!, d, true);
     if (dist(from, d) === 1) {
@@ -222,8 +222,27 @@ export function forecast(c: Ctx, a: Unit, d: Unit, sk: SkillDef, from: Pt = a, i
     }
   }
   const pu = (sk.push || 0);
-  if (pu && !unpushable(c, d)) { const r = pushPath(c, d, pushDir(from, d, sk), pu + (cond(c, 'ligera') ? 1 : 0)); if (r.void) f.push = 'Falls into the void'; else if (r.fall >= 2) f.push = `Falls ${r.fall} levels`; else if (r.bump) f.push = 'Slams (+3)'; else if (r.x !== d.x || r.y !== d.y) f.push = 'Pushes'; }
+  if (pu && !unpushable(c, d)) { const r = pushPath(c, d, pushDir(from, d, sk), pu + (cond(c, 'ligera') ? 1 : 0)); const mate = r.bump && !isCounter ? catcher(c, a, d, r.other) : null;
+    if (r.void) f.push = 'Falls into the void'; else if (r.fall >= 2) { f.push = `Falls ${r.fall} levels (+${r.fall * 3})`; f.shove = r.fall * 3; }
+    else if (mate) { f.shove = 3 + freeBlow(c, mate, d); f.pass = mate.id; f.push = `Pass to ${mate.name}! (+${f.shove})`; } else if (r.bump) { f.push = 'Slams (+3)'; f.shove = 3; } else if (r.x !== d.x || r.y !== d.y) f.push = 'Pushes';
+    if (f.shove && d.species === 'aeritho' && d.team === 0 && !r.bump) f.shove = 0;
+    if (!f.lethal && !floor && d.team === 1 && (r.void || (f.shove && f.dmg * f.hits + f.shove >= left))) f.lethal = true; }
   return f;
+}
+/** Extra damage for hitting somebody who is looking the other way. */
+const BACK = 3;
+/** Skills that land twice when the attacker is much faster, like a plain attack does. */
+export const doubles = (sk: SkillDef) => sk.id === 'attack' || (sk.kind === 'attack' && sk.stat === 'weapon' && sk.shape === 'single' && !sk.hits && !sk.duo);
+/** A guardian that hasn't changed yet never drops below this; 0 for everybody else. */
+export const halfway = (u: Unit) => (u.boss && u.team === 1 && !u.phase2 && u.flags?.whole ? Math.ceil(maxHp(u) / 2) : 0);
+/** Who would be there to receive an enemy shoved by `a`: somebody of the other player's, awake. */
+export function catcher(c: Ctx, a: Unit | null, d: Unit, o?: Unit): Unit | null { return a && o && c.battle && a.team === 0 && d.team === 1 && o.team === 0 && o.owner !== a.owner && alive(o) && !has(o, 'frozen') && !has(o, 'stun') ? o : null; }
+const freeBlow = (c: Ctx, m: Unit, d: Unit) => forecast(c, m, d, skillOf(m, 'attack')!, m, true).dmg;
+/** Everyone that lightning would reach through the water, friends included. */
+export function conducts(c: Ctx, sk: SkillDef, t0?: Unit): Unit[] {
+  if (sk.special !== 'chain' || !t0 || at(c.map, t0.x, t0.y)?.t !== 'water') return []; const seen = new Set([key(t0.x, t0.y)]), q: Pt[] = [t0];
+  while (q.length) { const p = q.shift()!; for (const d of DIRS) { const x = p.x + d.x, y = p.y + d.y; if (at(c.map, x, y)?.t === 'water' && !seen.has(key(x, y)) && dist({ x, y }, t0) <= 4) { seen.add(key(x, y)); q.push({ x, y }); } } }
+  return c.units.filter(o => o !== t0 && alive(o) && seen.has(key(o.x, o.y)));
 }
 export function canCounter(c: Ctx, d: Unit, a: Unit, from: Pt, side: Side): boolean {
   if (!alive(d) || has(d, 'frozen') || has(d, 'stun')) return false;
@@ -275,6 +294,7 @@ export function hurt(c: Ctx, u: Unit, n: number, o: { src?: Unit | null; el?: El
   if (sh && sh.p) { const k = Math.min(sh.p, n); sh.p -= k; n -= k; if (sh.p <= 0) dropStatus(c, u, 'shield'); if (!n) { c.ev.push({ e: 'float', u: u.id, text: 'Absorbed', color: '#a8d8ff' }); return 0; } }
   if (u.reaction === 'escudo_mana' && u.mp > 0 && o.src) { const k = Math.min(u.mp, Math.floor(n / 3)); if (k) { u.mp -= k; n -= k; c.ev.push({ e: 'mp', u: u.id, mp: u.mp }); } }
   if (u.hp - n <= 0 && u.reaction === 'ultima_luz' && !u.flags?.ultima && u.hp > 1) { (u.flags ??= {}).ultima = 1; n = u.hp - 1; c.ev.push({ e: 'float', u: u.id, text: 'Last light!', color: '#ffe08a' }); }
+  const half = halfway(u); if (half && u.hp - n < half) { n = Math.max(0, u.hp - half); (u.flags ??= {}).half = 1; } // whatever is left of the blow is lost: first it changes
   u.hp = Math.max(0, u.hp - n);
   c.ev.push({ e: 'dmg', u: u.id, n, crit: o.crit, hp: u.hp, el: o.el }); c.onHurt?.(u, n, o.src || null);
   if (has(u, 'frozen')) dropStatus(c, u, 'frozen');
@@ -302,7 +322,11 @@ export function push(c: Ctx, u: Unit, dir: number, n: number, src: Unit | null, 
   }
   if (r.x !== u.x || r.y !== u.y) { u.x = r.x; u.y = r.y; c.ev.push({ e: 'push', u: u.id, x: r.x, y: r.y, fall: r.fall }); }
   if (r.fall >= 2) { if (u.team === 1 && c.battle?.challenge?.id === 'empuje') c.battle.challenge.ok = true; if (u.species !== 'aeritho' || u.team === 1) hurt(c, u, r.fall * 3, { src, el: 'fall', how: 'fall' }); }
-  if (r.bump) { hurt(c, u, 3, { src, el: 'fall' }); if (r.other) hurt(c, r.other, 3, { src, el: 'fall' }); }
+  if (r.bump) {
+    const m = catcher(c, src, u, r.other); hurt(c, u, 3, { src, el: 'fall' }); if (r.other && !m) hurt(c, r.other, 3, { src, el: 'fall' });
+    if (m && alive(u)) { m.f = dirTo(m, u); c.ev.push({ e: 'act', u: m.id, skill: 'attack', x: u.x, y: u.y, f: m.f, name: 'Pass!' }, { e: 'fx', k: 'duet', x: u.x, y: u.y }); hurt(c, u, freeBlow(c, m, u), { src: m }); harvest(c, m); }
+    if (m) c.onHelp?.('pass', src!, 1);
+  }
   if (alive(u)) stepOn(c, u);
 }
 export const TOSS = 3;
@@ -426,12 +450,7 @@ export function act(c: Ctx, u: Unit, id: string, x: number, y: number) {
   if (sk.kind === 'attack') {
     const single = sk.shape === 'single';
     if (single && !targets.length) { breakProp(c, x, y, u); elementOnTile(c, x, y, sk.el ?? stats(u).el, sk); finish(c, u); return; }
-    const conduct: Unit[] = [];
-    if (sk.special === 'chain' && targets[0]) { // lightning spreads through connected water
-      const t0 = targets[0], seen = new Set<number>();
-      if (at(c.map, t0.x, t0.y)?.t === 'water') { const q: Pt[] = [t0]; seen.add(key(t0.x, t0.y)); while (q.length) { const p = q.shift()!; for (const d of DIRS) { const nx = p.x + d.x, ny = p.y + d.y; if (at(c.map, nx, ny)?.t === 'water' && !seen.has(key(nx, ny)) && dist({ x: nx, y: ny }, t0) <= 4) { seen.add(key(nx, ny)); q.push({ x: nx, y: ny }); } } }
-        for (const o of c.units) if (o !== t0 && alive(o) && seen.has(key(o.x, o.y))) conduct.push(o); }
-    }
+    const conduct = conducts(c, sk, targets[0]);
     for (const t of targets) {
       const f = forecast(c, u, t, sk, u); let landed = false; const side = f.side; if (sk.shape === 'fork') c.ev.push({ e: 'fx', k: 'bolt', x: t.x, y: t.y });
       const pin = f.pincer && c.units.find(q => q.id === f.pincer!.by), mel = melee(t);

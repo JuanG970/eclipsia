@@ -18,7 +18,7 @@ import { market, who } from './ui/bits';
 import { namingTick } from './ui/naming';
 import { act, bossBar, drawHud, edges, facePad, showAim } from './ui/hud';
 import { bindActs, chat, defaultQuality, hearthUpd, eventPrompt, picks, redrawAll, shop, watchChat, watchQuit } from './ui/panels';
-import { closeCine, cineOpen, toast } from './ui/show';
+import { closeCine, cineOpen, splat, toast } from './ui/show';
 import { ending, Go, lobby, resetLobby, seats, title } from './ui/title';
 import { closeAll, wins, winOpen } from './ui/dom';
 import { hints } from './ui/hints';
@@ -32,14 +32,14 @@ w.onFrame = dt => { tick(dt); X.frame(dt); updateTags(dt); bossBar(); facePad();
 function backdrop() { const sc = refugeScene(0); clearTags(); w.setRoom(sc as any); w.zoom = w.zoomT = w.fitZoom() * 0.92; w.yawT = w.yaw = 0; music('nieve'); }
 let quitting = false;
 const hs: Handlers = {
-  joined(code, you) { const back = !!G.s && G.code === code && G.you === you; G.code = code; G.you = you; G.net = 'on'; if (!back) stage = ''; pendKey = ''; if (!G.solo) history.replaceState(null, '', `?room=${code}`); document.body.classList.toggle('solo', G.solo); },
+  joined(code, you) { const back = !!G.s && G.code === code && G.you === you; G.code = code; G.you = w.me = you; G.net = 'on'; if (!back) stage = ''; pendKey = ''; if (!G.solo) history.replaceState(null, '', `?room=${code}`); document.body.classList.toggle('solo', G.solo); },
   state(ev, s) { G.net = 'on'; $i('red').hidden = true; const mate = s.players[1 - G.you]?.name, c = cfg.codes.find(q => q.code === G.code); if (c && mate && c.who !== mate) { c.who = mate; saveCfg(); } D.push(ev as Ev[], s); },
   err(m) { G.waiting = 0; if (!G.s) { goHome(); } toast(m, undefined, 'malo'); sfx('fallo'); B.draw(); },
   net(k) { G.net = k; $i('red').hidden = k === 'on'; if (k === 'lost') { G.waiting = 0; } },
   sel(m) { G.mate = m; B.mate(); if (G.s?.stage === 'run' && run()?.battle && !B.todo().length) drawHud(); },
   full(code, slots) { goHome(); seats(code, slots, go); }, kicked() { goHome(); toast('You opened the game somewhere else'); },
 };
-function start(l: () => Link, solo: boolean) { link?.close(); link = null; D.reset(); resetLobby(); G.s = null; G.solo = solo; G.waiting = 0; unlockAudio(); link = l(); G.send = a => link?.a(a); G.free = () => link?.free?.(); G.mate = null; G.sel = (u, x, y) => link?.sel?.(u, x, y); G.poke = () => link?.poke?.(); }
+function start(l: () => Link, solo: boolean) { link?.close(); link = null; D.reset(); resetLobby(); G.s = null; G.solo = solo; G.waiting = 0; unlockAudio(); link = l(); G.send = a => link?.a(a); G.free = () => link?.free?.(); G.mate = null; G.sel = (u, x, y, w) => link?.sel?.(u, x, y, w); G.poke = () => link?.poke?.(); }
 const go: Go = {
   create: name => start(() => new Online({ t: 'create', name }, hs), false), join: (code, name, claim) => start(() => new Online({ t: 'join', code, name, claim }, hs), false),
   solo: (name, fresh) => { void (fresh ? Promise.resolve(null) : soloSave()).then(c => start(() => new Local(c, name, hs), true)); }, out: () => goHome(),
@@ -55,6 +55,7 @@ function refresh() {
   { const q = s.run?.prompt; if (q && (q.kind === 'travel' || q.kind === 'depart') && !q.votes[G.you] && asked !== q.id && !document.body.classList.contains('hogar')) { asked = q.id; if (wins.length || fishingOpen()) toast(`${who(q.by ?? 1 - G.you)} wants to go on`, 'boots'); sfx('ping'); } }
   B.settle(settled); drawHud(); redrawAll(); watchChat(); hearthUpd?.(); if (settled) watchQuit(); if (!settled || D.busy) return;
   const r = s.run!; duelTick(); if (r.prompt && !r.prompt.duel && r.prompt.kind !== 'travel' && r.prompt.kind !== 'depart' && !winOpen('suceso')) eventPrompt();
+  if (D.told) { D.told = false; pendKey = ''; }
   const pk = r.pending.filter(p => p.player === G.you || G.solo || !present(p.player)).map(p => p.id).join(); if (pk && pk !== pendKey && !r.battle && !r.prompt && !wins.length) { pendKey = pk; picks(); } if (!pk) pendKey = ''; namingTick(); hints();
 }
 B.onChange = () => { if (G.s?.stage === 'run') { drawHud(); showAim(); } }; D.onState = refresh; X.onOpen = k => { if (k === 'hearth') act.hearth(); else if (k === 'fish') fishing(); else if (market()) shop(k === 'smith' ? 'smith' : 'shop'); };
@@ -62,6 +63,9 @@ bindActs(() => goHome()); Object.assign(keys, { menu: () => act.menu(), chat: ()
 /** Keeps the phone awake while something is going on or somebody is by the fire, and lets it sleep after a while without a touch. */
 let touched = Date.now(); for (const e of ['pointerdown', 'keydown']) document.addEventListener(e, () => { touched = Date.now(); }, { passive: true, capture: true });
 async function awake() { const r = run(), want = !!r && !document.hidden && (!!r.battle || !!r.prompt || document.body.classList.contains('hogar') || Date.now() - touched < 300_000); try { if (want && !wake) { wake = await (navigator as any).wakeLock?.request('screen'); wake?.addEventListener('release', () => { wake = null; }); } else if (!want && wake) { await wake.release(); wake = null; } } catch { /* not allowed in low power mode */ } }
+/** The other one can see that you have your head in a bag, a shop or a map. */
+const LOOKS: Record<string, string> = { ficha: 'bag', eleccion: 'bag', tienda: 'coin', mapa: 'map' }; let looks: string | undefined;
+setInterval(() => { const k = run() && !run()!.battle ? wins.map(q => LOOKS[q.id]).find(Boolean) : undefined; if (k !== looks) { looks = k; if (!run()?.battle) G.sel(undefined, undefined, undefined, k); } }, 500);
 setInterval(awake, 5000); document.addEventListener('visibilitychange', () => { unlockAudio(); void awake(); });
 w.renderer.domElement.addEventListener('webglcontextlost', e => {
   e.preventDefault(); w.paused = true;
@@ -81,5 +85,5 @@ if (/iPhone|iPad|iPod/.test(navigator.userAgent)) document.querySelector('link[r
 const code = (new URLSearchParams(location.search).get('room') || '').toUpperCase().replace(/[^A-Z]/g, '');
 document.fonts.ready.then(() => { $i('carga').classList.add('fuera'); setTimeout(() => $i('carga').remove(), 700); });
 backdrop(); const known = code.length === 5 && cfg.codes.find(c => c.code === code); if (known && cfg.name) go.join(code, cfg.name); else void title(go, code.length === 5 ? code : '');
-if (import.meta.env.DEV) Object.assign(window as any, { G, B, D, X, w, go, act, loadRun: (c: View) => start(() => new Local(c, c.players[0]!.name, hs), true) });
+if (import.meta.env.DEV) Object.assign(window as any, { G, B, D, X, w, go, act, splat, loadRun: (c: View) => start(() => new Local(c, c.players[0]!.name, hs), true) });
 export type { View };

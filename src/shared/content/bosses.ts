@@ -15,14 +15,15 @@ export const moodOf = (u?: Unit) => MOODS[(u?.flags?.mood || 0) - 1];
 export function moody(u: Unit) { const m = u.flags?.mood; if (m === 1) { u.base.str += 2; u.base.hp = Math.round(u.base.hp * 0.9); } if (m === 2) u.st.push({ id: 'shield', n: 99, p: Math.round(u.base.hp * 0.15) }); }
 /** Runs once everyone else is on the map. */
 export function bossGuards(_r: Run, _bu: Unit, _ev: Ev[]) {}
+/** What happens at half health. It is also called as soon as a blow gets the guardian there. */
+export function change(c: Ctx, u: Unit) {
+  if (u.phase2 || u.hp > Math.ceil(maxHp(u) / 2)) return; u.phase2 = true; c.ev.push({ e: 'banner', text: (story.bosses as any)[u.prof].phase2, kind: 'boss' }); u.st = []; addStatus(c, u, 'bless', 3);
+  const p = spawnNear(c, u); if (p) spawn(c, 'sample_melee', u.lvl, p);
+}
 /** Placeholder pattern: marks a cross around every hero, and calls a helper at half health. */
 export function bossTurn(c: Ctx, u: Unit) {
   const b = c.battle!, heroes = c.units.filter(o => o.team === 0 && alive(o)); if (!heroes.length) return;
-  if (!u.phase2 && u.hp <= maxHp(u) / 2) {
-    u.phase2 = true; c.ev.push({ e: 'banner', text: (story.bosses as any)[u.prof].phase2, kind: 'boss' }); u.st = []; addStatus(c, u, 'bless', 3);
-    const p = spawnNear(c, u); if (p) spawn(c, 'sample_melee', u.lvl, p);
-  }
-  if (b.turn % 2) return; const s = stats(u, c), tiles: Pt[] = [];
+  change(c, u); if (b.turn % 2) return; const s = stats(u, c), tiles: Pt[] = [];
   for (const h of heroes) for (const d of [{ x: 0, y: 0 }, ...DIRS]) { const p = { x: h.x + d.x, y: h.y + d.y }; if (inside(c.map, p.x, p.y) && at(c.map, p.x, p.y)!.t !== 'void' && !tiles.some(t => t.x === p.x && t.y === p.y)) tiles.push(p); }
   b.tele.push({ by: u.id, name: 'Sample telegraph', tiles, dmg: Math.round(Math.max(s.str, s.mag) * 0.8), el: 'tierra' }); c.ev.push({ e: 'tele', list: b.tele.map(t => ({ ...t })) });
 }

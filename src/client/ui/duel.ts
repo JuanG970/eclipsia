@@ -34,5 +34,5 @@ function tap() {
 /** The result, for as long as it takes to read. */
 export async function verdict(e: { win: number; ms: (number | null)[]; luck?: boolean; text: string }, wait: (s: number) => Promise<void>) {
   const t = (p: number) => (e.ms[p] == null ? 'nothing' : `${(e.ms[p]! / 1000).toFixed(2)} s`); if (!el) return;
-  calm(); phase = 'over'; el.querySelector(e.win === G.you ? '.yo' : '.tu')?.classList.add('gana'); note = e.luck ? `A tie! Luck sides with ${e.win === G.you ? 'you' : who(e.win)}.` : `${e.win === G.you ? 'You were' : who(e.win) + ' was'} faster: ${t(e.win)} against ${t(1 - e.win)}.`; paint(); sfx(e.win === G.you ? 'bien' : 'fallo'); await wait(2.4); close();
+  calm(); phase = 'over'; el.querySelector('.farol')?.classList.remove('tiembla'); el.querySelector(e.win === G.you ? '.yo' : '.tu')?.classList.add('gana'); note = e.luck ? `A tie! Luck sides with ${e.win === G.you ? 'you' : who(e.win)}.` : `${e.win === G.you ? 'You were' : who(e.win) + ' was'} faster: ${t(e.win)} against ${t(1 - e.win)}.`; paint(); sfx(e.win === G.you ? 'bien' : 'fallo'); await wait(2.4); close();
 }

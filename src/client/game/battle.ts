@@ -1,4 +1,5 @@
-import { alive, area, blinkSpot, DUO_REACH, duos, SPARK, canStop, Ctx, dashPath, Forecast, forecast, healAmount, inRange, maxHp, maxMp, moveRange, skillOf, stats, targetsOf, validAct, TOSS, tossHits, validToss, pushPath, unpushable, weapon } from '../../shared/combat';
+import { dread, threat } from '../../shared/ai';
+import { alive, area, blinkSpot, conducts, DUO_REACH, duos, SPARK, canStop, Ctx, dashPath, Forecast, forecast, healAmount, inRange, maxHp, maxMp, moveRange, skillOf, stats, targetsOf, validAct, TOSS, tossHits, validToss, pushPath, unpushable, weapon } from '../../shared/combat';
 import { ITEMS, STATUS } from '../../shared/content';
 import { at, BREAKABLE, DIRS, dirTo, dist, key, los, Node, pathOf } from '../../shared/grid';
 import { turnKey } from '../../shared/session';
@@ -8,7 +9,7 @@ import { toast } from '../ui/show';
 import { G, mine, run, unit } from './app';
 import { setTargets } from './tags';
 
-export interface Row { u: Unit; f?: Forecast; heal?: number; text?: string }
+export interface Row { u: Unit; f?: Forecast; /** reached through the water */ zap?: boolean; heal?: number; text?: string }
 export interface Aim { kind: 'skill' | 'item' | 'use' | 'toss'; skill?: SkillDef; item?: Item; x: number; y: number; stand: Pt; stands: Pt[]; rows: Row[]; cells: Pt[]; label: string; /** where the skill itself leaves the attacker */ land?: Pt }
 const THINGS: Record<string, string> = { crystal: 'crystal', crate: 'crate', barrel: 'barrel', rock: 'rock' };
 const same = (a: Pt, b: Pt) => a.x === b.x && a.y === b.y;
@@ -28,7 +29,12 @@ class BattleCtl {
 
   // ───────── selection ─────────
   select(id: string | null, center = true) { this.sel = id; this.mode = ''; this.item = null; this.aim = null; this.going = null; this.look = null; const u = this.me; if (u && this.b) { this.reach = this.moves(u); this.targets = this.findTargets(u, 'attack'); if (center) this.see(u); } else { this.reach = new Map(); this.targets = []; } this.draw(); }
-  private see(p: Pt) { const w = G.world, q = w.screen(w.wx3(p.x, p.y)), W = w.el.clientWidth, H = w.el.clientHeight; if (q.x < (W >= 900 && H >= 560 ? 200 : H < 500 ? 118 : 84) || q.x > W * 0.9 || q.y < H * 0.14 || q.y > H * 0.67) w.lookAt(p.x, p.y); }
+  private see(p: Pt) {
+    const w = G.world, W = w.el.clientWidth, H = w.el.clientHeight, R = document.getElementById('abajo')!.getBoundingClientRect(); if (H >= 500 || R.width < 40) { this.see_(p); return; }
+    const l = 120, r = Math.min(R.left, W * 0.62) - 12, q = w.screen(w.wx3(p.x, p.y)); if (q.x > l + 24 && q.x < r - 24 && q.y > 90 && q.y < H - 36) return; // sideways, the panel takes the right half: the middle is the middle of what is left
+    const x = (l + r) / 2, y = H * 0.56; w.reveal([p], { l: Math.max(l, x - 80), t: y - 80, r: Math.min(r, x + 80), b: y + 80 });
+  }
+  private see_(p: Pt) { const w = G.world, q = w.screen(w.wx3(p.x, p.y)), W = w.el.clientWidth, H = w.el.clientHeight; if (q.x < (W >= 900 && H >= 560 ? 200 : H < 500 ? 118 : 84) || q.x > W * 0.9 || q.y < H * 0.14 || q.y > H * 0.67) w.lookAt(p.x, p.y); }
   private moves(u: Unit) { if (u.moved || u.acted) return new Map([[key(u.x, u.y), { x: u.x, y: u.y, cost: 0, prev: -1 }]]); return moveRange(this.ctx(), u); }
   private stops(u: Unit): Node[] { const c = this.ctx(); return [...this.reach.values()].filter(n => canStop(c, u, n.x, n.y)); }
   next(back = false) { const l = this.todo(); if (!l.length) return; const i = l.findIndex(u => u.id === this.sel); this.select(l[(i + (back ? -1 : 1) + l.length) % l.length].id); sfx('elige'); }
@@ -72,11 +78,12 @@ class BattleCtl {
   rowsFor(u: Unit, sk: SkillDef, s: Pt, p: Pt): { rows: Row[]; cells: Pt[]; land?: Pt } {
     const { c, g } = this.ghost(u, s); if (!same(s, p)) g.f = dirTo(s, p); if (sk.special === 'dash') { const d = dashPath(c, g, g, p); if (d) { g.x = d[d.length - 1].x; g.y = d[d.length - 1].y; } } if (sk.special === 'blink') { const d = blinkSpot(c, g, p); if (d) { g.x = d.x; g.y = d.y; g.f = dirTo(g, p); } }
     const ts = targetsOf(c, g, sk, g, p), cells = area(c, sk, g, p); if (sk.special === 'leap') { g.x = p.x; g.y = p.y; } const land = same(g, s) ? undefined : { x: g.x, y: g.y };
-    const rows = ts.map((t): Row => { if (sk.kind === 'attack') return { u: t, f: forecast(c, g, t, sk, g) }; if (sk.heal) return { u: t, heal: Math.min(maxHp(t) - t.hp, healAmount(c, g, sk)) }; if (sk.special === 'rewind') return { u: t, heal: Math.round((maxHp(t) - t.hp) / 2 * stats(g, c).heal) }; return { u: t, text: sk.special === 'again' ? 'Acts again' : sk.status ? `${STATUS[sk.status].desc}${sk.status === 'shield' && sk.sp ? ` (${sk.sp})` : ''}, ${sk.turns || 1} ${(sk.turns || 1) > 1 ? 'turns' : 'turn'}` : sk.name }; }); return { rows, cells, land };
+    const rows = ts.map((t): Row => { if (sk.kind === 'attack') return { u: t, f: forecast(c, g, t, sk, g) }; if (sk.heal) return { u: t, heal: Math.min(maxHp(t) - t.hp, healAmount(c, g, sk)) }; if (sk.special === 'rewind') return { u: t, heal: Math.round((maxHp(t) - t.hp) / 2 * stats(g, c).heal) }; return { u: t, text: sk.special === 'again' ? 'Acts again' : sk.status ? `${STATUS[sk.status].desc}${sk.status === 'shield' && sk.sp ? ` (${sk.sp})` : ''}, ${sk.turns || 1} ${(sk.turns || 1) > 1 ? 'turns' : 'turn'}` : sk.name }; });
+    if (sk.kind === 'attack') for (const t of conducts(c, sk, ts[0])) rows.push({ u: t, f: { ...forecast(c, g, t, sk, g), dmg: Math.ceil(forecast(c, g, t, sk, g).dmg / 2), hits: 1, hit: 100, crit: 0, counter: undefined, pincer: undefined, notes: ['Through the water'] }, zap: true }); return { rows, cells, land };
   }
   private score(u: Unit, sk: SkillDef, s: Pt, p: Pt): number {
     const r = run()!, { rows } = this.rowsFor(u, sk, s, p), t = at(r.scene.map, s.x, s.y)!; let v = -(this.reach.get(key(s.x, s.y))?.cost || 0) * 0.06; if (t.s === 'fire') v -= 6; if (t.s === 'poison' || t.o === 'shroom') v -= 3; if (t.o === 'bush') v += 0.6; if (t.t === 'water' && !same(s, u)) v -= 2.5; if (r.battle!.tele.some(q => q.tiles.some(z => same(z, s)))) v -= 5;
-    for (const w of rows) if (w.f) { const f = w.f, e = Math.min(w.u.hp, f.dmg * f.hits + (f.pincer?.dmg || 0)) * Math.min(1, f.hit / 100) * (1 + f.crit / 200), k = w.u.team === u.team ? -1.4 : 1; v += e * k + (f.lethal && k > 0 ? 6 * f.hit / 100 : 0); if (f.counter) v -= f.counter.dmg * f.counter.hit / 100 * 0.8; } return v;
+    for (const w of rows) if (w.f) { const f = w.f, e = Math.min(w.u.hp, f.dmg * f.hits + (f.pincer?.dmg || 0) + (f.shove || 0)) * Math.min(1, f.hit / 100) * (1 + f.crit / 200), k = w.u.team === u.team ? -1.4 : 1; v += e * k + (f.lethal && k > 0 ? 6 * f.hit / 100 : 0); if (f.counter) v -= f.counter.dmg * f.counter.hit / 100 * 0.8; } return v;
   }
   // ───────── plans ─────────
   plan(p: Pt, keep?: Pt): boolean {
@@ -115,6 +122,12 @@ class BattleCtl {
     const c: (Pt & { unit?: string })[] = [...this.targets.map(t => ({ ...t, unit: unitOn(t)?.id }))]; if (!this.mode) { this.stops(u).forEach(s => c.push({ x: s.x, y: s.y })); r.units.forEach(q => c.push({ x: q.x, y: q.y, unit: q.id })); } return this.near(c, sx, sy, 32) || p;
   }
   private near<T extends Pt & { unit?: string; id?: string }>(l: T[], sx: number, sy: number, max: number): T | null { const w = G.world; let b: T | null = null, bd = max; for (const p of l) { const q = w.wx3(p.x, p.y); if (p.unit || p.id) q.y += 0.6; const s = w.screen(q), rect = w.el.getBoundingClientRect(), d = Math.hypot(s.x + rect.left - sx, s.y + rect.top - sy); if (d < bd) { b = p; bd = d; } } return b; }
+  /** The finger that chose the target. The map may slide right after, so a second tap in the same place still means the same thing. */
+  private pressed = { x: 0, y: 0, t: 0 };
+  twice(x: number, y: number, p: { x: number; y: number; unit?: string } | null): boolean {
+    const q = this.pressed, n = Date.now() - q.t; if (!this.aim || !this.open || Math.hypot(q.x - x, q.y - y) > 26 || n > 5000 || (n > 1200 && p && !same(p, this.aim) && this.targets.some(t => same(t, p)))) return false; this.confirm(); return true;
+  }
+  press(x: number, y: number) { this.pressed = { x, y, t: this.aim ? Date.now() : 0 }; }
   tap(p: { x: number; y: number; unit?: string }, touch: boolean) {
     const u = this.me, t = p.unit ? unit(p.unit) : unitOn(p);
     if (!this.open || !u) { if (t && mine(t) && alive(t) && !t.acted && this.open) { this.select(t.id); sfx('elige'); } else this.inspect(t || null); return; }
@@ -135,7 +148,12 @@ class BattleCtl {
   mate() { const w = G.world, m = G.mate, u = unit(m?.u), on = this.b?.phase === 0 && !!u && alive(u) && !u.acted && u.owner !== G.you; w.setOverlay('mate', !on ? [] : m!.x === undefined ? [u!] : [u!, { x: m!.x, y: m!.y! }]); }
   hover(p: Pt | null) { const w = G.world; w.setOverlay('cursor', p ? [p] : []); if (this.aim || this.going || !this.me || !this.open) return; if (p && !this.mode && this.reach.has(key(p.x, p.y)) && !this.me.moved) w.setOverlay('path', pathOf(this.reach, p.x, p.y).slice(1)); else w.setOverlay('path', []); }
   inspect(t: Unit | null) { this.look = t && this.look !== t.id ? t.id : null; if (t) sfx('elige'); this.aim = null; this.going = null; this.draw(); }
-  threat(e: Unit): Pt[] { const c = this.ctx(), w = weapon(e), out = new Map<number, Pt>(); for (const n of moveRange(c, e).values()) { if (!canStop(c, e, n.x, n.y)) continue; for (let y = -w.max; y <= w.max; y++) for (let x = -w.max; x <= w.max; x++) { const d = Math.abs(x) + Math.abs(y), q = { x: n.x + x, y: n.y + y }; if (d < w.min || d > w.max || !at(c.map, q.x, q.y) || at(c.map, q.x, q.y)!.t === 'void') continue; out.set(key(q.x, q.y), q); } } return [...out.values()]; }
+  private known: { s: unknown; t: Map<string, Pt[]>; d: Map<string, ReturnType<typeof dread>> } = { s: null, t: new Map(), d: new Map() };
+  private fresh() { if (this.known.s !== G.s) this.known = { s: G.s, t: new Map(), d: new Map() }; return this.known; }
+  /** Where an enemy could hurt somebody on its next turn. Worked out once for each state of the fight. */
+  threat(e: Unit): Pt[] { const k = this.fresh().t; if (!k.has(e.id)) k.set(e.id, [...threat(this.ctx(), e).values()]); return k.get(e.id)!; }
+  /** And how badly, one line for each of ours it can reach. */
+  dread(e: Unit) { const k = this.fresh().d; if (!k.has(e.id)) k.set(e.id, dread(this.ctx(), e)); return k.get(e.id)!; }
 
   // ───────── drawing ─────────
   draw() {

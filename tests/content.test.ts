@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CHALLENGES, CONDS, ENEMIES, ITEMS, PERSONALITIES, PROFS, REACTIONS, SETS, SKILLS, SPECIES, STATUS, TRAITS } from '../src/shared/content';
+import { CHALLENGES, CONDS, ENEMIES, ITEMS, KEEPS, PERSONALITIES, PROFS, REACTIONS, SETS, SKILLS, SPECIES, STATUS, TRAITS } from '../src/shared/content';
 import events from '../src/shared/content/events.json';
 import story from '../src/shared/content/story.json';
 import { UNLOCKS } from '../src/shared/session';
@@ -8,7 +8,7 @@ import { UNLOCKS } from '../src/shared/session';
 /** Collects every problem instead of stopping at the first, so one run tells you all there is to fix. */
 const bad: string[] = [], need = (ok: unknown, what: string) => { if (!ok) bad.push(what); }, done = () => { const l = bad.splice(0); expect(l).toEqual([]); };
 const icon = (id: string | undefined, who: string) => need(id && existsSync(`art/iconos/${id}.svg`), `${who}: no icon art/iconos/${id}.svg`);
-const STATS = ['hp', 'mp', 'str', 'mag', 'def', 'res', 'spd', 'skl', 'mov', 'jump'], ELS = ['fuego', 'hielo', 'rayo', 'viento', 'tierra', 'luz', 'sombra'], FX = ['gold', 'hp', 'mp', 'xp', 'flag', 'item', 'take', 'gear', 'maxhp', 'stat', 'fight'];
+const STATS = ['hp', 'mp', 'str', 'mag', 'def', 'res', 'spd', 'skl', 'mov', 'jump'], ELS = ['fuego', 'hielo', 'rayo', 'viento', 'tierra', 'luz', 'sombra'], FX = ['gold', 'hp', 'mp', 'xp', 'flag', 'item', 'take', 'gear', 'maxhp', 'stat', 'fight', 'keep'];
 const mods = (m: object | undefined, who: string) => Object.keys(m || {}).forEach(k => need([...STATS, 'crit', 'eva'].includes(k), `${who}: unknown stat ${k}`));
 
 describe('content', () => {
@@ -29,9 +29,9 @@ describe('content', () => {
     for (const a of [0, 1, 2]) need(Object.values(ENEMIES).filter(e => e.area === a && e.w > 0).length >= 3, `area ${a}: fewer than three kinds of enemy`); done();
   });
   it('events only use effects and conditions the game knows, and always leave a way out', () => {
-    for (const e of events as any[]) { const w = `event ${e.id}`; need(e.area?.length, `${w}: no area`); need(e.options.some((o: any) => !o.req), `${w}: every option can be locked`); need(new Set(e.options.map((o: any) => o.id)).size === e.options.length, `${w}: repeated option id`);
+    for (const e of events as any[]) { const w = `event ${e.id}`; need(e.area?.length, `${w}: no area`); need(e.options.filter((o: any) => !o.req).length > 1, `${w}: with everything locked there is nothing to choose`); need(new Set(e.options.map((o: any) => o.id)).size === e.options.length, `${w}: repeated option id`);
       for (const o of e.options) { const q = o.req || {}, x = `${w}, option ${o.id}`; q.prof?.forEach((k: string) => need(PROFS[k], `${x}: profession ${k}`)); q.pers?.forEach((k: string) => need(PERSONALITIES[k], `${x}: personality ${k}`)); q.species?.forEach((k: string) => need(SPECIES[k], `${x}: species ${k}`)); need(!q.item || ITEMS[q.item], `${x}: item ${q.item}`); need(o.out?.length, `${x}: no outcome`);
-        for (const r of o.out || []) { need(r.w > 0 && r.text, `${x}: an outcome needs w and text`); for (const f of r.fx || []) { need(FX.includes(f.k), `${x}: effect ${f.k}`); if (f.k === 'item' || f.k === 'take') need(ITEMS[f.id], `${x}: item ${f.id}`); if (f.k === 'stat') need(STATS.includes(f.id), `${x}: stat ${f.id}`); if (['gold', 'hp', 'mp', 'xp', 'maxhp', 'stat', 'flag'].includes(f.k)) need(typeof f.v === 'number', `${x}: ${f.k} needs v`); } } } }
+        for (const r of o.out || []) { need(r.w > 0 && r.text, `${x}: an outcome needs w and text`); for (const f of r.fx || []) { need(FX.includes(f.k), `${x}: effect ${f.k}`); if (f.k === 'item' || f.k === 'take') need(ITEMS[f.id], `${x}: item ${f.id}`); if (f.k === 'keep') need(KEEPS[f.id], `${x}: keepsake ${f.id}`); if (f.k === 'stat') need(STATS.includes(f.id), `${x}: stat ${f.id}`); if (['gold', 'hp', 'mp', 'xp', 'maxhp', 'stat', 'flag'].includes(f.k)) need(typeof f.v === 'number', `${x}: ${f.k} needs v`); } } } }
     done();
   });
 });

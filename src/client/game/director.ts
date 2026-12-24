@@ -4,12 +4,13 @@ import { DIRS, at } from '../../shared/grid';
 import type { Ev, Pt, Tile, Unit } from '../../shared/types';
 import { duck, music, sfx } from '../audio';
 import { bite, caught } from '../ui/fish';
+import { shoot } from '../ui/photo';
 import { wins } from '../ui/dom';
 import { verdict } from '../ui/duel';
 import { highFive, slap } from '../ui/five';
 import { moveName } from '../ui/bits';
 import { struck } from '../ui/naming';
-import { banner, cine, curtain, cutin, toast, wave } from '../ui/show';
+import { banner, cine, cineOpen, curtain, cutin, splat, toast, wave } from '../ui/show';
 import { arc, freeze, hop, lunge, pace, pose, slide, tween, wait, walk } from './anim';
 import { cfg, G, run, View } from './app';
 import * as fx from './fx';
@@ -19,7 +20,7 @@ const DMG: Record<string, string> = { fuego: '#ff9a4a', hielo: '#a8e4ff', rayo: 
 /** Plays what the server says happened, in order, and only then shows the resulting state. */
 const tune = (r: NonNullable<View['run']>) => music(r.scene.map.biome, r.battle ? (r.battle.kind === 'boss' ? 'boss' : 'fight') : '');
 export class Director {
-  q: { ev: Ev[]; s: View }[] = []; busy = false; block = false; onState: () => void = () => {}; private loaded = ''; private gen = 0;
+  q: { ev: Ev[]; s: View }[] = []; busy = false; block = false; /** a story has just closed whatever was open */ told = false; onState: () => void = () => {}; private loaded = ''; private gen = 0;
   push(ev: Ev[], s: View) { this.q.push({ ev, s }); if (!this.busy) void this.loop(); }
   reset() { this.q = []; this.loaded = ''; this.gen++; clearTags(); }
   private async loop() {
@@ -60,8 +61,8 @@ export class Director {
         if (v.team === 1 || v.owner !== G.you) this.follow(p); await walk(w, e.u, e.path, 7.5, () => sfx('paso', 0.5)); v.f = e.f; return; }
       case 'face': if (v) v.f = e.f; return;
       case 'act': return DUOS[e.skill] && v && this.mate ? this.together(e, v, this.mate) : this.act(e, v);
-      case 'duo': { const m = w.units.get(e.by); if (!v || !m) return; this.mate = m; w.clearOverlays(['move', 'attack', 'path', 'select', 'cursor', 'dim', 'heal', 'areaheal']); for (const q of [v, m]) { pose(q, 'cast', 1.6); fx.ring(w, q, q.owner ? 0x58d0ff : 0xffc850, 1.6, 0.6); fx.sparkle(w, q, q.owner ? 0x9ae0ff : 0xffe08a, 16); } duck(0.25, 2.2); sfx('junta'); if (navigator.vibrate) navigator.vibrate([20, 40, 20]); highFive(); struck(e.skill); await wait(cutin(v.u as Unit, m.u as Unit, moveName(e.skill))); return; }
-      case 'five': { const m = w.units.get(e.by); slap(); if (!v || !m) return; sfx('palmada'); for (const q of [v, m]) { void hop(q, 1); fx.sparkle(w, q, q.owner ? 0x9ae0ff : 0xffe08a, 18); floatText(q.id, 'High five!', 'bien'); } if (navigator.vibrate) navigator.vibrate(40); return; }
+      case 'duo': { const m = w.units.get(e.by); if (!v || !m) return; this.mate = m; w.clearOverlays(['move', 'attack', 'path', 'select', 'cursor', 'dim', 'heal', 'areaheal']); for (const q of [v, m]) { pose(q, 'cast', 1.6); fx.ring(w, q, q.owner !== G.you ? 0x58d0ff : 0xffc850, 1.6, 0.6); fx.sparkle(w, q, q.owner !== G.you ? 0x9ae0ff : 0xffe08a, 16); } duck(0.25, 2.2); sfx('junta'); if (navigator.vibrate) navigator.vibrate([20, 40, 20]); highFive(); struck(e.skill); await wait(cutin(v.u as Unit, m.u as Unit, moveName(e.skill))); return; }
+      case 'five': { const m = w.units.get(e.by); slap(); if (!v || !m) return; sfx('palmada'); for (const q of [v, m]) { void hop(q, 1); fx.sparkle(w, q, q.owner !== G.you ? 0x9ae0ff : 0xffe08a, 18); floatText(q.id, 'High five!', 'bien'); } if (navigator.vibrate) navigator.vibrate(40); return; }
       case 'duel': await verdict(e, wait); return;
       case 'dmg': { if (!v) return; v.hpShown = e.hp; if (!e.n) return; const el = e.el as string | undefined; floatText(e.u, String(e.n), e.crit ? 'crit' : 'dano', e.crit ? undefined : v.team === 0 ? '#ff9c90' : DMG[el || ''] || '#fff6e0'); pose(v, 'hurt', 0.28); v.flash = 1; v.shake = 0.25; sfx(e.crit ? 'critico' : 'golpe'); freeze(e.crit ? 0.11 : 0.05); const p = { x: v.x, y: v.y }; if (el && !['fall', 'poison', 'fuego', 'hielo', 'rayo', 'luz', 'sombra', 'tierra', 'viento'].includes(el)) fx.puff(w, p, 0xffffff); else fx.puff(w, p, e.crit ? 0xffe070 : 0xfff0d0, e.crit ? 22 : 9, { speed: e.crit ? 4 : 2.4, up: 1.6, life: 0.35, size: 0.075 });
         if (e.crit) { w.shakeAmt = 0.35; if (!cfg.calm) { w.punch = 1; w.lookAt(p.x, p.y, 0.25); } if (!cfg.calm) w.flashScreen(0xfff4d0, 0.28); if (navigator.vibrate) navigator.vibrate(30); } await wait(e.crit ? 0.42 : 0.24); return; }
@@ -74,7 +75,7 @@ export class Director {
       case 'up': { if (!v) return; v.hold = null; v.hpShown = e.hp; fx.beam(w, v, 0xffe8a0); sfx('levanta'); if (inBattle) await wait(0.4); return; }
       case 'tile': return this.tile(e.x, e.y, e.tile, e.why);
       case 'say': if (e.late) setTimeout(() => { if (G.world.units.has(e.u)) { say(e.u, e.text); sfx('voz'); } }, e.late); else { say(e.u, e.text); sfx('voz'); } return;
-      case 'reply': if (e.p === G.you) G.ask = { k: e.k, at: Date.now() }; return;
+      case 'reply': if (e.p === G.you) G.ask = { k: e.k, at: Date.now(), text: e.text }; return;
       case 'phase': { if (e.p === 0) { const r = s.run; if (r && !w.byHand) w.fit(r.units.filter(u => !u.down)); banner(e.turn === 1 ? 'Your turn' : `Turn ${e.turn}`, undefined, 'turn'); sfx('turno'); await wait(e.turn === 1 ? 0.2 : 0.55); } else { w.clearOverlays(['move', 'attack', 'area', 'path', 'select', 'cursor', 'dim', 'heal', 'areaheal']); banner('Enemy turn', undefined, 'turnE'); sfx('turnoE'); await wait(0.7); } return; }
       case 'banner': { sfx(e.kind === 'win' ? 'victoria' : e.kind === 'boss' ? 'jefe' : e.kind === 'set' ? 'set' : e.kind === 'level' ? 'nivel' : e.kind === 'battle' ? 'batalla' : 'cinta'); if (e.kind === 'win' || e.kind === 'set' || e.kind === 'level') duck(0.15, e.kind === 'win' ? 2.2 : 1.6); if (e.kind === 'win') { const f = w.facing(); let i = 0; for (const q of w.units.values()) if (q.team === 0 && !q.npc && !(q.u as Unit).down) { q.f = f; q.hold = null; q.tint.setScalar(1); setTimeout(() => void hop(q, 3), 140 * i++); } } const d = banner(e.text, e.sub, e.kind || 'small'); await wait(d); return; }
       case 'spawn': { if (w.units.has(e.unit.id)) return; this.follow(e.unit); fx.beam(w, e.unit, 0xa070ff, 0.6); sfx('aparece'); await wait(0.2); const q = w.addUnit(e.unit); q.maxShown = Math.max(e.unit.base.hp, e.unit.hp); await wait(0.25); return; }
@@ -82,15 +83,16 @@ export class Director {
       case 'float': floatText(e.u, e.text, 'texto', e.color); if (inBattle) await wait(0.15); return;
       case 'cast': { if (v) { v.sitting = true; v.rest = 9; } sfx('cinta'); if (v?.owner === G.you) bite(e.ms, e); return; }
       case 'catch': fx.puff(w, e, 0x9ad8ff, 18, { speed: 1, up: 3, grav: 6 }); sfx('objeto'); if (v?.owner === G.you) caught(e); return;
-      case 'toast': toast(e.text, e.icon, e.keep ? 'logro' : ''); if (e.keep) sfx('bien'); if (e.icon) sfx('objeto'); return;
+      case 'toast': toast((!G.solo && e.own?.[G.you]) || e.text, e.icon, e.keep ? 'logro' : ''); if (e.keep) sfx('bien'); if (e.icon) sfx('objeto'); return;
       case 'shake': w.shakeAmt = cfg.calm ? 0 : Math.min(0.5, e.n / 20); return;
       case 'fx': return this.fx(e.k, e);
       case 'back': if (e.p === G.you) await cine([{ who: 'While you were away', text: e.text }]); return;
-      case 'cine': wins.find(q => q.id === 'suceso')?.close(); await cine(e.lines); return;
-      case 'snow': { const t = w.units.get(e.to); if (!v || !t) return; v.f = Math.abs(t.x - v.x) >= Math.abs(t.y - v.y) ? (t.x > v.x ? 0 : 2) : t.y > v.y ? 1 : 3; v.sitting = false; pose(v, 'hit', 0.3); sfx('lanza', 0.7); void fx.snowball(w, v, t, e.hit).then(() => { if (!e.hit) { sfx('paso'); return; } sfx('bola'); w.knock(t, v); pose(t, 'hurt', 0.35); t.shake = 0.25; t.sitting = false; if (navigator.vibrate && t.owner === G.you) navigator.vibrate(20); }); return; }
+      case 'cine': for (const id of ['suceso', 'eleccion']) wins.find(q => q.id === id)?.close(); this.told = true; await cine(e.lines); return;
+      case 'snow': { const t = w.units.get(e.to); if (!v || !t) return; v.f = Math.abs(t.x - v.x) >= Math.abs(t.y - v.y) ? (t.x > v.x ? 0 : 2) : t.y > v.y ? 1 : 3; v.sitting = false; pose(v, 'hit', 0.3); sfx('lanza', 0.7); void fx.snowball(w, v, t, e.hit).then(() => { if (!e.hit) { sfx('paso'); return; } sfx('bola'); if (t.owner === G.you && !G.solo && (wins.length || cineOpen())) splat(); w.knock(t, v); pose(t, 'hurt', 0.35); t.shake = 0.25; t.sitting = false; if (navigator.vibrate && t.owner === G.you) navigator.vibrate(20); }); return; }
       case 'spots': this.lights(e.list); if (e.list.length) { sfx('luz'); e.list.forEach(p => fx.beam(w, p, 0xffe070, 1.1, 1)); } return;
+      case 'photo': void shoot(e.p, e.ms); return;
       case 'emote': emoteFx(e.u, e.k); if (v && v.owner !== G.you && !G.solo) wave(e.u, e.k); sfx('cinta'); return;
-      case 'ping': w.setOverlay('ping', [e]); fx.beam(w, e, e.p ? 0x58d0ff : 0xffc850, 0.7, 0.5); sfx('ping'); setTimeout(() => w.setOverlay('ping', []), 1800); return;
+      case 'ping': w.setOverlay('ping', [e]); fx.beam(w, e, e.p !== G.you ? 0x58d0ff : 0xffc850, 0.7, 0.5); sfx('ping'); setTimeout(() => w.setOverlay('ping', []), 1800); return;
     }
   }
   private mate: ReturnType<typeof G.world.units.get>;

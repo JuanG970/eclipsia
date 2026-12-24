@@ -1,10 +1,12 @@
-import { act, alive, area, breakProp, canStop, Ctx, dropStatus, addStatus, endPhase, forecast, has, healAmount, hurt, inRange, maxHp, moveRange, moveUnit, num, push, setTile, skillOf, startPhase, stats, targetsOf, tickSurfaces, validAct, weapon } from './combat';
+import { act, alive, area, breakProp, canStop, conducts, Ctx, dropStatus, addStatus, endPhase, forecast, has, healAmount, hurt, inRange, maxHp, moveRange, moveUnit, num, push, setTile, skillOf, startPhase, stats, targetsOf, tickSurfaces, validAct, weapon } from './combat';
 import { ENEMIES } from './content';
 import { bossTurn } from './content/bosses';
 import { at, DIRS, dirTo, dist, flood, key, walkable } from './grid';
 import type { Pt, Telegraph, Unit } from './types';
 
 interface Plan { x: number; y: number; skill?: string; tx?: number; ty?: number; score: number }
+/** Whoever a jealous guardian has its eye on: the last one that hurt it. */
+export const soreOf = (c: Ctx, u: Unit) => (u.flags?.mood === 2 && u.flags.sore ? c.units.find(h => h.team === 0 && alive(h) && h.owner * 2 + (h.kind === 'hero' ? 1 : 2) === u.flags!.sore) : undefined);
 /** Scores every reachable tile and every useful action from it. Shared by enemies and by the helper that plays absent heroes. */
 export function plan(c: Ctx, u: Unit): Plan {
   const ox = u.x, oy = u.y, foes = c.units.filter(o => o.team !== u.team && alive(o)), pals = c.units.filter(o => o.team === u.team && alive(o));
@@ -52,16 +54,18 @@ function evalAct(c: Ctx, u: Unit, id: string, p: Pt, ai: string): number {
   let v = 0;
   if (sk.kind === 'attack') {
     for (const t of ts) {
-      const f = forecast(c, u, t, sk, u), sg = t.team === u.team ? -1.6 : 1, ex = Math.min(t.hp + 2, f.dmg * f.hits * (1 + f.crit / 100)) * f.hit / 100;
+      const f = forecast(c, u, t, sk, u), sg = t.team === u.team ? -1.6 : 1, ex = Math.min(t.hp + 2, f.dmg * f.hits * (1 + f.crit / 100) + (f.shove || 0)) * f.hit / 100;
       let s = ex + (f.lethal ? 14 * f.hit / 100 : 0) + (1 - t.hp / maxHp(t)) * 3;
-      if (f.pincer) s += f.pincer.dmg; if (f.push === 'Falls into the void') s += t.team === 1 ? 25 : 6; else if (f.push?.startsWith('Falls')) s += 6;
+      if (f.pincer) s += f.pincer.dmg; if (f.pass) s += 3; if (f.push === 'Falls into the void') s += t.team === 1 ? 25 : 6; else if (f.push?.startsWith('Falls')) s += 6;
       if (sk.status && !has(t, sk.status)) s += { root: 2, slow: 2, burn: 3, poison: 3, acid: 2.5, mark: 1.5, stun: 7 }[sk.status as string] ?? 1;
+      if (u.boss && t === soreOf(c, u)) s += 9;
       if (ai === 'assassin') s += (t.kind === 'hero' ? 1 : 0) + (stats(t, c).def < 5 ? 3 : 0) + (f.side === 'back' ? 4 : 0);
       if (ai === 'flank') s += f.side === 'back' ? 4 : f.side === 'side' ? 1.5 : 0; // packs come round the back
       if (ai === 'caster' && weapon(t).aspect === 'arcano') s += 1.5;
       if (f.counter) s -= Math.min(u.hp, f.counter.dmg * f.counter.hits * f.counter.hit / 100) * (u.team === 0 ? 0.7 : 0.35) + (f.counter.lethal ? (u.team === 0 ? 10 : 2) : 0);
       v += s * sg;
     }
+    for (const o of conducts(c, sk, ts[0])) v += Math.min(o.hp, forecast(c, u, o, sk, u).dmg / 2) * (o.team === u.team ? -1.6 : 1);
     v += 6 - sk.mp * 0.35;
   } else {
     if (sk.heal || sk.special === 'rewind') { const a = sk.heal ? healAmount(c, u, sk) : 8; for (const t of ts) { const miss = maxHp(t) - t.hp; if (miss >= Math.min(6, maxHp(t) * 0.3)) v += Math.min(a, miss) * (t.hp / maxHp(t) < 0.45 ? 1.8 : 1) + (ai === 'healer' ? 4 : 0); } }
@@ -79,6 +83,41 @@ function distField(c: Ctx, u: Unit, foes: Unit[]): Map<number, number> {
   return r;
 }
 export const sealTiles = (c: Ctx): Pt[] => { const o: Pt[] = []; c.map.tiles.forEach((t, i) => { if (t.o === 'seal') o.push({ x: i % c.map.w, y: Math.floor(i / c.map.w) }); }); return o; };
+
+/** Every tile an enemy could hurt on its next turn, with whatever skill it can pay for. */
+export function threat(c: Ctx, e: Unit): Map<number, Pt> {
+  const out = new Map<number, Pt>(); if (!alive(e) || has(e, 'stun') || has(e, 'frozen')) return out;
+  const ox = e.x, oy = e.y, sks = ['attack', ...e.skills].map(id => skillOf(e, id)!).filter(s => s?.kind === 'attack' && e.mp + 1 >= s.mp), W = c.map.w, H = c.map.h;
+  for (const n of moveRange(c, e).values()) {
+    if (!canStop(c, e, n.x, n.y)) continue; e.x = n.x; e.y = n.y;
+    for (const sk of sks) {
+      const R = sk.shape.startsWith('self') ? 0 : sk.shape === 'line' ? 1 : (sk.id === 'attack' ? weapon(e).max : sk.max) + 2;
+      for (let y = Math.max(0, n.y - R); y <= Math.min(H - 1, n.y + R); y++) for (let x = Math.max(0, n.x - R); x <= Math.min(W - 1, n.x + R); x++) {
+        const p = { x, y }, one = sk.shape === 'single' || sk.shape === 'fork'; if (dist(n, p) > R || (one && (out.has(key(x, y)) || at(c.map, x, y)!.t === 'void'))) continue;
+        if (one ? !someone(c, e, sk, n, p) : !inRange(c, e, sk, n, p)) continue;
+        for (const q of area(c, sk, n, p)) if (at(c.map, q.x, q.y)!.t !== 'void') out.set(key(q.x, q.y), q);
+      }
+    }
+  }
+  e.x = ox; e.y = oy; return out;
+}
+/** Would it reach somebody standing there? Jumping behind a person needs that person, so those are asked as if there were one. */
+function someone(c: Ctx, e: Unit, sk: ReturnType<typeof skillOf> & {}, n: Pt, p: Pt): boolean {
+  if (sk.special !== 'blink') return inRange(c, e, sk, n, p); const d = dist(n, p); return d >= sk.min && d <= sk.max;
+}
+/** What an enemy could do to each of the others on its next turn: its best blow at every one it can reach. */
+export function dread(c: Ctx, e: Unit): { u: Unit; dmg: number; hits: number; hit: number; name: string }[] {
+  const out = new Map<Unit, { u: Unit; dmg: number; hits: number; hit: number; name: string }>(), ox = e.x, oy = e.y, of = e.f, mp = e.mp; if (!alive(e) || has(e, 'stun') || has(e, 'frozen')) return []; e.mp = mp + 1;
+  const foes = c.units.filter(u => u.team !== e.team && alive(u)), sks = ['attack', ...e.skills].map(id => skillOf(e, id)!).filter(s => s?.kind === 'attack' && e.mp >= s.mp);
+  for (const n of moveRange(c, e).values()) {
+    if (!canStop(c, e, n.x, n.y)) continue; e.x = n.x; e.y = n.y;
+    for (const sk of sks) for (const p of sk.shape.startsWith('self') ? [{ x: n.x, y: n.y }] : sk.shape === 'line' ? DIRS.map(d => ({ x: n.x + d.x, y: n.y + d.y })) : sk.shape === 'cross' ? foes.flatMap(f => [f, ...DIRS.map(d => ({ x: f.x + d.x, y: f.y + d.y }))]) : foes) {
+      if (!inRange(c, e, sk, n, p)) continue;
+      for (const u of targetsOf(c, e, sk, n, p)) { if (u.team === e.team) continue; const f = forecast(c, e, u, sk, n), v = f.dmg * f.hits + (f.shove || 0), o = out.get(u); if (!o || v * f.hit > o.dmg * o.hits * o.hit) out.set(u, { u, dmg: f.dmg, hits: f.hits, hit: f.hit, name: sk.id === 'attack' ? '' : sk.name }); }
+    }
+  }
+  e.x = ox; e.y = oy; e.f = of; e.mp = mp; return [...out.values()].sort((a, b) => b.dmg * b.hits * b.hit - a.dmg * a.hits * a.hit);
+}
 
 /** Runs the plan for one unit, returns when it is done. */
 export function runUnit(c: Ctx, u: Unit) {
@@ -100,6 +139,7 @@ export function enemyPhase(c: Ctx, over: () => boolean) {
   for (const u of c.units.filter(o => o.team === 1).sort((a, z) => (a.boss ? 1 : 0) - (z.boss ? 1 : 0))) {
     if (!alive(u) || !c.units.includes(u)) continue;
     if (u.flags?.idle) { const heroes = c.units.filter(o => o.team === 0 && alive(o)); if (b.turn < 3 && !heroes.some(h => dist(h, u) <= stats(u, c).mov + weapon(u).max)) { u.moved = u.acted = true; continue; } u.flags.idle = 0; }
+    if (u.flags?.late) { u.flags.late = 0; u.moved = u.acted = true; continue; }
     if (u.flags?.dazed) { u.flags.dazed = 0; u.moved = u.acted = true; c.ev.push({ e: 'float', u: u.id, text: 'Dazzled', color: '#ffe08a' }); continue; }
     if (u.boss) bossTurn(c, u);
     const seen = c.ev.length; runUnit(c, u); if (over()) return;

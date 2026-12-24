@@ -29,6 +29,11 @@ export function cine(lines: { who?: string; text: string }[]): Promise<void> {
 export const cineOpen = () => !!closeNow; export const closeCine = () => closeNow?.();
 /** Curtain between rooms. */
 export async function curtain(mid: () => void) { const c = document.getElementById('telon')!; c.className = 'baja'; await new Promise(r => setTimeout(r, document.hidden || cfg.calm ? 0 : 230)); try { mid(); } finally { requestAnimationFrame(() => { c.className = 'sube'; }); setTimeout(() => { if (c.className === 'sube') c.className = ''; }, 420); } }
+/** A snowball that lands while somebody has their nose in a window lands on the window. */
+export function splat() {
+  const R = (a: number, b: number) => a + Math.random() * (b - a), e = h('div.pegote', { 'aria-hidden': 'true', style: `left:${R(28, 72)}%;top:${R(26, 58)}%` }, [[120, 104, 0, 0], [92, 84, -34, 18], [84, 90, 36, -10], [70, 62, 14, 40], [66, 58, -16, -40]].map(([W, H, x, y]) => h('i', { style: `width:${W}px;height:${H}px;transform:translate(-50%,-50%) translate(${x}px,${y}px)` })), Array.from({ length: 9 }, () => { const a = R(0, Math.PI * 2), d = R(62, 128), s = R(14, 42); return h('i', { style: `width:${s}px;height:${s * R(0.8, 1.1)}px;transform:translate(-50%,-50%) translate(${Math.cos(a) * d}px,${Math.sin(a) * d * 0.9}px)` }); }));
+  document.getElementById('toasts')!.parentElement!.append(e); setTimeout(() => e.classList.add('fuera'), 1500); setTimeout(() => e.remove(), 2700);
+}
 /** The partner's gesture next to their portrait, which is always in sight. */
 export function wave(id: string, k: string) { const c = document.getElementById('chip-' + id)?.getBoundingClientRect(); if (!c) return; const e = h('div.saludo', null, icon(k === 'fuego' ? 'fire' : k, 40)); e.style.left = `${c.right + 4}px`; e.style.top = `${c.top + c.height / 2 - 26}px`; document.getElementById('toasts')!.parentElement!.append(e); setTimeout(() => e.remove(), 1900); }
 void G;

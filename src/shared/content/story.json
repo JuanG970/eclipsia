@@ -507,8 +507,60 @@
       ]
      }
     ]
+   },
+   "up": {
+    "title": "Sample question",
+    "options": [
+     {
+      "text": "Answer 1",
+      "say": [
+       "Sample answer."
+      ],
+      "back": [
+       "Sample comeback."
+      ]
+     },
+     {
+      "text": "Answer 2",
+      "say": [
+       "Sample answer."
+      ],
+      "back": [
+       "Sample comeback."
+      ]
+     }
+    ]
+   },
+   "dare": {
+    "title": "Sample question",
+    "options": [
+     {
+      "text": "Answer 1",
+      "say": [
+       "Sample answer."
+      ],
+      "back": [
+       "Sample comeback."
+      ]
+     },
+     {
+      "text": "Answer 2",
+      "say": [
+       "Sample answer."
+      ],
+      "back": [
+       "Sample comeback."
+      ]
+     }
+    ]
    }
-  }
+  },
+  "photo": [
+   "Placeholder caption about {who}."
+  ],
+  "help": [
+   "Help!"
+  ]
  },
  "toys": {
   "rockets": {
@@ -657,5 +709,67 @@
     "text": "{who} fell first."
    }
   ]
+ },
+ "back": {
+  "home": {
+   "talk0": {
+    "lost": [
+     "Placeholder line after a defeat."
+    ],
+    "won": [
+     "Placeholder line after a win."
+    ]
+   }
+  },
+  "lost": [
+   [
+    [
+     {
+      "text": "Placeholder: {a} and {b} are back."
+     }
+    ],
+    [
+     {
+      "text": "Placeholder: {b} and {a} are back."
+     }
+    ]
+   ],
+   [
+    [
+     {
+      "text": "Placeholder: {a} and {b} are back."
+     }
+    ],
+    [
+     {
+      "text": "Placeholder: {b} and {a} are back."
+     }
+    ]
+   ],
+   [
+    [
+     {
+      "text": "Placeholder: {a} and {b} are back."
+     }
+    ],
+    [
+     {
+      "text": "Placeholder: {b} and {a} are back."
+     }
+    ]
+   ]
+  ],
+  "won": {
+   "one": [
+    {
+     "text": "Placeholder: {a} tells the story to {b}."
+    }
+   ],
+   "two": [
+    {
+     "text": "Placeholder: {a} tells the story to {b}."
+    }
+   ]
+  }
  }
 }

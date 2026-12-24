@@ -4,8 +4,8 @@ import { newCampaign, SAVE_VERSION, Session } from '../shared/session';
 import { cfg, saveCfg, View } from './game/app';
 declare const __BUILD__: string;
 
-export interface Handlers { joined(code: string, you: number): void; state(ev: Ev[], s: View): void; err(m: string): void; net(k: 'on' | 'lost'): void; sel(m: { u?: string; x?: number; y?: number }): void; full(code: string, slots: { i: number; name: string; online: boolean }[]): void; kicked(): void }
-export interface Link { a(a: Action): void; close(): void; free?(): void; poke?(): void; /** tells the other phone who is in hand and what they are aiming at */ sel?(u?: string, x?: number, y?: number): void }
+export interface Handlers { joined(code: string, you: number): void; state(ev: Ev[], s: View): void; err(m: string): void; net(k: 'on' | 'lost'): void; sel(m: { u?: string; x?: number; y?: number; w?: string }): void; full(code: string, slots: { i: number; name: string; online: boolean }[]): void; kicked(): void }
+export interface Link { a(a: Action): void; close(): void; free?(): void; poke?(): void; /** tells the other phone who is in hand and what they are aiming at */ sel?(u?: string, x?: number, y?: number, w?: string): void }
 /** The server was updated while this page was open: load the new one, once. The room and the seat are remembered. */
 function fresh(b: string): boolean { try { if (sessionStorage.getItem('build') === b) return false; sessionStorage.setItem('build', b); } catch { return false; } location.reload(); return true; }
 
@@ -45,7 +45,7 @@ export class Online implements Link {
   private retry() { if (!this.code && this.tries > 3) { this.close(); this.on.err('Couldn’t connect to the server'); return; } this.on.net('lost'); setTimeout(() => { if (!this.ws && !this.dead) this.open(); }, Math.min(8000, 400 * 2 ** this.tries++)); }
   /** Gives the empty seat of someone who isn't coming back to whoever opens the link next. Lobby only. */
   free() { if (this.ws?.readyState === 1) this.ws.send('{"t":"free"}'); }
-  sel(u?: string, x?: number, y?: number) { if (this.ws?.readyState === 1) this.ws.send(JSON.stringify({ t: 'sel', u, x, y })); }
+  sel(u?: string, x?: number, y?: number, w?: string) { if (this.ws?.readyState === 1) this.ws.send(JSON.stringify({ t: 'sel', u, x, y, w })); }
   a(a: Action) { const m = JSON.stringify({ t: 'a', a }); if (this.ws?.readyState === 1 && this.code) this.ws.send(m); else if (a.a === 'chat') this.queue.push(m); else this.on.err('Reconnecting, one moment'); }
   close() { this.dead = true; clearInterval(this.beat); removeEventListener('online', this.wake); removeEventListener('pageshow', this.wake); document.removeEventListener('visibilitychange', this.wake); this.ws?.close(); }
 }
@@ -54,6 +54,11 @@ export class Online implements Link {
 const db = (): Promise<IDBDatabase> => new Promise((ok, no) => { const r = indexedDB.open('eclipsia', 1); r.onupgradeneeded = () => r.result.createObjectStore('partidas'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 const tx = async <T>(m: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> => { const d = await db(); return new Promise((ok, no) => { const r = f(d.transaction('partidas', m).objectStore('partidas')); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); };
 const sum = (s: string) => { let a = 5381, b = 52711; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = ((a * 33) ^ c) >>> 0; b = ((b * 31) ^ c) >>> 0; } return a.toString(36) + b.toString(36); };
+/** Pictures stay on the phone that took them, the newest ones only. */
+export interface Photo { at: number; code: string; blob: Blob; title: string }
+const ALBUM = 'fotos', ROLL = 24;
+export const photos = async (): Promise<Photo[]> => { try { return (await tx<Photo[]>('readonly', s => s.get(ALBUM))) || []; } catch { return []; } };
+export const keepPhoto = async (p: Photo) => { try { const l = [...(await photos()), p].slice(-ROLL); await tx('readwrite', s => s.put(l, ALBUM)); } catch (e) { console.warn('could not keep the picture', e); } };
 interface Saved { v: number; sum: string; body: string; at: number }
 export async function soloSave(): Promise<View | null> {
   for (const k of ['solo', 'solo.bak']) try { const r = await tx<Saved>('readonly', s => s.get(k)); if (r && r.v <= SAVE_VERSION && sum(r.body) === r.sum) return JSON.parse(r.body); } catch { /* try the previous copy */ }
