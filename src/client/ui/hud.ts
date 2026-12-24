@@ -1,6 +1,6 @@
 import story from '../../shared/content/story.json';
 import { alive, brink, MARKS, ROUGH, maxHp, maxMp, skillOf, SPARK } from '../../shared/combat';
-import { CHALLENGES, CONDS, DARES, ITEMS, SETS } from '../../shared/content';
+import { CHALLENGES, CONDS, DARES, DUOS, ITEMS, SETS } from '../../shared/content';
 import { at, BREAKABLE, DIRS, dist } from '../../shared/grid';
 import { detour } from '../../shared/mapgen';
 import type { Pt, Unit } from '../../shared/types';
@@ -9,7 +9,7 @@ import { sfx } from '../audio';
 import { soreOf } from '../../shared/ai';
 import { moodOf } from '../../shared/content/bosses';
 import { harmless, harmNote } from '../../shared/content/tricks';
-import { B, Row } from '../game/battle';
+import { Aim, B, Row } from '../game/battle';
 import { X } from '../game/explore';
 import { add, h, icon, wait4tap, wins } from './dom';
 import { cineOpen, toast } from './show';
@@ -90,29 +90,32 @@ let sure = 0; // outside the button, because anything the partner does redraws i
 const endBtn = (n: number) => { const ask = n > 0 && Date.now() < sure; return h('button.boton.' + (ask ? 'rojo' : 'gris'), { onclick: () => { if (n && Date.now() >= sure) { sure = Date.now() + 2600; drawHud(); setTimeout(() => { if (Date.now() >= sure && run()?.battle) drawHud(); }, 2650); return; } sure = 0; B.end(); }, 'data-k': 'fin' }, icon('end', 22), h('span', null, ask ? `Sure? ${n} left` : 'End turn')); };
 
 /** What breaking something does: barrels and crystals burst over whoever is close, the attacker's new spot included. */
-function breaking(a: NonNullable<typeof B.aim>, u: Unit): { text: string; own: boolean } {
+function breaking(a: Aim): { text: string; own: boolean } {
   const t = at(run()!.scene.map, a.x, a.y), last = (t?.ohp ?? BREAKABLE[t?.o as keyof typeof BREAKABLE] ?? 1) <= 1; if (!last) return { text: 'It takes one more hit to break.', own: false };
-  if (t?.o === 'crate') return { text: 'There may be something inside.', own: false }; if (t?.o !== 'barrel' && t?.o !== 'crystal') return { text: 'Clears the way.', own: false };
-  const n = Math.round(7 * ROUGH[run()!.area]), hit = run()!.units.filter(q => { if (!alive(q)) return false; const p = q === u ? a.stand : q, dx = Math.abs(p.x - a.x), dy = Math.abs(p.y - a.y); return t.o === 'barrel' ? dx + dy <= 1 : Math.max(dx, dy) <= 1; });
-  return { text: `${t.o === 'barrel' ? 'It explodes' : 'It bursts'}: ${n} ${t.o === 'barrel' ? 'fire damage and burning' : 'light damage'} to everyone next to it${n > 7 ? ', 7 to your own side' : ''}. ${hit.length ? `Right now: ${hit.map(q => q.name.split(',')[0]).join(', ')}.` : 'Nobody is close enough.'}`, own: hit.some(q => q.team === 0) };
+  if (t?.o === 'crate') return { text: 'There may be something inside.', own: false }; return a.bang ? banging(a.bang) : { text: 'Clears the way.', own: false };
+}
+/** Who gets something out of every barrel and crystal that goes off. */
+function banging(l: NonNullable<Aim['bang']>): { text: string; own: boolean } {
+  const all = new Map<Unit, number>(); for (const q of l) for (const h of q.hit) all.set(h.u, (all.get(h.u) || 0) + h.dmg); const o = l[0].o, mixed = l.some(q => q.o !== o), n = l.length > 1;
+  return { text: `${mixed ? 'Things go off' : o === 'barrel' ? (n ? 'The barrels explode' : 'The barrel explodes') : n ? 'The crystals burst' : 'The crystal bursts'}. ${all.size ? `${[...all].sort((x, y) => x[0].team - y[0].team).map(([u, d]) => `${u.name.split(',')[0]} takes ${d}`).join(', ')}.` : 'Nobody is close enough.'}`, own: [...all.keys()].some(u => u.team === 0) };
 }
 /** Standing in water is rarely what anyone wants. */
 /** Would this order hurt somebody of the party? */
-const friendly = () => { const a = B.aim!, u = B.me; return !!u && (a.rows.some(w => w.u.team === u.team && !!w.f) || (!a.rows.length && a.label.startsWith('Break') && breaking(a, u).own)); };
+const friendly = () => { const a = B.aim!, u = B.me; return !!u && (a.rows.some(w => w.u.team === u.team && !!w.f) || (!!a.bang && banging(a.bang).own)); };
 const wetEnd = (a: NonNullable<typeof B.aim>, u: Unit) => (at(run()!.scene.map, a.stand.x, a.stand.y)?.t === 'water' && (a.stand.x !== u.x || a.stand.y !== u.y) ? h('span.mal', null, 'Ends in water: lightning ×2') : null);
 /** Exact numbers of the planned action, with both life bars as they would end. */
 function forecastCard(): HTMLElement {
   const a = B.aim!, u = B.me!; if (a.kind === 'use') return h('div.nota', null, a.label); if (a.kind === 'toss') return h('div.nota', null, B.tossText()); const f0 = a.rows[0]?.f, moved = a.stand.x !== u.x || a.stand.y !== u.y; const adv = (n: number) => (n > 0 ? h('em.sube', { tip: 'Your weapon type beats theirs' }, '▲') : n < 0 ? h('em.baja', { tip: 'Their weapon type beats yours' }, '▼') : null);
   if (a.rows.length === 1 && f0) {
-    const t = a.rows[0].u, c = f0.counter, sh = t.st.find(s => s.id === 'shield')?.p || 0, half = brink(t, run()!.battle?.turn), dealt = f0.dmg * f0.hits + (f0.pincer?.dmg || 0) + (f0.shove || 0), hp2 = Math.max(half, t.hp - Math.max(0, dealt - sh)), held = !!half && t.hp - dealt + sh < half, my2 = Math.max(0, u.hp - (c?.dmg || 0) - (f0.thorns || 0)), tm = t.team ? Math.max(t.base.hp, t.hp) : maxHp(t);
+    const t = a.rows[0].u, c = f0.counter, shield = t.st.find(s => s.id === 'shield')?.p || 0, sh = DUOS[a.skill!.id] ? 0 : shield, half = brink(t, run()!.battle?.turn), dealt = f0.dmg * f0.hits + (f0.pincer?.dmg || 0) + (f0.shove || 0), hp2 = Math.max(half, t.hp - Math.max(0, dealt - sh)), held = !!half && t.hp - dealt + sh < half, my2 = Math.max(0, u.hp - (c?.dmg || 0) - (f0.thorns || 0)), tm = t.team ? Math.max(t.base.hp, t.hp) : maxHp(t);
     const line = (l: string, x: any, y: any) => h('tr', null, h('td', null, x), h('th', null, l), h('td', null, y));
     return h('div.panel.pron', null, h('div.duelo', null, h('div.lado', null, face(u), h('div', null, h('b', null, u.name), bar(u.hp, maxHp(u), 'hp', my2), h('small', null, my2 < u.hp ? `${u.hp} → ${my2}` : `${u.hp}`))), h('div.lado.der', null, h('div', null, h('b', null, t.name.split(',')[0]), bar(t.hp, tm, 'hp', hp2), h('small', null, `${t.hp} → ${hp2}`)), face(t))),
       h('table', null, line('Damage', [h('strong', null, f0.dmg), f0.hits > 1 ? ` ×${f0.hits}` : '', adv(f0.adv)], c ? h('strong', null, c.dmg) : '—'), line('Hit', `${Math.round(f0.hit)}%`, c ? `${Math.round(c.hit)}%` : '—'), line('Crit', `${Math.round(f0.crit)}%`, c ? `${Math.round(c.crit)}%` : '—')),
-      h('div.notas', null, h('span.nom', null, a.label), t.team === u.team ? h('span.mal', null, 'Hits your own side') : null, a.skill!.special === 'blink' && f0.side !== 'back' && !t.boss ? h('span.mal', null, 'No room behind: lands at the side') : null, f0.lethal ? h('span.oro', null, f0.hit >= 99.5 ? 'Defeats them' : 'Defeats them if it hits') : null, !c && !f0.lethal && a.skill!.shape === 'single' ? h('span.bien', null, 'Can’t hit back') : null, sh ? h('span', null, `Shield takes ${Math.min(sh, dealt)}`) : null, held ? h('span.oro', null, 'Its light holds there until next turn') : null, f0.notes.map(n => h('span', null, n)), wetEnd(a, u), f0.push ? h('span.oro', null, f0.push) : null, f0.pincer ? h('span.bien', null, `${f0.pincer.duet ? 'Duet' : 'Pincer'} +${f0.pincer.dmg}`) : null), a.stands.length > 1 ? h('small.pista', null, 'Tap another blue tile to attack from there') : null);
+      h('div.notas', null, h('span.nom', null, a.label), t.team === u.team ? h('span.mal', null, 'Hits your own side') : null, a.skill!.special === 'blink' && f0.side !== 'back' && !t.boss ? h('span.mal', null, 'No room behind: lands at the side') : null, f0.lethal ? h('span.oro', null, f0.hit >= 99.5 ? 'Defeats them' : 'Defeats them if it hits') : null, !c && !f0.lethal && a.skill!.shape === 'single' ? h('span.bien', null, 'Can’t hit back') : null, sh ? h('span', null, `Shield takes ${Math.min(sh, dealt)}`) : shield ? h('span.oro', null, 'Breaks the shield') : null, held ? h('span.oro', null, 'Its light holds there until next turn') : null, f0.notes.map(n => h('span', null, n)), wetEnd(a, u), f0.push ? h('span.oro', null, f0.push) : null, a.bang ? h('span.' + (banging(a.bang).own ? 'mal' : 'oro'), null, banging(a.bang).text) : null, f0.pincer ? h('span.bien', null, `${f0.pincer.duet ? 'Duet' : 'Pincer'} +${f0.pincer.dmg}`) : null), a.stands.length > 1 ? h('small.pista', null, 'Tap another blue tile to attack from there') : null);
   }
   const row = (w: Row) => h('li' + (w.u.team === u.team && w.f ? '.amigo' : ''), null, face(w.u, 1), h('b', null, w.u.name), w.f ? [h('span', null, h('strong', null, w.f.dmg), w.f.hits > 1 ? `×${w.f.hits}` : '', ' damage'), h('span', null, `${Math.round(w.f.hit)}%`), w.f.lethal ? h('span.oro', null, w.f.hit >= 99.5 ? 'falls' : 'falls if hit') : w.zap ? h('span', null, 'in the water') : w.f.push ? h('span.oro', null, w.f.push) : h('span')] : [h('span', null, w.heal !== undefined ? h('strong.cura', null, `+${w.heal}`) : '', w.text ? ' ' + w.text : '')]);
-  const br = !a.rows.length && a.label.startsWith('Break') ? breaking(a, u) : null;
-  return h('div.panel.pron', null, h('div.notas', null, h('span.nom', null, a.label), moved ? h('span', null, 'Moves first') : null, wetEnd(a, u), br?.own || a.rows.some(w => w.u.team === u.team && w.f) ? h('span.mal', null, 'Hits your own side') : null), a.rows.length ? h('ul.varios', null, a.rows.map(row), a.skill && a.skill.kind !== 'attack' && a.rows.every(w => w.text) ? h('li.pista', null, a.skill.desc) : null) : h('p.desc', null, br ? br.text : a.skill?.desc || ITEMS[a.item!.id].desc));
+  const br = !a.rows.length && a.label.startsWith('Break') ? breaking(a) : null, bang = a.bang ? banging(a.bang) : null;
+  return h('div.panel.pron', null, h('div.notas', null, h('span.nom', null, a.label), moved ? h('span', null, 'Moves first') : null, wetEnd(a, u), friendly() ? h('span.mal', null, 'Hits your own side') : null), a.rows.length ? h('ul.varios', null, a.rows.map(row), bang ? h('li.pista' + (bang.own ? '.amigo' : ''), null, bang.text) : null, a.skill && a.skill.kind !== 'attack' && a.rows.every(w => w.text) ? h('li.pista', null, a.skill.desc) : null) : h('p.desc', null, br ? br.text : [a.skill?.desc || ITEMS[a.item!.id].desc, bang ? ' ' + bang.text : '']));
 }
 /** Buttons around someone who is about to choose where to look. */
 export function facePad() {
@@ -133,9 +136,9 @@ function exploreBar(): (HTMLElement | null)[] {
   const fl = r.floor, exits = sc.cleared ? sc.exits : [], lab = (to: string) => { const n = fl?.rooms.find(z => z.id === to); return !n ? { ic: to === 'depart' ? 'boots' : 'r_refuge', l: '' } : { ic: 'r_' + n.kind, l: n.visited ? 'visited' : (KIND[n.kind] || '') + (G.s!.meta.runs > 1 && detour(n) ? ' · detour' : '') }; };
   const hurt = r.units.some(u => u.team === 0 && u.hp < maxHp(u) * 0.5); void hurt; void SETS;
   const reply = G.ask && !q ? answers(G.ask) : null, owed = r.pending.some(p => p.player !== G.you) ? away() : null;
-  const dare = r.place === 'refuge' && !G.solo && r.pending.some(p => p.kind === 'dare' && p.player === G.you);
+  const dare = r.place === 'refuge' && !G.solo && r.pending.find(p => p.kind === 'dare' && p.player === G.you), food = dare && dare.options[0].k === 'stat';
   const theirs = !G.solo && online(other()) && r.pending.some(p => p.player !== G.you && p.kind !== 'dare') && !r.pending.some(p => p.player === G.you && p.kind !== 'dare');
-  return [owed, reply, h('div.fila.lugares', null, present_(), theirs ? btn('hand', `Help ${who(other())} choose`, () => act.peek(), { k: 'peek', cls: 'habi.pulso' }) : null, dare ? btn('star', `Dare ${who(other())}`, () => act.picks(), { k: 'dare', cls: 'habi.pulso' }) : null, r.place === 'refuge' ? [btn('coin', 'Shop', act.shop), novice() ? null : btn('anvil', 'Forge', act.smith), btn('fire', 'Rest', act.hearth)] : market() ? [btn('coin', 'Shop', act.shop), btn('anvil', 'Forge', act.smith)] : null, camp ? btn('fire', 'Campfire', () => { const m = sc.map, i = m.tiles.findIndex(t => t.o === 'fire'), p = { x: i % m.w, y: Math.floor(i / m.w) }; if (X.owes()) act.picks(); else X.approach(p, () => G.send({ a: 'use', ...p })); }) : null, exits.map(e => { const z = lab(e.to); return btn(z.ic, e.to === 'depart' ? 'Set out' : cap(e.label), () => X.exit(e.to), { sub: z.l || undefined, cls: 'salida', k: e.to, tip: e.to === 'depart' ? `Next stop: ${e.label}` : `Go ${e.label}` }); }))];
+  return [owed, reply, h('div.fila.lugares', null, present_(), theirs ? btn('hand', `Help ${who(other())} choose`, () => act.peek(), { k: 'peek', cls: 'habi.pulso' }) : null, dare ? btn(food ? 'tea' : 'star', `${food ? 'Order for' : 'Dare'} ${who(other())}`, () => act.picks(), { k: 'dare', cls: 'habi.pulso' }) : null, r.place === 'refuge' ? [btn('coin', 'Shop', act.shop), novice() ? null : btn('anvil', 'Forge', act.smith), btn('fire', 'Rest', act.hearth)] : market() ? [btn('coin', 'Shop', act.shop), btn('anvil', 'Forge', act.smith)] : null, camp ? btn('fire', 'Campfire', () => { const m = sc.map, i = m.tiles.findIndex(t => t.o === 'fire'), p = { x: i % m.w, y: Math.floor(i / m.w) }; if (X.owes()) act.picks(); else X.approach(p, () => G.send({ a: 'use', ...p })); }) : null, exits.map(e => { const z = lab(e.to); return btn(z.ic, e.to === 'depart' ? 'Set out' : cap(e.label), () => X.exit(e.to), { sub: z.l || undefined, cls: 'salida', k: e.to, tip: e.to === 'depart' ? `Next stop: ${e.label}` : `Go ${e.label}` }); }))];
 }
 /** Little arrows at the edge of the screen for enemies that are out of the picture. */
 export function edges() {

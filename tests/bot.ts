@@ -15,7 +15,7 @@ export function playRun(seed: number, o: { solo?: boolean; diff?: number; profs?
   const r = new Rng(seed), camp: Campaign = newCampaign('BOT' + seed, !!o.solo), errors: string[] = []; let last: Ev[] = [];
   const s = new Session(camp, { emit: e => { last = e; }, save: () => {}, salt: seed }); void last;
   const np = o.solo ? 1 : 2, base = Object.values(PROFS).filter(p => !p.unlock).map(p => p.id);
-  camp.diff = o.diff ?? 1; camp.meta.runs = o.first ? 0 : seed; if (!o.first) camp.meta.unlocks.push('callings'); if (o.vows?.length) camp.vows = o.vows;
+  camp.diff = o.diff ?? 1; camp.meta.runs = o.first ? 0 : seed; if (!o.first) camp.meta.unlocks.push('callings', ...(seed % 2 ? ['cocina', 'ensenar', 'dudas'] : [])); if (o.vows?.length) camp.vows = o.vows;
   for (let i = 0; i < np; i++) camp.players[i] = { name: 'P' + i, token: 't' + i, hero: null, comp: null, ready: false, online: true };
   const profs = o.profs || r.shuffle(base), comps = r.shuffle(COMPS);
   const act = (p: number, a: any) => { const e = s.handle(p, a); if (e) errors.push(`${a.a}: ${e}`); return e; };
@@ -24,7 +24,7 @@ export function playRun(seed: number, o: { solo?: boolean; diff?: number; profs?
   const battles: BotResult['battles'] = []; let steps = 0, cur: any = null, acts = 0;
   while (camp.stage === 'run' && steps++ < 6000 && errors.length < 20) {
     const run = camp.run!; o.onStep?.(s);
-    if (run.pending.length) { const q = run.pending[0], best = q.options.find(z => z.k === 'gear' && ownsSet(s, ITEMS[z.v].set)) || (q.kind === 'camp' ? q.options[run.units.some(u => u.hp < 12) ? 0 : 2] : r.pick(q.options)); act(q.player, { a: 'pick', id: q.id, opt: best.id }); continue; }
+    if (run.pending.length) { const q = run.pending[0], best = q.options.find(z => z.k === 'gear' && ownsSet(s, ITEMS[z.v].set)) || (q.kind === 'camp' ? q.options[run.units.some(u => u.hp < 12) ? 0 : seed % 4 === 1 && q.options[4] ? 4 : 2] : r.pick(q.options)); act(q.player, { a: 'pick', id: q.id, opt: best.id }); continue; }
     if (run.prompt?.duel) { const d = run.prompt.duel; d.taps.forEach((t, i) => { if (t === null && run.prompt?.duel === d) act(i, { a: 'duel', ms: r.int(-1, 600) }); }); continue; }
     if (run.prompt) { const q = run.prompt, op = r.pick(q.options.filter(z => !z.locked && z.id !== 'no')); for (let i = 0; i < np && run.prompt === q; i++) if (!q.votes[i]) act(i, { a: 'vote', id: q.id, opt: op.id }); continue; }
     if (run.battle) {

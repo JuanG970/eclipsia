@@ -1,10 +1,10 @@
 import { BEATS, BLENDS, CONDS, DUOS, ENEMIES, ITEMS, PROFS, SETS, SKILLS, SPECIES, TWISTS } from './content';
 import { at, BREAKABLE, dirTo, DIRS, dist, FLAMMABLE, flood, inside, key, los, Node, pathOf, SOFT, walkable } from './grid';
 import type { Rng } from './rng';
-import { fallNote, fell, harmless, leadGuard, leadMove } from './content/tricks';
+import { fallNote, fell, harmless, leadGuard, leadHit, leadMove } from './content/tricks';
 import type { Battle, Element, Ev, GameMap, Pt, SetBonus, SkillDef, Slot, Stat, Stats, Status, StatusId, Tile, TwistDef, Unit } from './types';
 
-export interface Ctx { map: GameMap; units: Unit[]; battle: Battle | null; rng: Rng; ev: Ev[]; /** how full the shared gauge is */ spark?: number; /** how hard the scenery hits enemies here */ rough?: number; loot?: (kind: string, u: Unit, x: number, y: number) => void; gold?: (n: number) => void; onHurt?: (u: Unit, n: number, src: Unit | null) => void; onHelp?: (kind: 'pass' | 'heal' | 'pinz' | 'own' | 'push' | 'up' | 'broke', by: Unit, n: number) => void; onKill?: (killer: Unit | null, dead: Unit, how: string) => void }
+export interface Ctx { map: GameMap; units: Unit[]; battle: Battle | null; rng: Rng; ev: Ev[]; /** how full the shared gauge is */ spark?: number; /** how hard the scenery hits enemies here */ rough?: number; loot?: (kind: string, u: Unit, x: number, y: number) => void; gold?: (n: number) => number; /** somebody left with their purse */ onFlee?: (u: Unit, gold: number) => void; onHurt?: (u: Unit, n: number, src: Unit | null) => void; onHelp?: (kind: 'pass' | 'heal' | 'pinz' | 'own' | 'push' | 'up' | 'broke', by: Unit, n: number) => void; onKill?: (killer: Unit | null, dead: Unit, how: string) => void }
 export type FullStats = Stats & { crit: number; eva: number; dmg: number; critMult: number; el?: Element; flags: Set<string>; heal: number };
 
 export const has = (u: Unit, id: StatusId) => u.st.find(s => s.id === id);
@@ -184,7 +184,8 @@ export function forecast(c: Ctx, a: Unit, d: Unit, sk: SkillDef, from: Pt = a, i
   const el = sk.el ?? A.el;
   const useMag = sk.stat === 'mag' || (sk.stat === 'weapon' && w.stat === 'mag');
   const might = sk.stat === 'weapon' || (sk.stat === 'mag') === (w.stat === 'mag') ? w.might : Math.floor(w.might / 2);
-  let atk = (useMag ? A.mag : A.str) + might + sk.power + A.dmg, hit = 82 + A.skl * 2 + w.hit - D.spd * 2 - D.eva, crit = A.crit + (sk.crit || 0) - Math.floor(D.skl / 4);
+  const beat = leadHit(c, a); if (beat) notes.push(`Drums +${beat}`);
+  let atk = (useMag ? A.mag : A.str) + might + sk.power + A.dmg + beat, hit = 82 + A.skl * 2 + w.hit - D.spd * 2 - D.eva, crit = A.crit + (sk.crit || 0) - Math.floor(D.skl / 4);
   if (sk.duo) { const m = duos(c, a).find(q => q.sk.id === sk.id)?.by; if (m) { const M = stats(m, c), mw = weapon(m); atk += Math.floor((M[mw.stat] + mw.might + M.dmg) / 2); notes.push(`With ${m.name}`); } }
   let adv: -1 | 0 | 1 = 0; const da = weapon(d).aspect;
   if (BEATS[w.aspect] === da) { adv = 1; atk += 2; hit += 15; } else if (BEATS[da] === w.aspect) { adv = -1; atk -= 2; hit -= 15; }
@@ -234,13 +235,18 @@ export function forecast(c: Ctx, a: Unit, d: Unit, sk: SkillDef, from: Pt = a, i
     if (d.reaction === 'reflejo_acido') notes.push('Touching it poisons you');
   }
   if (f.lethal) { const n = fallNote(c, d, from); if (n) notes.push(n); }
-  const pu = (sk.push || 0);
-  if (pu && !unpushable(c, d)) { const r = pushPath(c, d, pushDir(from, d, sk), pu + (cond(c, 'ligera') ? 1 : 0)); const mate = r.bump && !isCounter ? catcher(c, a, d, r.other) : null;
+  const sh = shove(c, from, d, sk);
+  if (sh && !unpushable(c, d)) { const r = pushPath(c, d, sh.dir, sh.n); const mate = r.bump && !isCounter ? catcher(c, a, d, r.other) : null;
     if (r.void) f.push = 'Falls into the void'; else if (r.fall >= 2) { f.shove = rough(c, d, r.fall * 3); f.push = `Falls ${r.fall} levels (+${f.shove})`; }
-    else if (mate) { f.shove = rough(c, d, 3) + freeBlow(c, mate, d); f.pass = mate.id; f.push = `Pass to ${mate.name}! (+${f.shove})`; } else if (r.bump) { f.shove = rough(c, d, 3); f.push = `Slams (+${f.shove})`; } else if (r.x !== d.x || r.y !== d.y) f.push = 'Pushes';
+    else if (mate) { f.shove = rough(c, d, 3) + freeBlow(c, mate, d); f.pass = mate.id; f.push = `Pass to ${mate.name}! (+${f.shove})`; } else if (r.bump) { f.shove = rough(c, d, 3); f.push = `Slams (+${f.shove})`; } else if (r.x !== d.x || r.y !== d.y) f.push = sk.special === 'pull' ? 'Pulls closer' : 'Pushes';
     if (f.shove && d.species === 'aeritho' && d.team === 0 && !r.bump) f.shove = 0;
     if (!f.lethal && !floor && d.team === 1 && (r.void || (f.shove && f.dmg * f.hits + f.shove >= left))) f.lethal = true; }
   return f;
+}
+/** Where a skill sends whoever it hits, and how many tiles. A hook brings them closer, whatever the air is like. */
+function shove(c: Ctx, from: Pt, d: Unit, sk: SkillDef): { dir: number; n: number } | null {
+  if (sk.special === 'pull') { const dx = Math.abs(d.x - from.x), dy = Math.abs(d.y - from.y), n = Math.max(dx, dy) - (!dx || !dy ? 1 : 0); return n > 0 ? { dir: dirTo(d, from), n } : null; }
+  return sk.push ? { dir: pushDir(from, d, sk), n: sk.push + (cond(c, 'ligera') ? 1 : 0) } : null;
 }
 /** What thorns do to whoever touches them. */
 const THORNS = 6;
@@ -397,6 +403,16 @@ export function blast(c: Ctx, x: number, y: number, by: Unit | null) {
   for (const u of [...c.units]) if (dist(u, { x, y }) <= 1) { hurt(c, u, rough(c, u, burnt(c, 7)), { src: by, el: 'fuego' }); addStatus(c, u, 'burn', 2); }
   DIRS.forEach(d => ignite(c, x + d.x, y + d.y));
 }
+/** Barrels and crystals that would go off if somebody hit those tiles, and everyone who is close enough to notice. A barrel sets off the barrels next to it. */
+export function bursts(c: Ctx, cells: Pt[]): { o: 'barrel' | 'crystal'; hit: { u: Unit; dmg: number }[] }[] {
+  const out: ReturnType<typeof bursts> = [], seen = new Set<number>(), l = [...cells];
+  for (const p of l) {
+    const t = at(c.map, p.x, p.y); if (seen.has(key(p.x, p.y)) || (t?.o !== 'barrel' && t?.o !== 'crystal') || (t.ohp ?? BREAKABLE[t.o] ?? 1) > 1) continue; seen.add(key(p.x, p.y)); const o = t.o;
+    out.push({ o, hit: c.units.filter(u => alive(u) && (o === 'barrel' ? dist(u, p) <= 1 : Math.max(Math.abs(u.x - p.x), Math.abs(u.y - p.y)) <= 1)).map(u => ({ u, dmg: rough(c, u, o === 'barrel' ? burnt(c, 7) : 7) })) });
+    if (o === 'barrel') DIRS.forEach(d => { if (at(c.map, p.x + d.x, p.y + d.y)?.o === 'barrel') l.push({ x: p.x + d.x, y: p.y + d.y }); });
+  }
+  return out;
+}
 export function breakProp(c: Ctx, x: number, y: number, by: Unit | null) {
   const t = at(c.map, x, y); if (!t?.o) return; const o = t.o;
   const hp = (t.ohp ?? BREAKABLE[o] ?? 1) - 1; if (by) c.onHelp?.('broke', by, 1);
@@ -499,8 +515,7 @@ export function act(c: Ctx, u: Unit, id: string, x: number, y: number) {
       for (const q of [u, t]) if (q.flags?.chill) { q.flags.chill = 0; addStatus(c, q, 'frozen', 1); } // after every blow, or the counterattack itself would thaw it
       if (landed && sk.special === 'steal') { const g = c.rng.int(4, 9) + (side === 'back' ? 10 : 0); c.gold?.(g); c.ev.push({ e: 'float', u: u.id, text: `+${g} gold`, color: '#ffd76a' }); }
       if (landed && alive(t)) {
-        if (sk.special === 'pull' && !unpushable(c, t)) { const d = dirTo(t, u); let n = Math.max(0, (Math.abs(t.x - u.x) >= Math.abs(t.y - u.y) ? Math.abs(t.x - u.x) : Math.abs(t.y - u.y)) - (t.x === u.x || t.y === u.y ? 1 : 0)); if (n > 0) push(c, t, d, n, u, true); }
-        else if (sk.push) push(c, t, pushDir(u, t, sk), sk.push, u);
+        const sh = shove(c, u, t, sk); if (sh) push(c, t, sh.dir, sh.n, u, true);
       }
       if (alive(t) && side !== 'front' && alive(u) && t.team !== u.team && landed && !has(t, 'frozen')) { t.f = dirTo(t, u); c.ev.push({ e: 'face', u: t.id, f: t.f }); }
     }
@@ -546,10 +561,15 @@ export function moveUnit(c: Ctx, u: Unit, x: number, y: number): string | null {
   u.prev = trig ? null : prev;
   return null;
 }
+/** What something from the bag really does in these hands and under this sky. */
+export function itemPower(c: Ctx, u: Unit, id: string) {
+  const d = ITEMS[id].use!, k = u.passives.includes('alforja') ? 1.5 : 1;
+  return { heal: Math.round((d.heal || 0) * k * (cond(c, 'claro') ? 1.5 : 1)), mp: Math.round((d.mp || 0) * k), dmg: Math.round((d.el === 'fuego' ? burnt(c, d.throwDmg || 0) : d.throwDmg || 0) * k) };
+}
 export function useItem(c: Ctx, u: Unit, id: string, x: number, y: number): string | null {
   const d = ITEMS[id]?.use; if (!d) return 'That can’t be used';
-  const t = c.units.find(o => o.x === x && o.y === y), k = u.passives.includes('alforja') ? 1.5 : 1, n = dist(u, { x, y });
-  if (d.throwDmg) { if (n > 4 || n < 1 || !los(c.map, u, { x, y })) return 'Out of range'; if (n) u.f = dirTo(u, { x, y }); c.ev.push({ e: 'act', u: u.id, skill: 'item', x, y, f: u.f, el: d.el }); c.ev.push({ e: 'fx', k: 'boom', x, y }); if (t && alive(t)) hurt(c, t, (d.el === 'fuego' ? burnt(c, d.throwDmg) : d.throwDmg) * k, { src: u, el: d.el }); elementOnTile(c, x, y, d.el); const tl = at(c.map, x, y); if (tl?.o && BREAKABLE[tl.o]) breakProp(c, x, y, u); }
+  const t = c.units.find(o => o.x === x && o.y === y), P = itemPower(c, u, id), n = dist(u, { x, y });
+  if (d.throwDmg) { if (n > 4 || n < 1 || !los(c.map, u, { x, y })) return 'Out of range'; if (n) u.f = dirTo(u, { x, y }); c.ev.push({ e: 'act', u: u.id, skill: 'item', x, y, f: u.f, el: d.el }); c.ev.push({ e: 'fx', k: 'boom', x, y }); if (t && alive(t)) hurt(c, t, P.dmg, { src: u, el: d.el }); elementOnTile(c, x, y, d.el); const tl = at(c.map, x, y); if (tl?.o && BREAKABLE[tl.o]) breakProp(c, x, y, u); }
   else {
     if (!t || t.team !== u.team || n > 1) return 'Pick someone next to you';
     if (d.revive) { if (!t.down) return 'Nobody is down there'; revive(c, t, 0.5); }
@@ -557,7 +577,7 @@ export function useItem(c: Ctx, u: Unit, id: string, x: number, y: number): stri
       if (t.down) return 'They’re down';
       c.ev.push({ e: 'act', u: u.id, skill: 'item', x, y, f: u.f });
       if (d.cure) for (const s of ['burn', 'poison', 'frozen', 'slow', 'mark', 'stun', 'root', 'acid'] as StatusId[]) dropStatus(c, t, s);
-      if (d.heal) heal(c, t, d.heal * k * (cond(c, 'claro') ? 1.5 : 1)); if (d.mp) { t.mp = Math.min(maxMp(t), t.mp + Math.round(d.mp * k)); c.ev.push({ e: 'mp', u: t.id, mp: t.mp }); }
+      if (P.heal) heal(c, t, P.heal); if (P.mp) { t.mp = Math.min(maxMp(t), t.mp + P.mp); c.ev.push({ e: 'mp', u: t.id, mp: t.mp }); }
       if (d.status) addStatus(c, t, d.status, d.turns || 1);
     }
   }

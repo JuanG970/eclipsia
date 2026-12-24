@@ -45,6 +45,10 @@ function snowy(p: Pix) { for (let i = 0; i < p.d.length; i++) { const c = p.d[i]
 /** Portrait for the interface: a crop of the idle frame. */
 export function portrait(u: Partial<Unit> & Partial<Npc>, scale = 3, full = false): HTMLCanvasElement {
   const s = sheetOf(u), c = document.createElement('canvas'), pw = full ? s.w : Math.min(s.w, 30), ph = full ? s.h : Math.min(s.h, 28); c.width = pw * scale; c.height = ph * scale; const g = c.getContext('2d')!; g.imageSmoothingEnabled = false;
+  if (!full && s.h > 60) { // something this size would only show its horns: step back until the head and shoulders fit
+    let x0 = s.w, x1 = 0, y0 = s.h, y1 = 0; for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) if (s.alpha[y * s.tw + x]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    const q = Math.max(30, Math.min(x1 - x0 + 3, (y1 - y0) * 0.72)), k = ph / pw; g.imageSmoothingEnabled = q > pw * scale; g.drawImage(s.canvas, Math.max(0, Math.min(s.w - q, s.cx + 4 - q / 2)), Math.max(0, y0 - 1), q, q * k, 0, 0, c.width, c.height); return c;
+  }
   const b = s.alpha; let top = s.h; for (let y = 0; y < s.h && top === s.h; y++) for (let x = 0; x < s.w; x++) if (b[y * s.tw + x]) { top = y; break; }
   const sy = full ? 0 : Math.max(0, Math.min(s.h - ph, top)), sx = full ? 0 : Math.max(0, Math.min(s.w - pw, s.cx + (u.sprite && !u.sprite.startsWith('h:') ? 4 : 1) - pw / 2)); g.drawImage(s.canvas, sx, sy, pw, ph, 0, 0, c.width, c.height); return c;
 }

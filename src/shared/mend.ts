@@ -3,7 +3,7 @@ import events from './content/events.json';
 import story from './content/story.json';
 import type { Campaign, Item, Prompt, Run, Slot, Unit } from './types';
 
-const OBJ = ['rout', 'boss', 'seals', 'survive', 'exit'], CAMP = ['descansar', 'entrenar', 'forjar', 'historia'];
+const OBJ = ['rout', 'boss', 'seals', 'survive', 'exit'], CAMP = ['descansar', 'entrenar', 'forjar', 'historia', 'ensenar'];
 
 /** Makes a saved room playable by this build, whichever build wrote it. Whatever it doesn't recognise is closed or left out, and the players carry on. Returns what it had to change. */
 export function mend(c: Campaign): string[] {

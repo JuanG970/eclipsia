@@ -31,7 +31,12 @@ export function blendLine(u: Unit): HTMLElement | null {
   const b = Object.values(BLENDS).find(q => q.pair.every(k => l.includes(k))); if (!b) return null; const seen = G.s!.meta.blends?.includes(b.id);
   return h('div.set.mezcla', { style: `--c:${SETS[b.pair[0]].color};--d:${SETS[b.pair[1]].color}` }, h('b', null, `${seen ? b.name : '???'}  2 + 2`), h('p', null, seen ? b.b.text : `Two pieces of ${SETS[b.pair[0]].name} and two of ${SETS[b.pair[1]].name} do something together. Nobody here has tried it yet.`));
 }
-export function itemTip(it: Item | string, u?: Unit): HTMLElement { const i = typeof it === 'string' ? { uid: '', id: it } : it, d = ITEMS[i.id]; return h('div.ficha', null, h('b', { style: d.set ? `color:${SETS[d.set].color}` : '' }, d.name, i.up ? ` +${i.up}` : ''), h('div.meta', null, h('span', null, { weapon: 'Weapon', head: 'Head', body: 'Body', charm: 'Charm', use: 'Item' }[d.kind]), d.aspect ? h('span', null, ASPECT_NAME[d.aspect]) : null, ...modText(d, i.up).map(t => h('span', null, t))), h('p', null, d.desc), d.set ? setLine(d.set, u ? setCounts(u)[d.set] || 0 : 0) : null); }
+/** What putting this on would set off, if it is the piece that completes two halves. */
+export function mixHint(u: Unit, it: Item): HTMLElement | null {
+  const d = ITEMS[it.id]; if (!d.set || d.kind === 'use' || u.gear[d.kind]?.uid === it.uid && it.uid) return null; const b = blendOf({ ...u, gear: { ...u.gear, [d.kind]: it } }); if (!b || b === blendOf(u)) return null;
+  return h('small.mezclado', { style: `--c:${SETS[b.pair[0]].color};--d:${SETS[b.pair[1]].color}` }, G.s!.meta.blends?.includes(b.id) ? `Makes ${b.name}` : 'Two halves of two sets. Makes… ???');
+}
+export function itemTip(it: Item | string, u?: Unit): HTMLElement { const i = typeof it === 'string' ? { uid: '', id: it } : it, d = ITEMS[i.id]; return h('div.ficha', null, h('b', { style: d.set ? `color:${SETS[d.set].color}` : '' }, d.name, i.up ? ` +${i.up}` : ''), h('div.meta', null, h('span', null, { weapon: 'Weapon', head: 'Head', body: 'Body', charm: 'Charm', use: 'Item' }[d.kind]), d.aspect ? h('span', null, ASPECT_NAME[d.aspect]) : null, ...modText(d, i.up).map(t => h('span', null, t))), h('p', null, d.desc), u && it ? mixHint(u, i) : null, d.set ? setLine(d.set, u ? setCounts(u)[d.set] || 0 : 0) : null); }
 const KEYS = ['str', 'mag', 'def', 'res', 'spd', 'skl', 'mov', 'crit', 'eva'] as const;
 /** Difference that wearing an item would make, already counting set bonuses. */
 export function delta(u: Unit, it: Item): { k: string; a: number; b: number }[] { const d = ITEMS[it.id]; if (d.kind === 'use') return []; const n: Unit = { ...u, gear: { ...u.gear, [d.kind]: it } }, a = stats(u), b = stats(n), o = (['hp', 'mp', ...KEYS] as const).map(k => ({ k: k as string, a: a[k], b: b[k] })); const w0 = weapon(u), w1 = weapon(n); if (d.kind === 'weapon') o.unshift({ k: 'reach', a: w0.max, b: w1.max }, { k: 'power', a: w0.might, b: w1.might }); return o.filter(q => q.a !== q.b); }
@@ -50,7 +55,7 @@ export const statusRow = (u: Unit) => h('div.estados', null, u.st.filter(s => ST
 const TRICKS: Record<string, string> = { contragolpe: 'Hits back much harder (+7).', replica: 'Hits back from up to 5 tiles away.', sombra: 'Hits back even from behind.', espinas: 'Every blow up close costs you 6 health.', reflejo_acido: 'Touching it poisons you.', contrapunto: 'When it gets hurt, it heals its friends within 2 tiles for 4.' };
 /** Short card with what matters about someone. */
 /** On a small screen the numbers of an enemy wait behind one line, and stay open once somebody has opened them. */
-let numbers = innerHeight > 700;
+let numbers = innerWidth > 900;
 export function unitCard(u: Unit, extra?: HTMLElement | null): HTMLElement {
   const w = weapon(u), e = u.team ? ENEMIES[u.prof] : null, mh = u.team ? Math.max(u.base.hp, u.hp) : maxHp(u);
   const ld = run()?.battle?.lead ? leadNote({ battle: run()!.battle!, units: run()!.units } as any, u) : undefined;

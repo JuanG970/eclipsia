@@ -5,5 +5,7 @@
 {"id":"snow","name":"Sample keepsake 4","desc":"Land 10 snowballs in one run.","icon":"snow","k":"snow","n":10},
 {"id":"fish","name":"Sample keepsake 5","desc":"Catch something that is alive.","icon":"hook","k":"fish","n":1},
 {"id":"bigfish","name":"Sample keepsake 6","desc":"Catch a fish of 90 cm or more.","icon":"hook"},
+{"id":"mix5","name":"Sample keepsake 8","desc":"Find 5 blends.","icon":"flask"},
+{"id":"mix10","name":"Sample keepsake 9","desc":"Find 10 blends.","icon":"book"},
 {"id":"boots","name":"Sample keepsake 7","desc":"Find two boots.","icon":"boots"}
 ]

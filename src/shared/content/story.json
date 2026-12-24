@@ -781,7 +781,110 @@
   ],
   "jinx": [
    "Sample line for two!"
-  ]
+  ],
+  "advice": {
+   "yes": [
+    "Placeholder {b}."
+   ],
+   "no": [
+    "Placeholder {b}."
+   ]
+  },
+  "meal": {
+   "title": "Placeholder {b}",
+   "solo": "Placeholder",
+   "dishes": [
+    {
+     "id": "d0",
+     "name": "Sample dish 0",
+     "desc": "Placeholder.",
+     "icon": "tea",
+     "to": "str:1",
+     "fan": "valiente"
+    },
+    {
+     "id": "d1",
+     "name": "Sample dish 1",
+     "desc": "Placeholder.",
+     "icon": "tea",
+     "to": "mag:1",
+     "fan": "curioso"
+    },
+    {
+     "id": "d2",
+     "name": "Sample dish 2",
+     "desc": "Placeholder.",
+     "icon": "tea",
+     "to": "def:1",
+     "fan": "prudente"
+    },
+    {
+     "id": "d3",
+     "name": "Sample dish 3",
+     "desc": "Placeholder.",
+     "icon": "tea",
+     "to": "res:2",
+     "fan": "compasivo"
+    },
+    {
+     "id": "d4",
+     "name": "Sample dish 4",
+     "desc": "Placeholder.",
+     "icon": "tea",
+     "to": "mp:4",
+     "fan": "ambicioso"
+    },
+    {
+     "id": "d5",
+     "name": "Sample dish 5",
+     "desc": "Placeholder.",
+     "icon": "tea",
+     "to": "spd:1",
+     "fan": "valiente"
+    },
+    {
+     "id": "d6",
+     "name": "Sample dish 6",
+     "desc": "Placeholder.",
+     "icon": "tea",
+     "to": "mp:4",
+     "fan": "curioso"
+    },
+    {
+     "id": "d7",
+     "name": "Sample dish 7",
+     "desc": "Placeholder.",
+     "icon": "tea",
+     "to": "def:1",
+     "fan": "prudente"
+    },
+    {
+     "id": "d8",
+     "name": "Sample dish 8",
+     "desc": "Placeholder.",
+     "icon": "tea",
+     "to": "res:2",
+     "fan": "compasivo"
+    },
+    {
+     "id": "d9",
+     "name": "Sample dish 9",
+     "desc": "Placeholder.",
+     "icon": "tea",
+     "to": "spd:1",
+     "fan": "ambicioso"
+    }
+   ],
+   "fan": [
+    "Placeholder {dish}."
+   ],
+   "eat": [
+    "Placeholder {dish}."
+   ],
+   "teach": [
+    "Placeholder."
+   ]
+  }
  },
  "toys": {
   "rockets": {
@@ -991,6 +1094,30 @@
      "text": "Placeholder: {a} tells the story to {b}."
     }
    ]
+  },
+  "foe": {
+   "lines": [
+    "Placeholder."
+   ],
+   "purse": [
+    "Placeholder."
+   ],
+   "done": "Placeholder."
+  },
+  "word": {
+   "sample": "Placeholder about a set"
+  }
+ },
+ "dawn": {
+  "title": "Placeholder.",
+  "solo": "Placeholder.",
+  "both": "Placeholder.",
+  "hold": "Placeholder.",
+  "mine": "Placeholder {b}.",
+  "theirs": "Placeholder {b}.",
+  "skip": "Placeholder.",
+  "cheer": {
+   "talk0": "Placeholder."
   }
  }
 }

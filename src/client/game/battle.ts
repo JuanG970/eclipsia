@@ -1,5 +1,5 @@
 import { dread, threat } from '../../shared/ai';
-import { alive, area, blinkSpot, conducts, DUO_REACH, duos, SPARK, canStop, Ctx, dashPath, Forecast, ROUGH, forecast, healAmount, inRange, maxHp, maxMp, moveRange, skillOf, stats, targetsOf, validAct, TOSS, tossHits, validToss, pushPath, unpushable, weapon } from '../../shared/combat';
+import { alive, area, blinkSpot, conducts, DUO_REACH, duos, SPARK, canStop, Ctx, dashPath, Forecast, ROUGH, forecast, healAmount, inRange, bursts, itemPower, maxHp, maxMp, moveRange, skillOf, stats, targetsOf, validAct, TOSS, tossHits, validToss, pushPath, rough, unpushable, weapon } from '../../shared/combat';
 import { ITEMS, STATUS } from '../../shared/content';
 import { beacons } from '../../shared/content/bosses';
 import { at, BREAKABLE, DIRS, dirTo, dist, key, los, Node, pathOf } from '../../shared/grid';
@@ -11,7 +11,7 @@ import { G, mine, run, unit } from './app';
 import { setTargets } from './tags';
 
 export interface Row { u: Unit; f?: Forecast; /** reached through the water */ zap?: boolean; heal?: number; text?: string }
-export interface Aim { kind: 'skill' | 'item' | 'use' | 'toss'; skill?: SkillDef; item?: Item; x: number; y: number; stand: Pt; stands: Pt[]; rows: Row[]; cells: Pt[]; label: string; /** where the skill itself leaves the attacker */ land?: Pt }
+export interface Aim { kind: 'skill' | 'item' | 'use' | 'toss'; skill?: SkillDef; item?: Item; x: number; y: number; stand: Pt; stands: Pt[]; rows: Row[]; cells: Pt[]; label: string; /** where the skill itself leaves the attacker */ land?: Pt; /** barrels and crystals it sets off */ bang?: ReturnType<typeof bursts> }
 const THINGS: Record<string, string> = { crystal: 'crystal', crate: 'crate', barrel: 'barrel', rock: 'rock' };
 const same = (a: Pt, b: Pt) => a.x === b.x && a.y === b.y;
 
@@ -66,11 +66,11 @@ class BattleCtl {
   private planToss(p: Pt, quiet = false) { const u = this.me!, t = unit(this.tossed)!; this.aim = { kind: 'toss', x: p.x, y: p.y, stand: { x: u.x, y: u.y }, stands: [], rows: [], cells: [p], label: `Toss ${t.name}` }; if (!quiet) sfx('elige'); this.draw(); }
   /** What the landing would do, in words. */
   tossText(): string {
-    const a = this.aim!, t = unit(this.tossed)!, c = this.ctx(); const l = tossHits(c, t, a).map(h => { const n = h.u.name.split(',')[0]; if (unpushable(c, h.u)) return ''; const r = pushPath({ ...c, units: c.units.map(q => (q === t ? { ...t, x: a.x, y: a.y } : q)) }, h.u, h.dir, 1); return r.void ? `${n} falls into the void` : r.fall >= 2 ? `${n} falls ${r.fall} levels` : r.bump ? `${n} slams into something (3 damage)` : `${n} is shoved back`; }).filter(Boolean);
+    const a = this.aim!, t = unit(this.tossed)!, c = this.ctx(); const l = tossHits(c, t, a).map(h => { const n = h.u.name.split(',')[0]; if (unpushable(c, h.u)) return ''; const r = pushPath({ ...c, units: c.units.map(q => (q === t ? { ...t, x: a.x, y: a.y } : q)) }, h.u, h.dir, 1); return r.void ? `${n} falls into the void` : r.fall >= 2 ? `${n} falls ${r.fall} levels` : r.bump ? `${n} slams into something (${rough(c, h.u, 3)} damage)` : `${n} is shoved back`; }).filter(Boolean);
     return `${t.name} lands here${t.acted ? '' : ' and still gets their turn'}.${l.length ? ' ' + l.join('. ') + '.' : ''}`;
   }
   // ───────── options ─────────
-  private itemOk(c: Ctx, u: Unit, from: Pt, it: Item, p: Pt): boolean { const d = ITEMS[it.id].use!, n = dist(from, p), t = c.units.find(o => o.x === p.x && o.y === p.y); if (d.throwDmg) return n >= 1 && n <= 4 && los(c.map, from, p) && (!!(t && t.team !== u.team && alive(t)) || !!BREAKABLE[at(c.map, p.x, p.y)?.o as 'crate']); if (n > 1 || !t || t.team !== u.team) return false; if (d.revive) return t.down; if (t.down) return false; return !d.heal || !!d.mp || !!d.cure || t.hp < maxHp(t); }
+  private itemOk(c: Ctx, u: Unit, from: Pt, it: Item, p: Pt): boolean { const d = ITEMS[it.id].use!, n = dist(from, p), t = c.units.find(o => o.x === p.x && o.y === p.y); if (d.throwDmg) return n >= 1 && n <= 4 && los(c.map, from, p) && (!!(t && t.team !== u.team && alive(t)) || !!BREAKABLE[at(c.map, p.x, p.y)?.o as 'crate']); if (n > 1 || !t || t.team !== u.team) return false; if (d.revive) return t.down; if (t.down) return false; return !d.heal || !!d.mp || !!d.cure || !!d.status || t.hp < maxHp(t); }
   /** Tiles worth touching for this order, from any place the unit can still walk to. */
   findTargets(u: Unit, m: string): Pt[] {
     const out = new Map<number, Pt>(), r = run()!; if (u.acted) return [];
@@ -88,16 +88,22 @@ class BattleCtl {
     const rows = ts.map((t): Row => { if (sk.kind === 'attack') return { u: t, f: forecast(c, g, t, sk, g) }; if (sk.heal) return { u: t, heal: Math.min(maxHp(t) - t.hp, healAmount(c, g, sk)) }; if (sk.special === 'rewind') return { u: t, heal: Math.round((maxHp(t) - t.hp) / 2 * stats(g, c).heal) }; return { u: t, text: sk.special === 'again' ? 'Acts again' : sk.status ? `${STATUS[sk.status].desc}${sk.status === 'shield' && sk.sp ? ` (${sk.sp})` : ''}, ${sk.turns || 1} ${(sk.turns || 1) > 1 ? 'turns' : 'turn'}` : sk.name }; });
     if (sk.kind === 'attack') for (const t of conducts(c, sk, ts[0])) rows.push({ u: t, f: { ...forecast(c, g, t, sk, g), dmg: Math.ceil(forecast(c, g, t, sk, g).dmg / 2), hits: 1, hit: 100, crit: 0, counter: undefined, pincer: undefined, notes: ['Through the water'] }, zap: true }); return { rows, cells, land };
   }
+  /** What goes off besides the blow itself. */
+  private bangs(u: Unit, s: Pt, p: Pt, sk?: SkillDef | null) {
+    const t = at(run()!.scene.map, p.x, p.y); if (sk ? sk.kind !== 'attack' || (sk.shape === 'single' && !BREAKABLE[t?.o as 'crate']) : !this.item || !ITEMS[this.item.id].use!.throwDmg) return undefined;
+    const { c, g } = this.ghost(u, s), l = bursts(c, sk ? area(c, sk, g, p) : [p]); return l.length ? l : undefined;
+  }
   private score(u: Unit, sk: SkillDef, s: Pt, p: Pt): number {
     const r = run()!, { rows } = this.rowsFor(u, sk, s, p), t = at(r.scene.map, s.x, s.y)!; let v = -(this.reach.get(key(s.x, s.y))?.cost || 0) * 0.06; if (t.s === 'fire') v -= 6; if (t.s === 'poison' || t.o === 'shroom') v -= 3; if (t.o === 'bush') v += 0.6; if (t.t === 'water' && !same(s, u)) v -= 2.5; if (r.battle!.tele.some(q => q.tiles.some(z => same(z, s)))) v -= 5;
-    for (const w of rows) if (w.f) { const f = w.f, e = Math.min(w.u.hp, f.dmg * f.hits + (f.pincer?.dmg || 0) + (f.shove || 0)) * Math.min(1, f.hit / 100) * (1 + f.crit / 200), k = w.u.team === u.team ? -1.4 : 1; v += e * k + (f.lethal && k > 0 ? 6 * f.hit / 100 : 0); if (f.counter) v -= f.counter.dmg * f.counter.hit / 100 * 0.8; } return v;
+    for (const w of rows) if (w.f) { const f = w.f, e = Math.min(w.u.hp, f.dmg * f.hits + (f.pincer?.dmg || 0) + (f.shove || 0)) * Math.min(1, f.hit / 100) * (1 + f.crit / 200), k = w.u.team === u.team ? -1.4 : 1; v += e * k + (f.lethal && k > 0 ? 6 * f.hit / 100 : 0); if (f.counter) v -= f.counter.dmg * f.counter.hit / 100 * 0.8; }
+    for (const q of this.bangs(u, s, p, sk) || []) for (const h of q.hit) v += h.u.team === u.team ? -1.4 * h.dmg : Math.min(h.u.hp, h.dmg) * 0.8; return v;
   }
   // ───────── plans ─────────
   plan(p: Pt, keep?: Pt): boolean {
     const u = this.me; if (!u) return false; const stands = this.standsFor(u, p); if (!stands.length) return false; const here = same(p, u), sk = this.item ? null : skillOf(u, this.mode || 'attack')!;
     let s = keep && stands.find(q => same(q, keep)); if (!s) s = sk && sk.kind === 'attack' ? stands.map(q => ({ q, v: this.score(u, sk, q, here ? q : p) })).sort((a, b) => b.v - a.v)[0].q : stands.find(q => same(q, u)) || [...stands].sort((a, b) => (this.reach.get(key(a.x, a.y))?.cost || 0) - (this.reach.get(key(b.x, b.y))?.cost || 0))[0];
-    const q = here ? s : p; let rows: Row[] = [], cells: Pt[] = [q], land: Pt | undefined; if (sk) ({ rows, cells, land } = this.rowsFor(u, sk, s, q)); else { const d = ITEMS[this.item!.id].use!, t = unitOn(q), k = u.passives.includes('alforja') ? 1.5 : 1; if (t) rows = [{ u: t, heal: d.heal ? Math.min(maxHp(t) - t.hp, Math.round(d.heal * k)) : undefined, text: d.revive ? 'Gets up with half health' : d.throwDmg ? `${Math.round(d.throwDmg * k)} damage` : d.mp ? `+${Math.min(maxMp(t) - t.mp, Math.round(d.mp * k))} mana` : d.cure ? 'Removes bad effects' : undefined }]; else if (here) rows = [{ u, heal: d.heal ? Math.min(maxHp(u) - u.hp, Math.round(d.heal * k)) : undefined, text: d.mp ? `+${Math.min(maxMp(u) - u.mp, Math.round(d.mp * k))} mana` : undefined }]; }
-    this.aim = { kind: this.item ? 'item' : 'skill', skill: sk || undefined, item: this.item || undefined, x: q.x, y: q.y, stand: s, stands, rows, cells, land, label: this.item ? ITEMS[this.item.id].name : !rows.length && sk!.id === 'attack' ? `Break the ${THINGS[at(run()!.scene.map, q.x, q.y)?.o || ''] || 'obstacle'}` : sk!.name }; this.going = null; sfx('elige'); this.draw(); return true;
+    const q = here ? s : p; let rows: Row[] = [], cells: Pt[] = [q], land: Pt | undefined; if (sk) ({ rows, cells, land } = this.rowsFor(u, sk, s, q)); else { const d = ITEMS[this.item!.id].use!, t = unitOn(q) || (here ? u : undefined), P = itemPower(this.ctx(), u, this.item!.id); if (t) rows = [{ u: t, heal: d.heal ? Math.min(maxHp(t) - t.hp, P.heal) : undefined, text: d.revive ? 'Gets up with half health' : d.throwDmg ? `${P.dmg} damage` : d.mp ? `+${Math.min(maxMp(t) - t.mp, P.mp)} mana` : d.cure ? 'Removes bad effects' : d.status ? STATUS[d.status].desc : undefined }]; }
+    this.aim = { kind: this.item ? 'item' : 'skill', skill: sk || undefined, item: this.item || undefined, x: q.x, y: q.y, stand: s, stands, rows, cells, land, bang: this.bangs(u, s, q, sk), label: this.item ? ITEMS[this.item.id].name : !rows.length && sk!.id === 'attack' ? `Break the ${THINGS[at(run()!.scene.map, q.x, q.y)?.o || ''] || 'obstacle'}` : sk!.name }; this.going = null; sfx('elige'); this.draw(); return true;
   }
   /** Seals, chests and fallen friends. */
   usable(p: Pt): string | null { const r = run()!, t = at(r.scene.map, p.x, p.y), d = r.units.find(q => q.team === 0 && q.down && same(q, p)); return d ? (r.vows?.includes('down') || (d.flags?.ups || 0) >= 3 ? null : `Help ${d.name} up`) : t?.o === 'seal' ? 'Close the seal' : t?.o === 'chest' ? 'Open' : null; }

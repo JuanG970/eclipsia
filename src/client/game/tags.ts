@@ -1,5 +1,6 @@
 import { STATUS } from '../../shared/content';
 import { maxHp } from '../../shared/combat';
+import { leadNote } from '../../shared/content/tricks';
 import type { Pt, Unit } from '../../shared/types';
 import { portrait } from '../art/tex';
 import { h, icon } from '../ui/dom';
@@ -11,9 +12,9 @@ const tags = new Map<string, Tag>(); const floats: { el: HTMLElement; id?: strin
 export const ST_ICON: Record<string, string> = { burn: 'fire', poison: 'acid', wet: 'drop', frozen: 'ice', slow: 'clock', guard: 'shield', haste: 'stat_spd', bless: 'hymn', shield: 'halo', mark: 'aim', taunt: 'shout', stun: 'stop', regen: 'heal', root: 'roots', acid: 'flask' };
 export let danger = new Set<string>(); export const setTargets = (s: Set<string>) => { danger = s; };
 function draw(v: UnitView, t: Tag) {
-  const u = v.u as Unit, mx = Math.max(1, v.maxShown), hp = Math.max(0, v.hpShown), st = u.st?.filter(s => STATUS[s.id]) || []; const k = [hp, mx, st.map(s => s.id + s.n + (s.p || '')).join(), v.team, u.owner, u.acted, danger.has(u.id), run()?.battle?.kind].join('|'); if (k === t.key) return; t.key = k;
+  const u = v.u as Unit, mx = Math.max(1, v.maxShown), hp = Math.max(0, v.hpShown), st = u.st?.filter(s => STATUS[s.id]) || [], r = run(), lead = r?.battle?.lead && v.team ? leadNote({ battle: r.battle, units: r.units } as any, u)?.icon : undefined; const k = [lead, hp, mx, st.map(s => s.id + s.n + (s.p || '')).join(), v.team, u.owner, u.acted, danger.has(u.id), run()?.battle?.kind].join('|'); if (k === t.key) return; t.key = k;
   t.el.className = 'tag ' + (v.team ? 'malo' : u.owner === G.you || G.solo ? 'mio' : 'suyo') + (u.boss ? ' jefe' + (run()?.battle?.kind === 'boss' ? ' sola' : '') : '') + (danger.has(u.id) ? ' blanco' : '') + (v.team === 0 && u.acted && run()?.battle?.phase === 0 ? ' hecho' : '') + (run()?.battle ? '' : ' paz');
-  t.bar.style.width = t.lag.style.width = (hp / mx) * 100 + '%'; const sh = u.st?.find(s => s.id === 'shield')?.p; t.num.replaceChildren(String(hp), ...(sh ? [h('em', null, '+' + sh)] : [])); t.st.replaceChildren(...st.slice(0, 4).map(s => icon(ST_ICON[s.id] || 'star', 15, STATUS[s.id].good ? 'bien' : 'mal')));
+  t.bar.style.width = t.lag.style.width = (hp / mx) * 100 + '%'; const sh = u.st?.find(s => s.id === 'shield')?.p; t.num.replaceChildren(String(hp), ...(sh ? [h('em', null, '+' + sh)] : [])); t.st.replaceChildren(...(lead ? [icon(lead, 20, 'lider')] : []), ...st.slice(0, 4).map(s => icon(ST_ICON[s.id] || 'star', 15, STATUS[s.id].good ? 'bien' : 'mal')));
 }
 /** Labels of people who stand close together climb over each other instead of hiding one another's numbers. */
 function spread(dt: number) {
@@ -41,6 +42,7 @@ export function floatText(id: string, text: string, cls = '', color?: string) {
 }
 const NUM = new Set(['dano', 'crit', 'cura']); // numbers pop over the life bar instead of on top of it
 export function say(id: string, text: string) { says.get(id)?.el.remove(); const el = h('div.globo', { onclick: () => { const s = says.get(id); if (s) s.t = 0; } }, text); root().append(el); says.set(id, { el, t: 2.4 + text.length * 0.055 }); }
+export const hush = () => { says.forEach(s => s.el.remove()); says.clear(); };
 export function emoteFx(id: string, k: string) { const e = h('div.flota.emo', null, icon(k === 'fuego' ? 'fire' : k, 38)); root().append(e); const pose = document.body.classList.contains('posando'); if (pose) floats.forEach(f => { if (f.id === id && f.el.classList.contains('emo')) f.t = f.d; }); floats.push({ el: e, id, t: 0, d: pose ? 5 : 2, slot: 0, up: 1.6 }); }
 /** The gestures in the air right now, for a picture. */
 export const gestures = () => floats.filter(f => f.id && f.t < f.d && f.el.classList.contains('emo')).map(f => ({ id: f.id!, img: f.el.querySelector('img')! }));

@@ -21,6 +21,7 @@ import story from '../shared/content/story.json';
 import { act, bossBar, drawHud, edges, facePad, showAim } from './ui/hud';
 import { bindActs, chat, defaultQuality, hearthUpd, eventPrompt, picks, redrawAll, shop, watchChat, watchQuit } from './ui/panels';
 import { cine, closeCine, cineOpen, splat, toast } from './ui/show';
+import { dawn, dusk } from './ui/dawn';
 import { ending, Go, lobby, resetLobby, seats, title } from './ui/title';
 import { closeAll, wins, winOpen } from './ui/dom';
 import { hints } from './ui/hints';
@@ -46,15 +47,15 @@ const go: Go = {
   create: name => start(() => new Online({ t: 'create', name }, hs), false), join: (code, name, claim) => start(() => new Online({ t: 'join', code, name, claim }, hs), false),
   solo: (name, fresh) => { void (fresh ? Promise.resolve(null) : soloSave()).then(c => start(() => new Local(c, name, hs), true)); }, out: () => goHome(),
 };
-function goHome() { quitting = true; link?.close(); link = null; G.send = () => {}; D.reset(); closeCine(); closeAll(); G.s = null; G.solo = false; stage = ''; $i('hud').hidden = true; $i('final').hidden = true; $i('red').hidden = true; history.replaceState(null, '', location.pathname); backdrop(); void title(go); quitting = false; }
+function goHome() { quitting = true; dusk(); link?.close(); link = null; G.send = () => {}; D.reset(); closeCine(); closeAll(); G.s = null; G.solo = false; stage = ''; $i('hud').hidden = true; $i('final').hidden = true; $i('red').hidden = true; history.replaceState(null, '', location.pathname); backdrop(); void title(go); quitting = false; }
 
 const told = () => { try { return localStorage.getItem('eclipsia_told'); } catch { return G.code || 'solo'; } };
 let pendKey = '', asked = '', wake: any = null;
 /** Everything that depends on the state currently on screen. */
 function refresh() {
   const s = G.s; if (!s || quitting) return; const settled = !D.block && !cineOpen();
-  if (s.stage !== stage) { stage = s.stage; closeAll(); closeDuel(); if (stage === 'run') { $i('sala').hidden = $i('portada').hidden = $i('final').hidden = true; } else if (stage === 'lobby') { $i('final').hidden = true; backdrop(); } }
-  if (s.stage === 'lobby') { lobby(go); redrawAll(); $i('hud').hidden = true; return; } if (s.stage === 'end') { $i('hud').hidden = true; B.settle(false); ending(go); redrawAll(); music(s.end!.win ? 'victoria' : 'derrota'); return; }
+  if (s.stage !== stage) { stage = s.stage; closeAll(); closeDuel(); if (stage !== 'end') dusk(); if (stage === 'run') { $i('sala').hidden = $i('portada').hidden = $i('final').hidden = true; } else if (stage === 'lobby') { $i('final').hidden = true; backdrop(); } }
+  if (s.stage === 'lobby') { lobby(go); redrawAll(); $i('hud').hidden = true; return; } if (s.stage === 'end') { $i('hud').hidden = true; B.settle(false); if (dawn(refresh)) return; ending(go); redrawAll(); music(s.end!.win ? 'victoria' : 'derrota'); return; }
   { const q = s.run?.prompt; if (q && (q.kind === 'travel' || q.kind === 'depart') && !q.votes[G.you] && asked !== q.id && !document.body.classList.contains('hogar')) { asked = q.id; if (wins.length || fishingOpen()) toast(`${who(q.by ?? 1 - G.you)} wants to go on`, 'boots'); sfx('ping'); } }
   B.settle(settled); drawHud(); redrawAll(); watchChat(); hearthUpd?.(); if (settled) watchQuit(); if (!settled || D.busy) return;
   const r = s.run!; duelTick(); if (r.prompt && !r.prompt.duel && r.prompt.kind !== 'travel' && r.prompt.kind !== 'depart' && !winOpen('suceso')) eventPrompt();

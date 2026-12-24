@@ -36,7 +36,7 @@ export class Director {
     }
     this.q.push({ ev, s }); if (!this.busy) void this.loop();
   }
-  reset() { document.body.classList.remove('caido'); this.fallen = undefined; this.q = []; this.loaded = ''; this.gen++; clearTags(); }
+  reset() { document.body.classList.remove('caido', 'ganado'); this.fallen = undefined; this.q = []; this.loaded = ''; this.gen++; clearTags(); }
   private async loop() {
     this.busy = true; const g = this.gen;
     while (this.q.length && g === this.gen) { const b = this.q.shift()!; pace.v = document.hidden ? 50 : this.q.length > 5 ? 4 : this.q.length > 2 ? 2 : 1; try { await this.play(b.ev, b.s); } catch (e) { console.error('escena', e); } if (g !== this.gen) break; try { this.apply(b.s); } catch (e) { console.error('estado', e); } }
@@ -47,7 +47,7 @@ export class Director {
     const inBattle = !!run()?.battle || !!s.run?.battle, enemy = ev.some(e => e.e === 'phase' && e.p === 1); this.block = enemy || ev.some(e => e.e === 'cine' || e.e === 'scene' || (e.e === 'back' && e.p === G.you)); if (this.block) this.onState();
     let scened = false;
     for (const e of ev) { if (e.e === 'scene') { if (!scened) { scened = true; if (this.roomKey(s) !== this.loaded) await curtain(() => this.load(s)); else this.syncUnits(s); } continue; } await this.one(e, s, inBattle); }
-    this.leave(); document.body.classList.remove('caido');
+    this.leave(); document.body.classList.remove('caido', 'ganado');
   }
   private early = new WeakSet<Ev>(); private fallen?: UnitView;
   /** The guardian stays where it fell until its story has been told. */
@@ -71,7 +71,12 @@ export class Director {
   // ───────── one event ─────────
   /** The last effect that was announced: one that falls on several people at once is only named over the first. */
   private said = { id: '', at: 0 };
-  private follow(p: Pt, k = 0.55) { const w = G.world, q = w.screen(w.wx3(p.x, p.y)), W = w.el.clientWidth, H = w.el.clientHeight; if (W < 900 || q.x < W * 0.15 || q.x > W * 0.85 || q.y < H * 0.18 || q.y > H * 0.75) w.lookAt(p.x, p.y, W < 900 ? Math.max(k, 0.7) : k); }
+  private follow(p: Pt, k = 0.55) { const w = G.world, q = w.screen(w.wx3(p.x, p.y)), W = w.el.clientWidth, H = w.el.clientHeight; if (W < 900 || q.x < W * 0.15 || q.x > W * 0.85 || q.y < H * 0.18 || q.y > H * 0.75) { w.lookAt(p.x, p.y, W < 900 ? Math.max(k, 0.7) : k); if (run()?.battle) this.clear(p); } }
+  /** Whatever the other one does has to be seen, also behind the card this player is reading. */
+  private clear(p: Pt) {
+    const w = G.world, W = w.el.clientWidth, H = w.el.clientHeight, R = document.getElementById('abajo')!.getBoundingClientRect(), side = R.left > W * 0.3; if (R.height < 40 || (!side && R.top < 260)) return;
+    w.reveal([p], { l: side ? 112 : 70, t: 100, r: side ? R.left - 20 : W - 60, b: side ? H - 30 : R.top - 24 });
+  }
   private async one(e: Ev, s: View, inBattle: boolean): Promise<void> {
     const w = G.world, v = 'u' in e ? w.units.get((e as any).u) : undefined;
     switch (e.e) {
@@ -97,7 +102,7 @@ export class Director {
       case 'say': if (e.late) setTimeout(() => { if (G.world.units.has(e.u)) { say(e.u, e.text); sfx('voz'); } }, e.late); else { say(e.u, e.text); sfx('voz'); } return;
       case 'reply': if (e.p === G.you) G.ask = { k: e.k, at: Date.now(), text: e.text }; return;
       case 'phase': { if (e.p === 0) { const r = s.run; if (r && !w.byHand) w.fit(r.units.filter(u => !u.down)); banner(e.turn === 1 ? 'Your turn' : `Turn ${e.turn}`, undefined, 'turn'); sfx('turno'); await wait(e.turn === 1 ? 0.2 : 0.55); } else { w.clearOverlays(['move', 'attack', 'area', 'path', 'select', 'cursor', 'dim', 'heal', 'areaheal']); banner('Enemy turn', undefined, 'turnE'); sfx('turnoE'); await wait(0.7); } return; }
-      case 'banner': { sfx(e.kind === 'win' ? 'victoria' : e.kind === 'boss' ? 'jefe' : e.kind === 'set' ? 'set' : e.kind === 'level' || e.kind === 'secret' ? 'nivel' : e.kind === 'strike' ? 'bolos' : e.kind === 'battle' ? 'batalla' : 'cinta'); if (e.kind === 'win' || e.kind === 'set' || e.kind === 'level') duck(0.15, e.kind === 'win' ? 2.2 : 1.6); if (e.kind === 'win') { const f = w.facing(); let i = 0; for (const q of w.units.values()) if (q.team === 0 && !q.npc && !(q.u as Unit).down) { q.f = f; q.hold = null; q.tint.setScalar(1); setTimeout(() => void hop(q, 3), 140 * i++); } } const d = banner(e.text, e.sub, e.kind || 'small'); if (e.kind === 'win' && !G.solo && s.run?.five && online(1 - G.you)) highFive(4200); await wait(d); return; }
+      case 'banner': { sfx(e.kind === 'win' ? 'victoria' : e.kind === 'boss' ? 'jefe' : e.kind === 'set' ? 'set' : e.kind === 'level' || e.kind === 'secret' ? 'nivel' : e.kind === 'strike' ? 'bolos' : e.kind === 'battle' ? 'batalla' : 'cinta'); if (e.kind === 'win' || e.kind === 'set' || e.kind === 'level') duck(0.15, e.kind === 'win' ? 2.2 : 1.6); if (e.kind === 'win') { for (const q of [...wins]) q.close(); document.body.classList.add('ganado'); w.clearOverlays(['move', 'attack', 'area', 'path', 'select', 'cursor', 'dim', 'heal', 'areaheal']); if (!w.byHand) w.fit(s.run?.units.filter(q => q.team === 0) || []); const f = w.facing(); let i = 0; for (const q of w.units.values()) if (q.team === 0 && !q.npc && !(q.u as Unit).down) { q.f = f; q.hold = null; q.tint.setScalar(1); setTimeout(() => void hop(q, 3), 140 * i++); } } const d = banner(e.text, e.sub, e.kind || 'small'); if (e.kind === 'win' && !G.solo && s.run?.five && online(1 - G.you)) highFive(4200); await wait(d); return; }
       case 'spawn': { if (w.units.has(e.unit.id)) return; this.follow(e.unit); fx.beam(w, e.unit, 0xa070ff, 0.6); sfx('aparece'); await wait(0.2); const q = w.addUnit(e.unit); q.maxShown = Math.max(e.unit.base.hp, e.unit.hp); await wait(0.25); return; }
       case 'tele': w.setOverlay('tele', e.list.flatMap(t => t.tiles)); if (e.list.length) { sfx('amenaza'); e.list.forEach(t => floatText(t.by, t.name, 'nombre')); await wait(0.5); } return;
       case 'float': floatText(e.u, e.text, 'texto', e.color); if (inBattle) await wait(0.15); return;
