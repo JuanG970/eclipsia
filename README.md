@@ -14,7 +14,7 @@ The surprise stays out until the unlock (2026-12-26 01:00 UTC): story, events, c
 | `src/shared/content` | Data in JSON plus two small scripts (`bosses.ts`, `places.ts`). Placeholders for now |
 | `src/server` | `index.ts` (static files, the time lock, upgrade to WebSocket) and `rooms.ts` (room codes, seats, reconnection, saves on disk) |
 | `src/client` | `game/` (battle and exploring controllers, director that plays events), `render/` (Three.js world), `ui/` (DOM menus), `net.ts` (online and solo connections) |
-| `tests` | Rules, sessions, a real server with real sockets, and bots that play whole runs |
+| `tests` | Rules, sessions, content references, a real server with real sockets, and bots that play whole runs |
 
 ## Run it
 
@@ -27,6 +27,8 @@ npm run dev       # http://localhost:5199, sample content
 ```
 
 The production server compiles the unlock time in. Before that moment it only serves the countdown page.
+
+More in [docs/hosting.md](docs/hosting.md) (put it on a server) and [docs/content.md](docs/content.md) (add missions, professions, skills, equipment, enemies and places).
 
 ## How it works
 

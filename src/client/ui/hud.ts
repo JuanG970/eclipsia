@@ -1,6 +1,6 @@
 import { alive, maxHp, maxMp, skillOf } from '../../shared/combat';
 import { CHALLENGES, CONDS, ITEMS, SETS } from '../../shared/content';
-import { DIRS } from '../../shared/grid';
+import { at, BREAKABLE, DIRS } from '../../shared/grid';
 import type { Unit } from '../../shared/types';
 import { G, mine, online, run, unit } from '../game/app';
 import { B, Row } from '../game/battle';
@@ -44,6 +44,13 @@ function battleBar(): (HTMLElement | null)[] {
 }
 const endBtn = (n: number) => h('button.boton.gris', { onclick: (e: Event) => { const t = e.currentTarget as HTMLElement; if (n && !t.dataset.sure) { t.dataset.sure = '1'; t.lastChild!.textContent = `Sure? ${n} left`; t.classList.add('rojo'); setTimeout(() => { if (t.isConnected) { delete t.dataset.sure; t.lastChild!.textContent = 'End turn'; t.classList.remove('rojo'); } }, 2600); return; } B.end(); }, 'data-k': 'fin' }, icon('end', 22), h('span', null, 'End turn'));
 
+/** What breaking something does: barrels and crystals burst over whoever is close, the attacker's new spot included. */
+function breaking(a: NonNullable<typeof B.aim>, u: Unit): { text: string; own: boolean } {
+  const t = at(run()!.scene.map, a.x, a.y), last = (t?.ohp ?? BREAKABLE[t?.o as keyof typeof BREAKABLE] ?? 1) <= 1; if (!last) return { text: 'It takes one more hit to break.', own: false };
+  if (t?.o === 'crate') return { text: 'There may be something inside.', own: false }; if (t?.o !== 'barrel' && t?.o !== 'crystal') return { text: 'Clears the way.', own: false };
+  const hit = run()!.units.filter(q => { if (!alive(q)) return false; const p = q === u ? a.stand : q, dx = Math.abs(p.x - a.x), dy = Math.abs(p.y - a.y); return t.o === 'barrel' ? dx + dy <= 1 : Math.max(dx, dy) <= 1; });
+  return { text: `${t.o === 'barrel' ? 'It explodes: 7 fire damage and burning' : 'It bursts: 7 light damage'} to everyone next to it. ${hit.length ? `Right now: ${hit.map(q => q.name.split(',')[0]).join(', ')}.` : 'Nobody is close enough.'}`, own: hit.some(q => q.team === 0) };
+}
 /** Exact numbers of the planned action, with both life bars as they would end. */
 function forecastCard(): HTMLElement {
   const a = B.aim!, u = B.me!; if (a.kind === 'use') return h('div.nota', null, a.label); const f0 = a.rows[0]?.f, moved = a.stand.x !== u.x || a.stand.y !== u.y; const adv = (n: number) => (n > 0 ? h('em.sube', { tip: 'Your weapon type beats theirs' }, '▲') : n < 0 ? h('em.baja', { tip: 'Their weapon type beats yours' }, '▼') : null);
@@ -55,7 +62,8 @@ function forecastCard(): HTMLElement {
       h('div.notas', null, h('span.nom', null, a.label), f0.lethal ? h('span.oro', null, 'Defeats them') : null, !c && !f0.lethal && a.skill!.shape === 'single' ? h('span.bien', null, 'Can’t hit back') : null, f0.notes.map(n => h('span', null, n)), f0.push ? h('span.oro', null, f0.push) : null, f0.pincer ? h('span.bien', null, `Pincer +${f0.pincer.dmg}`) : null), a.stands.length > 1 ? h('small.pista', null, 'Tap another blue tile to attack from there') : null);
   }
   const row = (w: Row) => h('li' + (w.u.team === u.team && w.f ? '.amigo' : ''), null, face(w.u, 1), h('b', null, w.u.name), w.f ? [h('span', null, h('strong', null, w.f.dmg), w.f.hits > 1 ? `×${w.f.hits}` : '', ' damage'), h('span', null, `${Math.round(w.f.hit)}%`), w.f.lethal ? h('span.oro', null, 'falls') : w.f.push ? h('span.oro', null, w.f.push) : h('span')] : [h('span', null, w.heal !== undefined ? h('strong.cura', null, `+${w.heal}`) : '', w.text ? ' ' + w.text : '')]);
-  return h('div.panel.pron', null, h('div.notas', null, h('span.nom', null, a.label), moved ? h('span', null, 'Moves first') : null, a.rows.some(w => w.u.team === u.team && w.f) ? h('span.mal', null, 'Hits your own side') : null), a.rows.length ? h('ul.varios', null, a.rows.map(row)) : h('p.desc', null, a.label.startsWith('Break') ? 'Clears the way. Barrels explode and crates can hide something.' : a.skill?.desc || ITEMS[a.item!.id].desc));
+  const br = !a.rows.length && a.label.startsWith('Break') ? breaking(a, u) : null;
+  return h('div.panel.pron', null, h('div.notas', null, h('span.nom', null, a.label), moved ? h('span', null, 'Moves first') : null, br?.own || a.rows.some(w => w.u.team === u.team && w.f) ? h('span.mal', null, 'Hits your own side') : null), a.rows.length ? h('ul.varios', null, a.rows.map(row)) : h('p.desc', null, br ? br.text : a.skill?.desc || ITEMS[a.item!.id].desc));
 }
 /** Buttons around someone who is about to choose where to look. */
 export function facePad() {
