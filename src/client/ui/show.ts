@@ -24,4 +24,6 @@ export function cine(lines: { who?: string; text: string }[]): Promise<void> {
 export const cineOpen = () => !!closeNow; export const closeCine = () => closeNow?.();
 /** Curtain between rooms. */
 export async function curtain(mid: () => void) { const c = document.getElementById('telon')!; c.className = 'baja'; await new Promise(r => setTimeout(r, document.hidden || cfg.calm ? 0 : 230)); try { mid(); } finally { requestAnimationFrame(() => { c.className = 'sube'; }); setTimeout(() => { if (c.className === 'sube') c.className = ''; }, 420); } }
+/** The partner's gesture next to their portrait, which is always in sight. */
+export function wave(id: string, k: string) { const c = document.getElementById('chip-' + id)?.getBoundingClientRect(); if (!c) return; const e = h('div.saludo', null, icon(k === 'fuego' ? 'fire' : k, 40)); e.style.left = `${c.right + 4}px`; e.style.top = `${c.top + c.height / 2 - 26}px`; document.getElementById('toasts')!.parentElement!.append(e); setTimeout(() => e.remove(), 1900); }
 void G;

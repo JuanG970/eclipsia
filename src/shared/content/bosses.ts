@@ -1,6 +1,7 @@
 import { spawn, spawnNear } from '../ai';
 import { addStatus, alive, Ctx, maxHp, stats } from '../combat';
 import { at, DIRS, inside } from '../grid';
+import type { Rng } from '../rng';
 import type { Ev, Pt, Run, Unit } from '../types';
 import story from './story.json';
 
@@ -21,3 +22,7 @@ export function bossTurn(c: Ctx, u: Unit) {
   for (const h of heroes) for (const d of [{ x: 0, y: 0 }, ...DIRS]) { const p = { x: h.x + d.x, y: h.y + d.y }; if (inside(c.map, p.x, p.y) && at(c.map, p.x, p.y)!.t !== 'void' && !tiles.some(t => t.x === p.x && t.y === p.y)) tiles.push(p); }
   b.tele.push({ by: u.id, name: 'Sample telegraph', tiles, dmg: Math.round(Math.max(s.str, s.mag) * 0.8), el: 'tierra' }); c.ev.push({ e: 'tele', list: b.tele.map(t => ({ ...t })) });
 }
+/** Runs at the start of each player turn of a boss fight. It may fill `c.battle.spots` with tiles that the party has to stand on (send a `spots` event too). */
+export function callSpots(_c: Ctx, _two: boolean, _rng: Rng) {}
+/** Runs when the party ends its turn. Clears the spots and returns the owners of the units that were standing on them. */
+export function settleSpots(_c: Ctx, _two: boolean): number[] { return []; }

@@ -1,20 +1,26 @@
 
-import { cfg, run, saveCfg } from '../game/app';
+import { cfg, G, run, saveCfg } from '../game/app';
 import { B } from '../game/battle';
 import { h, icon } from './dom';
 /** One short tip at a time, the first time each thing matters. */
-const T: [string, () => boolean, string][] = [
-  ['mundo', () => run()!.place === 'refuge' && !run()!.battle, 'Tap the ground to walk and tap people to talk. Use two fingers to zoom and turn the map.'],
-  ['partir', () => run()!.place === 'refuge' && Object.values(run()!.units[0].gear).length > 1, 'When you’re ready, tap Set out. You only leave if you both agree.'],
+const T: [string, () => boolean, string | (() => string)][] = [
+  ['mundo', () => run()!.place === 'refuge' && !run()!.battle, 'Tap the ground to walk and tap people to talk. The tree, the well and the rest can be touched too.'],
+  ['partir', () => run()!.place === 'refuge' && Object.values(run()!.units[0].gear).length > 1, () => `When you’re ready, tap Set out.${G.solo ? '' : ' You only leave if you both agree.'}`],
   ['mover', () => !!run()!.battle && !!B.me && !B.me.moved, 'Blue is where you can go. Red is who you can reach. Tap an enemy to see what would happen before you decide.'],
+  ['flechas', () => !!B.aim && B.aim.rows.some(q => q.f?.adv), 'The ▲ arrow means your kind of weapon beats theirs. Edge beats Reach, Reach beats Arcane, Arcane beats Edge.'],
   ['volver', () => !!run()!.battle && !!B.me?.prev, 'You’ve moved. Now you can attack, use a skill, wait, or undo the move.'],
   ['mirar', () => B.mode === 'face', 'Face the danger. You can’t hit back at attacks from behind.'],
   ['amenaza', () => !!run()!.battle?.tele.length, 'The orange tiles will be hit on the next enemy turn. Get out of there.'],
+  ['lanzar', () => !!run()!.battle && run()!.battle!.turn > 1 && !!B.me && !B.mode && !B.aim && B.tossable().length > 0, 'There’s a friend next to you. Toss throws them up to three tiles, over anything, and they still get their turn.'],
+  ['dueto', () => !!run()!.battle && !G.solo && !!B.me && !B.aim && !B.mode && run()!.units.some(e => e.team === 1 && run()!.units.some(p => p.team === 0 && p.owner !== G.you && !p.down && Math.abs(p.x - e.x) + Math.abs(p.y - e.y) === 1 && B.reach.has((e.y * 2 - p.y) * 64 + e.x * 2 - p.x))), 'Your partner is next to an enemy. Attack it from the opposite side and you both hit at full strength. That’s a Duet.'],
   ['caido', () => !!run()!.battle && run()!.units.some(u => u.team === 0 && u.down), 'Someone fell. Stand next to them and tap them to help them up.'],
   ['peligro', () => !!run()!.battle && run()!.battle!.turn === 2 && !!B.me, 'The red triangle shows everything the enemies can reach.'],
+  ['regalo', () => !G.solo && run()!.place === 'refuge' && run()!.area > 0, 'You can wrap something from the bag as a present for the other player. It comes out better than it went in.'],
   ['sellos', () => run()!.battle?.obj.k === 'seals' && !!B.me, 'Tap a seal to close it. Your character will walk over and spend their turn on it.'],
   ['salidas', () => run()!.place === 'dungeon' && run()!.scene.cleared && !run()!.battle, 'Choose where to go next with the buttons below. The map shows what you already know.'],
   ['conjunto', () => run()!.bag.filter(i => i).length > 6 && !run()!.battle, 'Check the bag. Glowing pieces are an upgrade for that character, and sets are worth far more together.'],
 ];
-let cur: HTMLElement | null = null, still: () => boolean = () => true;
-export function hints() { if (cur?.isConnected) { if (run() && still()) return; cur.remove(); } if (!cfg.hints || !run()) return; const t = T.find(([k, f]) => !cfg.seen[k] && f()); if (!t) return; cfg.seen[t[0]] = 1; saveCfg(); still = t[1]; const e = (cur = h('div.consejo', { role: 'status' }, icon('help', 26), h('span', null, t[2]), h('button.cerrar', { 'aria-label': 'Got it', onclick: () => e.remove() }, icon('close', 16)))); document.getElementById('avisos')!.append(e); setTimeout(() => e.remove(), 14000); }
+let shown = 0, cur: HTMLElement | null = null, still: () => boolean = () => true;
+export function hints() { if (cur?.isConnected) { if (run() && still()) return; cur.remove(); } if (!cfg.hints || !run()) return; const t = T.find(([k, f]) => !cfg.seen[k] && f()); if (!t) return; cfg.seen[t[0]] = 1; saveCfg(); shown = Date.now(); still = t[1]; const e = (cur = h('div.consejo', { role: 'status' }, icon('help', 26), h('span', null, typeof t[2] === 'string' ? t[2] : t[2]()), h('button.cerrar', { 'aria-label': 'Got it', onclick: () => e.remove() }, icon('close', 16)))); document.getElementById('avisos')!.append(e); setTimeout(() => e.remove(), 9000 + e.textContent!.length * 40); }
+/** What the player does next is the best sign that they have read it. */
+document.addEventListener('pointerup', () => { const e = cur, born = shown; if (e?.isConnected && Date.now() - born > 2500) setTimeout(() => e.remove(), 250); }, { capture: true, passive: true });

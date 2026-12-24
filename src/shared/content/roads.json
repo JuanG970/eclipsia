@@ -1,0 +1,5 @@
+[
+{"id":"high","cond":"ligera","name":"The hill road","text":"A sample road over the hills.","fx":[{"k":"gold","v":30}]},
+{"id":"low","cond":"niebla","name":"The reed road","text":"A sample road through the valley.","fx":[{"k":"heal","v":10}]},
+{"id":"old","cond":"seco","name":"The old quarry road","text":"A sample road past a quarry.","fx":[{"k":"exp","v":10}]}
+]

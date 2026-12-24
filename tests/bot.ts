@@ -1,6 +1,7 @@
+import { writeFileSync } from 'node:fs';
 import { Session, newCampaign } from '../src/shared/session';
 import { plan, sealTiles } from '../src/shared/ai';
-import { alive, validAct, ATTACK } from '../src/shared/combat';
+import { alive, moveRange, validAct, ATTACK } from '../src/shared/combat';
 import { at, dist, flood, DIRS, key, walkable } from '../src/shared/grid';
 import { PROFS, ITEMS } from '../src/shared/content';
 import { Rng } from '../src/shared/rng';
@@ -26,7 +27,7 @@ export function playRun(seed: number, o: { solo?: boolean; diff?: number; profs?
     if (run.prompt) { const q = run.prompt, op = r.pick(q.options.filter(z => !z.locked && z.id !== 'no')); for (let i = 0; i < np && run.prompt === q; i++) if (!q.votes[i]) act(i, { a: 'vote', id: q.id, opt: op.id }); continue; }
     if (run.battle) {
       const b = run.battle; if (cur !== b) { cur = b; acts = 0; battles.push({ area: run.area, kind: b.kind, obj: b.obj.k, turns: 1, acts: 0, downs: 0, hp: 0 }); }
-      const rec = battles[battles.length - 1]; rec.turns = b.turn; if (b.turn > 40) { errors.push('battle too long ' + b.obj.k + ' ' + run.units.filter(u => u.team).map(u => u.prof + u.hp)); break; }
+      const rec = battles[battles.length - 1]; rec.turns = b.turn; if (b.turn > 40) { if (process.env.STALL) writeFileSync(process.env.STALL + seed + '.json', JSON.stringify(camp)); errors.push('battle too long ' + b.obj.k + ' ' + run.units.filter(u => u.team).map(u => u.prof + u.hp)); break; }
       const u = run.units.find(z => z.team === 0 && alive(z) && !z.acted); if (!u) { errors.push('stuck'); break; } acts++; rec.acts = acts;
       botUnit(s, u, act); rec.downs = Math.max(rec.downs, b.downs); rec.hp = Math.round(100 * run.units.filter(z => z.team === 0).reduce((q, z) => q + z.hp, 0) / run.units.filter(z => z.team === 0).reduce((q, z) => q + z.base.hp, 0)); continue;
     }
@@ -57,8 +58,11 @@ function nextRoom(s: Session): string | null {
 }
 export function botUnit(s: Session, u: Unit, act: any) {
   const run = s.run, c = s.ctx(), b = run.battle!, p = u.owner;
+  if (b.spots && !u.moved) { // one of each player's on each light
+    const l = b.spots.find(q => !run.units.some(z => z.team === 0 && z.x === q.x && z.y === q.y)), other = b.spots.find(q => q !== l), mate = other && run.units.find(z => z.x === other.x && z.y === other.y); if (l && !(mate && mate.owner === u.owner && !s.c.solo) && moveRange(c, u).has(key(l.x, l.y))) act(p, { a: 'move', u: u.id, x: l.x, y: l.y });
+  }
   if (b.obj.k === 'seals') { const near = DIRS.map(d => ({ x: u.x + d.x, y: u.y + d.y })).find(q => at(run.scene.map, q.x, q.y)?.o === 'seal'); if (near) { act(p, { a: 'interact', u: u.id, ...near }); return; } }
-  const dn = run.units.find(z => z.team === 0 && z.down && dist(z, u) === 1); if (dn) { act(p, { a: 'interact', u: u.id, x: dn.x, y: dn.y }); return; }
+  const dn = run.units.find(z => z.team === 0 && z.down && (z.flags?.ups || 0) < 3 && dist(z, u) === 1); if (dn) { act(p, { a: 'interact', u: u.id, x: dn.x, y: dn.y }); return; }
   const pot = u.hp < u.base.hp * 0.35 && run.bag.find(i => i.id.startsWith('pocion')); if (pot) { act(p, { a: 'item', u: u.id, uid: pot.uid, x: u.x, y: u.y }); if (u.acted || !run.battle) return; }
   const pl = plan(c, u); if (!u.moved && (pl.x !== u.x || pl.y !== u.y)) act(p, { a: 'move', u: u.id, x: pl.x, y: pl.y });
   if (!s.c.run?.battle || !alive(u) || u.acted) return;

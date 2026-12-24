@@ -34,6 +34,17 @@ export async function shoot(w: World, a: Pt, b: Pt, k: 'arrow' | 'orb' | 'flask'
   await tween(Math.max(0.1, n / (k === 'arrow' ? 17 : k === 'flask' ? 9 : 12)), t => { m.position.lerpVectors(p, q, t); m.position.y += Math.sin(t * Math.PI) * up; if (k === 'arrow' && m.position.distanceTo(pv) > 0.001) m.lookAt(m.position.clone().multiplyScalar(2).sub(pv)); if (k === 'flask') m.rotation.x += 0.4; pv.copy(m.position); if (k !== 'arrow' || c !== EL['']) w.parts.add({ x: m.position.x, y: m.position.y, z: m.position.z, max: 0.3, size: 0.12, r: col.r, g: col.g, b: col.b, grow: -0.2 }); if (k === 'orb') w.light(m.position, c, 14); });
   alive = false; m.geometry.dispose(); (m.material as THREE.Material).dispose();
 }
+/** A pillar of light that stays while its tile is one of the world's glints. */
+export function pillar(w: World, p: Pt) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 6), mat(beamT(), 0xfff2c0, 0.6)); m.position.copy(at3(w, p, 2.9)); m.renderOrder = 21; let t = Math.random() * 3; w.addDyn(m, dt => { t += dt; m.rotation.y = w.yaw + Math.PI / 4; (m.material as THREE.MeshBasicMaterial).opacity = 0.5 + Math.sin(t * 3) * 0.16; if (w.glints.some(q => q.x === p.x && q.y === p.y)) return true; m.geometry.dispose(); (m.material as THREE.Material).dispose(); return false; }); }
+/** A snowball, with a bit of snow left on whoever it lands on. */
+export async function snowball(w: World, a: Pt, t: UnitViewLike, hit: boolean) {
+  const o = hit ? { x: t.x, y: t.y } : { x: t.x + (Math.random() < 0.5 ? 0.7 : -0.7), y: t.y + 0.5 }, p = at3(w, a, 1.1), q = hit ? at3(w, o, 1.05 * t.big) : w.wx3(Math.round(o.x), Math.round(o.y)).add(new THREE.Vector3(o.x - Math.round(o.x), 0.1, o.y - Math.round(o.y)));
+  const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.13), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.25, 1.3, 1.4) })); let alive = true; w.addDyn(m, () => alive); const n = p.distanceTo(q);
+  await tween(Math.max(0.22, n / 9), k => { m.position.lerpVectors(p, q, k); m.position.y += Math.sin(k * Math.PI) * (0.5 + n * 0.12); m.rotation.x += 0.3; w.parts.add({ x: m.position.x, y: m.position.y, z: m.position.z, max: 0.25, size: 0.06, r: 1, g: 1.05, b: 1.15 }); }); alive = false; m.geometry.dispose(); (m.material as THREE.Material).dispose();
+  w.parts.burst(q.x, q.y, q.z, hit ? 26 : 12, 0xffffff, { speed: 1.9, up: 1.8, grav: 5, life: 0.6, size: 0.09 }); if (!hit) return;
+  const cap = new THREE.Mesh(new THREE.IcosahedronGeometry(0.2), new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x8899bb, transparent: true })); live(w, cap, 3.2, k => { cap.position.copy(t.root.position); cap.position.y += 1.42 * t.big; cap.scale.set(1.15, 0.42 * (1 - k * 0.5), 1.15); (cap.material as THREE.MeshLambertMaterial).opacity = k > 0.8 ? (1 - k) * 5 : 1; }); cap.renderOrder = 0;
+}
+interface UnitViewLike extends Pt { root: THREE.Object3D; big: number }
 /** What an element does to a tile when it hits. */
 export function hitFx(w: World, p: Pt, el?: string) {
   switch (el) {

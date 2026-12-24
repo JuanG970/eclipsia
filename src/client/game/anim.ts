@@ -7,9 +7,11 @@ import { cfg } from './app';
 interface Tw { t: number; d: number; f: (k: number) => void; ok: () => void; ui: boolean }
 let list: Tw[] = [];
 /** Extra speed when the client has fallen behind or the player holds the screen during the enemy turn. */
-export const pace = { v: 1 };
-export const spd = () => cfg.speed * pace.v;
-export function tick(dt: number) { const k = dt * spd(); const l = list; list = []; for (const w of l) { w.t += w.ui ? dt : k; const q = Math.min(1, w.t / w.d); w.f(q); if (q < 1) list.push(w); else w.ok(); } }
+export const pace = { v: 1, stop: 0 };
+export const spd = () => (pace.stop > 0 ? 0 : cfg.speed * pace.v);
+/** Freezes the scene for an instant so a blow lands with weight. */
+export const freeze = (s: number) => { if (!cfg.calm && pace.v === 1 && !document.hidden) pace.stop = Math.max(pace.stop, s / cfg.speed); };
+export function tick(dt: number) { const k = dt * spd(); pace.stop = Math.max(0, pace.stop - dt); const l = list; list = []; for (const w of l) { w.t += w.ui ? dt : k; const q = Math.min(1, w.t / w.d); w.f(q); if (q < 1) list.push(w); else w.ok(); } }
 export const tween = (d: number, f: (k: number) => void = () => {}, ui = false) => new Promise<void>(ok => { if (document.hidden) { f(1); ok(); } else list.push({ t: 0, d, f, ok, ui }); });
 export const wait = (d: number) => tween(d);
 const finish = () => { if (document.hidden) { const l = list; list = []; l.forEach(w => { w.f(1); w.ok(); }); } };
@@ -36,6 +38,8 @@ export async function slide(w: World, v: UnitView, q: Pt, d = 0.2) {
   const tk = ++v.token, x0 = v.x, y0 = v.y, h0 = v.h, h1 = w.heightAt(q.x, q.y); v.moving = false; await tween(d, k => { if (v.token !== tk) return; const e = out(k); v.x = x0 + (q.x - x0) * e; v.y = y0 + (q.y - y0) * e; v.h = h1 < h0 - 0.5 ? (k < 0.45 ? h0 : h0 + (h1 - h0) * ((k - 0.45) / 0.55) ** 2) : h0 + (h1 - h0) * e; });
 }
 export function pose(v: UnitView, f: Frame, s: number) { v.hold = f; const t = ++v.hits; void tween(s).then(() => { if (v.hits === t && v.hold === f) v.hold = null; }); }
+/** A happy hop on the spot. */
+export const hop = async (v: UnitView, n = 2, up = 0.34) => { for (let i = 0; i < n; i++) { const tk = v.token; await tween(0.28, k => { if (v.token === tk && !v.moving) v.lift = Math.sin(k * Math.PI) * up; }); } if (!v.moving) v.lift = 0; };
 /** A quick step toward the target and back. */
 export async function lunge(v: UnitView, q: Pt, amt = 0.38) {
   const dx = q.x - v.x, dy = q.y - v.y, n = Math.hypot(dx, dy) || 1, x0 = v.x, y0 = v.y, tk = v.token; const go = (k: number) => { if (v.token === tk) { v.x = x0 + (dx / n) * amt * k; v.y = y0 + (dy / n) * amt * k; } };

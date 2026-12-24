@@ -6,7 +6,7 @@ import { newCampaign, SAVE_VERSION, Session } from '../shared/session';
 import type { Campaign, Ev } from '../shared/types';
 
 const ALPHA = 'BCDFGHJKLMNPQRSTVWXZ'; // no vowels: codes never spell anything
-const GRACE = 15_000, IDLE = 3600_000, MAX_ROOMS = 200;
+const GRACE = 15_000, IDLE = 3600_000, MAX_ROOMS = 200, GONE = 12; // GONE: how many times the grace period before choices stop waiting for someone
 interface Client { ws: WebSocket; room?: Room; slot: number; budget: number; alive: boolean; last: number }
 
 /** One JSON file per campaign: checksum, atomic rename and a previous copy in case the last one is damaged. */
@@ -30,36 +30,41 @@ export class Store {
 export function migrate(c: Campaign): Campaign { if (c.v > SAVE_VERSION) throw new Error('save from a newer version'); c.v = SAVE_VERSION; c.chat ??= []; return c; }
 
 class Room {
-  s: Session; clients = new Set<Client>(); dirty = false; timer: NodeJS.Timeout | null = null; touched = Date.now(); grace = new Map<number, NodeJS.Timeout>();
+  s: Session; clients = new Set<Client>(); dirty = false; timer: NodeJS.Timeout | null = null; touched = Date.now(); grace = new Map<number, { t: NodeJS.Timeout; at: number }>();
   constructor(public c: Campaign, private store: Store, private graceMs: number) {
-    c.players.forEach(p => p && (p.online = false));
+    c.players.forEach(p => { if (p) { p.online = false; p.gone = true; } });
     this.s = new Session(c, { emit: ev => this.broadcast(ev), save: () => this.save() });
   }
   save() { this.dirty = true; this.touched = Date.now(); this.timer ??= setTimeout(() => { this.timer = null; this.flush(); }, 250); }
   flush() { if (!this.dirty) return; try { this.store.write(this.c); this.dirty = false; } catch (e) { console.error('save failed', this.c.code, e); } }
   broadcast(ev: Ev[]) { const m = JSON.stringify({ t: 'state', ev, state: this.s.view() }); for (const c of this.clients) if (c.ws.readyState === 1) c.ws.send(m); }
   enter(cl: Client, slot: number) {
-    const g = this.grace.get(slot); if (g) { clearTimeout(g); this.grace.delete(slot); }
+    this.calm(slot);
     for (const o of this.clients) if (o.slot === slot && o !== cl) { o.ws.send(JSON.stringify({ t: 'kicked' })); o.room = undefined; this.clients.delete(o); o.ws.close(4001); }
-    const p = this.c.players[slot]!, was = p.online; p.online = true; p.resting = false; cl.room = this; cl.slot = slot; this.clients.add(cl); this.touched = Date.now();
-    cl.ws.send(JSON.stringify({ t: 'joined', code: this.c.code, token: p.token, you: slot }));
+    const p = this.c.players[slot]!, was = p.online; p.online = true; p.gone = false; p.resting = false; cl.room = this; cl.slot = slot; this.clients.add(cl); this.touched = Date.now();
+    cl.ws.send(JSON.stringify({ t: 'joined', code: this.c.code, token: p.token, you: slot, b: typeof __BUILD__ === 'undefined' ? '' : __BUILD__ }));
     this.broadcast(was ? [] : [{ e: 'toast', text: `${p.name} is here` }]); this.save();
   }
   leave(cl: Client) {
     this.clients.delete(cl); const slot = cl.slot; if ([...this.clients].some(o => o.slot === slot)) return;
     this.absent(slot, this.graceMs, 'lost connection');
   }
-  /** Short absences are forgiven before the other player takes over. */
+  private calm(slot: number) { const g = this.grace.get(slot); if (g) { clearTimeout(g.t); this.grace.delete(slot); } }
+  private later(slot: number, ms: number, f: (p: NonNullable<Campaign['players'][0]>) => void) { this.calm(slot); this.grace.set(slot, { at: Date.now() + ms, t: setTimeout(() => { this.grace.delete(slot); const p = this.c.players[slot]; if (p) f(p); }, ms) }); }
+  /** Short absences are forgiven. Then the partner may move their units, and only much later decide for them. */
   private absent(slot: number, ms: number, why: string) {
-    clearTimeout(this.grace.get(slot)); const p = this.c.players[slot]; if (!p?.online) return;
-    this.grace.set(slot, setTimeout(() => { this.grace.delete(slot); p.online = false; this.s.ev = []; if (this.c.run && this.c.players.some(q => q?.online)) this.s.settle(); this.broadcast([{ e: 'toast', text: `${p.name} ${why}. You can move their units` }, ...this.s.ev]); this.save(); }, ms));
+    const p0 = this.c.players[slot], g = this.grace.get(slot); if (!p0?.online || (g && g.at <= Date.now() + ms)) return; // a clock that is already running never starts over
+    this.later(slot, ms, p => {
+      p.online = false; const lone = this.c.players.some(q => q?.online); this.broadcast(lone ? [{ e: 'toast', text: `${p.name} ${why}.${this.c.run?.battle ? ' You can move their units' : ''}` }] : []); this.save();
+      this.later(slot, this.graceMs * GONE, q => { q.gone = true; this.s.ev = []; if (this.c.run) this.s.settle(); this.broadcast(this.s.ev); this.save(); });
+    });
   }
   /** The phone is locked or showing another app: the socket may stay open for a good while. */
   away(cl: Client) { this.absent(cl.slot, this.graceMs * 2, 'stepped away'); }
   /** Any sign of life brings the player back. */
   here(cl: Client) {
-    const g = this.grace.get(cl.slot), p = this.c.players[cl.slot]; if (g) { clearTimeout(g); this.grace.delete(cl.slot); }
-    if (p && !p.online) { p.online = true; this.broadcast([{ e: 'toast', text: `${p.name} is here` }]); this.save(); }
+    const p = this.c.players[cl.slot]; this.calm(cl.slot);
+    if (p && (!p.online || p.gone)) { p.online = true; p.gone = false; this.broadcast([{ e: 'toast', text: `${p.name} is here` }]); this.save(); }
   }
 }
 export class Rooms {
@@ -92,13 +97,20 @@ export class Rooms {
     if (m.t === 'join') {
       const code = String(m.code || '').toUpperCase().replace(/[^A-Z]/g, ''); if (code.length !== 5) return err('The code is 5 letters'); const r = this.get(code); if (!r) return err('That room doesn’t exist');
       const ps = r.c.players; let i = m.token ? ps.findIndex(p => p && p.token === m.token) : -1;
-      if (i < 0 && Number.isInteger(m.claim) && ps[m.claim] && !ps[m.claim]!.online) { i = m.claim; ps[i]!.token = tok(); }
+      const seat = (k: number) => { i = k; ps[k]!.token = tok(); if (name) ps[k]!.name = name; };
+      if (i < 0 && Number.isInteger(m.claim) && ps[m.claim] && !ps[m.claim]!.online) seat(m.claim);
+      // the same person opening the link from another app or browser goes back to their own seat instead of taking the free one
+      if (i < 0 && name) { const k = ps.findIndex(p => p && !p.online && p.name.toLowerCase() === name.toLowerCase()); if (k >= 0) seat(k); }
       if (i < 0) { i = ps.findIndex(p => !p); if (i >= 0) { if (!name) return err('Type your name'); if (r.c.stage !== 'lobby') return err('That game already started'); ps[i] = { name, token: tok(), hero: null, comp: null, ready: false }; } }
+      // maybe it is the same person and their old phone has not hung up yet: ask that phone for a sign of life, so the seat is free on the next try
+      if (i < 0) for (const q of r.clients) if (name && ps[q.slot]?.name.toLowerCase() === name.toLowerCase()) { let ok = false; q.ws.once('pong', () => { ok = true; }); q.ws.ping(); setTimeout(() => { if (!ok) q.ws.terminate(); }, 2500); }
       if (i < 0) { cl.ws.send(JSON.stringify({ t: 'full', code, slots: ps.map((p, k) => ({ i: k, name: p!.name, online: !!p!.online })) })); return; }
       if (cl.room && cl.room !== r) cl.room.leave(cl); r.enter(cl, i); return;
     }
+    if (m.t === 'free') { const r = cl.room, k = 1 - cl.slot, p = r?.c.players[k]; if (r && r.c.stage === 'lobby' && p && !p.online) { r.c.players[k] = null; r.broadcast([{ e: 'toast', text: `${p.name}’s seat is free` }]); r.save(); } return; }
     if (m.t === 'a') { if (!cl.room || typeof m.a !== 'object' || !m.a) return err('Join a room first'); cl.room.here(cl); const e = cl.room.s.handle(cl.slot, m.a); if (e) err(e); return; }
     if (m.t === 'leave') { cl.room?.leave(cl); cl.room = undefined; }
   }
 }
+declare const __BUILD__: string; // lets a page that is older than the server refresh itself
 const tok = () => randomBytes(12).toString('base64url');

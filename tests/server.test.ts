@@ -31,6 +31,15 @@ describe('rooms', () => {
   });
   it('someone who lost their token can only claim an empty seat', async () => { const { a, b } = await play(), x = await Phone.open(); x.send({ t: 'join', code: a.code, name: 'Two', claim: 1 }); await x.until(p => p.got.find(q => q.t === 'full')); b.ws.terminate(); await a.until(p => !p.state.players[1].online); x.send({ t: 'join', code: a.code, name: 'Two', claim: 1 }); await x.until(p => p.state); expect(x.you).toBe(1); const old = await Phone.open(); old.send({ t: 'join', code: a.code, token: b.token }); await old.until(p => p.got.find(q => q.t === 'full')); });
   it('opening the game twice moves it to the newest phone', async () => { const { a, b } = await play(), c = await Phone.open(); c.send({ t: 'join', code: a.code, token: b.token }); await b.until(p => p.got.find(q => q.t === 'kicked')); await c.until(p => p.state); expect(a.state.players[1].online).toBe(true); });
+  it('the same person coming back from another browser gets their own seat, not the empty one', async () => { const a = await Phone.open(); a.send({ t: 'create', name: 'One' }); await a.until(p => p.state); a.ws.terminate(); await new Promise(r => setTimeout(r, 400)); const x = await Phone.open(); x.send({ t: 'join', code: a.code, name: 'one' }); await x.until(p => p.state); expect(x.you).toBe(0); expect(x.state.players[1]).toBeNull(); });
+  it('an empty seat can be given to somebody else, but only while they are away and before the run', async () => {
+    const { a, b } = await pair(); a.send({ t: 'free' }); await new Promise(r => setTimeout(r, 60)); expect(a.state.players[1]).toBeTruthy(); b.ws.terminate(); await a.until(p => !p.state.players[1].online); a.send({ t: 'free' }); await a.until(p => !p.state.players[1]);
+    const x = await Phone.open(); x.send({ t: 'join', code: a.code, name: 'Three' }); await x.until(p => p.state); expect(x.you).toBe(1);
+  });
+  it('choices keep waiting for somebody who locked their phone, and stop only after much longer', async () => {
+    const { a, b } = await play(); b.ws.terminate(); await a.until(p => !p.state.players[1].online); expect(a.state.players[1].gone).toBeFalsy(); a.a({ a: 'abandon' }); await new Promise(r => setTimeout(r, 100)); expect(a.state.stage).toBe('run'); a.a({ a: 'abandon', v: false });
+    await a.until(p => p.state.players[1].gone, 4000); a.a({ a: 'abandon' }); await a.until(p => p.state.stage === 'end');
+  });
   it('ignores garbage and floods', async () => { const { a, b } = await pair(); a.ws.send('{{{'); a.ws.send('null'); a.send({ t: 'a', a: null }); a.send({ t: 'a', a: { a: 'hero', hero: 'x' } }); for (let i = 0; i < 300; i++) a.a({ a: 'ping', x: i, y: 0 }); await new Promise(r => setTimeout(r, 150)); expect(b.got.filter(m => m.ev?.[0]?.e === 'ping').length).toBeLessThan(90); b.a({ a: 'chat', text: 'still here' }); await b.until(p => p.state.chat.length === 1); });
 });
 describe('saves on disk', () => {

@@ -36,12 +36,12 @@ setInterval(() => { if (owner && !owner.isConnected) hide(); }, 300);
 export interface Win { el: HTMLElement; body: HTMLElement; close(): void; id: string; redraw?: () => void }
 export const wins: Win[] = [];
 /** Opens a framed window. Only one per id. `redraw` runs again every time the state of the game changes. */
-export function openWin(id: string, title: string | null, o: { cls?: string; draw: (body: HTMLElement, w: Win) => void; onClose?: () => void; fixed?: boolean; live?: boolean }): Win {
+export function openWin(id: string, title: string | null, o: { cls?: string; draw: (body: HTMLElement, w: Win) => void; onClose?: () => void; fixed?: boolean; live?: boolean; /** updates in place; true when there is no need to draw again */ patch?: (body: HTMLElement) => boolean }): Win {
   wins.find(w => w.id === id)?.close(); hide();
   const body = h('div.cuerpo'), w = {} as Win, prev = document.activeElement as HTMLElement | null; const el = h('div.velo', { onpointerdown: (e: PointerEvent) => { if (e.target === el && !o.fixed) w.close(); } }, h('div.ventana.' + (o.cls || 'media'), { role: 'dialog', 'aria-label': title || id }, title ? h('h2', null, title) : null, o.fixed ? null : h('button.cerrar', { 'aria-label': 'Close', onclick: () => w.close() }, icon('close', 20)), body));
   w.id = id; w.el = el; w.body = body; w.close = () => { const i = wins.indexOf(w); if (i < 0) return; wins.splice(i, 1); hide(); el.classList.add('fuera'); setTimeout(() => el.remove(), 160); o.onClose?.(); prev?.isConnected && prev.focus?.({ preventScroll: true }); };
   const draw = () => { const sc = [...body.querySelectorAll('[data-sc]'), body].map(e => [(e as HTMLElement).dataset?.sc || 'b', e.scrollTop] as const); const f = (document.activeElement as HTMLElement)?.dataset?.k; hide(); body.replaceChildren(); o.draw(body, w); for (const [k, v] of sc) { const e = k === 'b' ? body : body.querySelector(`[data-sc="${k}"]`); if (e) e.scrollTop = v; } if (f) (body.querySelector(`[data-k="${CSS.escape(f)}"]`) as HTMLElement | null)?.focus({ preventScroll: true }); };
-  if (o.live !== false) w.redraw = draw; wins.push(w); document.getElementById('ui')!.append(el); draw(); return w;
+  if (o.live !== false) w.redraw = () => { if (!o.patch?.(body)) draw(); }; wins.push(w); document.getElementById('ui')!.append(el); draw(); return w;
 }
 export const winOpen = (id?: string) => (id ? wins.some(w => w.id === id) : wins.length > 0);
 export const closeTop = () => { const w = [...wins].reverse().find(q => q.el.querySelector('.cerrar')); if (w) w.close(); return !!w; };

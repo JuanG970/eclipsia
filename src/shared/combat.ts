@@ -3,12 +3,14 @@ import { at, BREAKABLE, dirTo, DIRS, dist, FLAMMABLE, flood, inside, key, los, N
 import type { Rng } from './rng';
 import type { Battle, Element, Ev, GameMap, Pt, SetBonus, SkillDef, Slot, Stat, Stats, Status, StatusId, Tile, Unit } from './types';
 
-export interface Ctx { map: GameMap; units: Unit[]; battle: Battle | null; rng: Rng; ev: Ev[]; loot?: (kind: string, u: Unit, x: number, y: number) => void; gold?: (n: number) => void; onHurt?: (u: Unit, n: number) => void; onKill?: (killer: Unit | null, dead: Unit, how: string) => void }
+export interface Ctx { map: GameMap; units: Unit[]; battle: Battle | null; rng: Rng; ev: Ev[]; loot?: (kind: string, u: Unit, x: number, y: number) => void; gold?: (n: number) => void; onHurt?: (u: Unit, n: number, src: Unit | null) => void; onHelp?: (kind: 'heal' | 'pinz' | 'push' | 'up' | 'broke', by: Unit, n: number) => void; onKill?: (killer: Unit | null, dead: Unit, how: string) => void }
 export type FullStats = Stats & { crit: number; eva: number; dmg: number; critMult: number; el?: Element; flags: Set<string>; heal: number };
 
 export const has = (u: Unit, id: StatusId) => u.st.find(s => s.id === id);
 export const alive = (u: Unit) => !u.down && u.hp > 0;
 const cond = (c: Ctx | null, id: string) => c?.battle?.cond === id;
+/** Fire and healing that don't come from a skill still follow the rule of the day. */
+const burnt = (c: Ctx, n: number) => (cond(c, 'brasas') ? Math.round(n * 1.5) : n), kindly = (c: Ctx, n: number) => (cond(c, 'claro') ? Math.round(n * 1.5) : n);
 
 export function setCounts(u: Unit): Record<string, number> {
   const r: Record<string, number> = {};
@@ -35,7 +37,7 @@ export function stats(u: Unit, c: Ctx | null = null): FullStats {
   for (const k of KEYS) s[k] = Math.max(k === 'hp' ? 1 : 0, Math.round(s[k]));
   const p = u.passives;
   if (p.includes('pies_ligeros')) { s.mov++; s.jump++; }
-  if (p.includes('piel_piedra') && !u.moved) { s.def += 3; s.res += 3; }
+  if (p.includes('piel_piedra') && !u.flags?.walked) { s.def += 3; s.res += 3; }
   if (p.includes('bendicion')) s.heal *= 1.4;
   s.crit += Math.floor(s.skl / 2);
   if (u.species === 'nocthar' && c && (c.map.dark || 0) > 0.55) s.crit += 10;
@@ -69,12 +71,14 @@ export function weapon(u: Unit): Wpn {
   return { min: d.min!, max: d.max!, might: d.might! + (u.gear.weapon.up || 0) * 2, stat: d.stat!, hit: d.hit || 0, aspect: d.aspect! };
 }
 export const rank = (u: Unit, sk: string) => { const n = u.uses[sk] || 0; return n >= 14 ? 3 : n >= 5 ? 2 : 1; };
+/** What practice improves in a skill: its power, how long it lasts, or what it costs. */
+export const perk = (d: SkillDef): 'power' | 'turns' | 'mp' => (d.kind === 'attack' || d.heal || d.sp ? 'power' : d.status && !['stun', 'frozen'].includes(d.status) ? 'turns' : 'mp');
 export const ATTACK: SkillDef = { id: 'attack', name: 'Attack', desc: 'Attack with your weapon.', prof: '', kind: 'attack', stat: 'weapon', power: 0, min: 1, max: 1, shape: 'single', target: 'enemy', mp: 0, icon: 'sword' };
 export function skillOf(u: Unit, id: string): SkillDef | null {
   if (id === 'attack') { const w = weapon(u); return { ...ATTACK, min: w.min, max: w.max }; }
   const d = SKILLS[id]; if (!d) return null;
-  const r = rank(u, id);
-  return { ...d, power: d.power + (r - 1) * 2, mp: Math.max(0, d.mp - (u.passives.includes('afinidad') ? 1 : 0) - (r === 3 ? 1 : 0)) };
+  const r = rank(u, id), k = perk(d);
+  return { ...d, power: k === 'power' ? d.power + (r - 1) * 2 : d.power, turns: k === 'turns' && r > 1 ? (d.turns || 1) + 1 : d.turns, mp: Math.max(0, d.mp - (u.passives.includes('afinidad') ? 1 : 0) - (r === 3 ? 1 : 0) - (k === 'mp' && r > 1 ? 1 : 0)) };
 }
 export function moveRange(c: Ctx, u: Unit, extra = 0): Map<number, Node> {
   const s = stats(u, c);
@@ -87,7 +91,7 @@ export const canStop = (c: Ctx, u: Unit, x: number, y: number) => !c.units.some(
 export function skillRange(c: Ctx, u: Unit, sk: SkillDef, from: Pt, to: Pt): [number, number] {
   let max = sk.max;
   const h = at(c.map, from.x, from.y)!.h, th = at(c.map, to.x, to.y)?.h ?? 0;
-  if (sk.max >= 2 && u.passives.includes('halcon') && h > th) max++;
+  if (sk.max >= 2 && sk.shape !== 'line' && u.passives.includes('halcon') && h > th) max++;
   if (cond(c, 'niebla') && sk.max >= 3) max--;
   return [sk.min, max];
 }
@@ -143,7 +147,7 @@ export function sideOf(att: Pt, def: Unit): Side {
   if (dot > 0 && dot >= cross) return 'front';
   return 'side';
 }
-export interface Forecast { dmg: number; hits: number; hit: number; crit: number; side: Side; adv: -1 | 0 | 1; el?: Element; notes: string[]; counter?: Forecast; pincer?: { by: string; dmg: number }; lethal: boolean; push?: string }
+export interface Forecast { dmg: number; hits: number; hit: number; crit: number; side: Side; adv: -1 | 0 | 1; el?: Element; notes: string[]; counter?: Forecast; pincer?: { by: string; dmg: number; /** the two players did it together */ duet?: boolean }; lethal: boolean; push?: string }
 
 export function forecast(c: Ctx, a: Unit, d: Unit, sk: SkillDef, from: Pt = a, isCounter = false): Forecast {
   const A = stats(a, c), D = stats(d, c), w = weapon(a), notes: string[] = [];
@@ -153,7 +157,8 @@ export function forecast(c: Ctx, a: Unit, d: Unit, sk: SkillDef, from: Pt = a, i
   let atk = (useMag ? A.mag : A.str) + might + sk.power + A.dmg, hit = 82 + A.skl * 2 + w.hit - D.spd * 2 - D.eva, crit = A.crit + (sk.crit || 0) - Math.floor(D.skl / 4);
   let adv: -1 | 0 | 1 = 0; const da = weapon(d).aspect;
   if (BEATS[w.aspect] === da) { adv = 1; atk += 2; hit += 15; } else if (BEATS[da] === w.aspect) { adv = -1; atk -= 2; hit -= 15; }
-  const side = sideOf(from, d);
+  let side = sideOf(from, d);
+  if (d.boss && !isCounter && dist(from, d) === 1 && c.units.some(u => u !== a && u.team === a.team && alive(u) && u.x === d.x * 2 - from.x && u.y === d.y * 2 - from.y)) side = 'back'; // a guardian only shows its back when it has someone on each side
   if (side === 'side') hit += 10; if (side === 'back') { hit += 25; crit += 10; notes.push('From behind'); if (a.passives.includes('oportunista')) crit += 30; }
   const dh = at(c.map, from.x, from.y)!.h - at(c.map, d.x, d.y)!.h;
   if (dh > 0) { atk += Math.min(3, dh); hit += Math.min(3, dh) * 4; notes.push(`High ground +${Math.min(3, dh)}`); } else if (dh < -1) { hit -= 8; notes.push('Uphill'); }
@@ -161,8 +166,9 @@ export function forecast(c: Ctx, a: Unit, d: Unit, sk: SkillDef, from: Pt = a, i
   const am = Math.min(2, allies) * (cond(c, 'hermandad') || a.passives.includes('acorde') ? 2 : 1);
   if (am) { hit += am * 5; atk += am; }
   const guards = c.units.filter(u => u !== d && u.team === d.team && alive(u) && dist(u, d) === 1).length;
-  if (guards) hit -= Math.min(2, guards) * 5 * (d.passives.includes('acorde') ? 2 : 1);
+  if (guards) hit -= Math.min(2, guards) * 5 * (cond(c, 'hermandad') || d.passives.includes('acorde') ? 2 : 1);
   if (has(d, 'mark')) hit += 20;
+  if (has(a, 'cheer')) { hit += 15; crit += 15; notes.push('Cheered on'); }
   if (useMag) { // resonant crystals nearby
     const near = DIRS.some(v => at(c.map, from.x + v.x, from.y + v.y)?.o === 'crystal');
     if (near) { const b = a.species === 'silicario' ? 6 : 3; atk += b; notes.push(`Crystal +${b}`); }
@@ -181,14 +187,14 @@ export function forecast(c: Ctx, a: Unit, d: Unit, sk: SkillDef, from: Pt = a, i
   const dmg = Math.max(1, Math.round((atk - guard) * mult));
   let hits = sk.hits ?? 1;
   if (sk.id === 'attack' && !isCounter) { const diff = A.spd - D.spd; if (diff >= (a.passives.includes('gemela') ? 2 : 4)) hits = 2; if (A.flags.has('triple') && diff >= 12) hits = 3; }
-  if (isCounter) { if (a.reaction === 'contragolpe') { /* +4 flat */ } if (a.reaction === 'sombra') crit += 20; }
-  const f: Forecast = { dmg: dmg + (isCounter && a.reaction === 'contragolpe' ? 4 : 0), hits, hit: sk.sure ? 100 : Math.max(5, Math.min(100, hit)), crit: Math.max(0, Math.min(100, crit)), side, adv, el, notes, lethal: false };
+  if (isCounter && a.reaction === 'sombra') crit += 20;
+  const f: Forecast = { dmg: dmg + (isCounter && a.reaction === 'contragolpe' ? 7 : 0), hits, hit: sk.sure ? 100 : Math.max(5, Math.min(100, hit)), crit: Math.max(0, Math.min(100, crit)), side, adv, el, notes, lethal: false };
   f.lethal = f.dmg * f.hits >= d.hp + (has(d, 'shield')?.p || 0);
   if (!isCounter && sk.shape === 'single') {
     if (canCounter(c, d, a, from, side) && !f.lethal) f.counter = forecast(c, d, a, skillOf(d, 'attack')!, d, true);
     if (dist(from, d) === 1) {
       const o = { x: d.x * 2 - from.x, y: d.y * 2 - from.y }, p = c.units.find(u => u !== a && u.team === a.team && alive(u) && u.x === o.x && u.y === o.y && !has(u, 'frozen') && !has(u, 'stun'));
-      if (p) { const pf = forecast(c, p, d, skillOf(p, 'attack')!, p, true); f.pincer = { by: p.id, dmg: Math.max(1, Math.ceil(pf.dmg / 2)) }; notes.push('Pincer!'); }
+      if (p) { const pf = forecast(c, p, d, skillOf(p, 'attack')!, p, true); const duet = a.team === 0 && p.owner !== a.owner; f.pincer = { by: p.id, dmg: Math.max(1, duet ? pf.dmg : Math.ceil(pf.dmg / 2)), duet }; }
     }
   }
   const pu = (sk.push || 0);
@@ -234,9 +240,9 @@ export function addStatus(c: Ctx, u: Unit, id: StatusId, n: number, p?: number) 
   c.ev.push({ e: 'st', u: u.id, id, on: true, n });
 }
 export function dropStatus(c: Ctx, u: Unit, id: StatusId) { if (has(u, id)) { u.st = u.st.filter(s => s.id !== id); c.ev.push({ e: 'st', u: u.id, id, on: false }); } }
-export function heal(c: Ctx, u: Unit, n: number) {
+export function heal(c: Ctx, u: Unit, n: number, by?: Unit) {
   if (!alive(u)) return; const v = Math.min(Math.round(n), maxHp(u) - u.hp); if (v <= 0) return;
-  u.hp += v; c.ev.push({ e: 'heal', u: u.id, n: v, hp: u.hp });
+  u.hp += v; c.ev.push({ e: 'heal', u: u.id, n: v, hp: u.hp }); if (by) c.onHelp?.('heal', by, v);
 }
 export function hurt(c: Ctx, u: Unit, n: number, o: { src?: Unit | null; el?: Element | 'fall' | 'poison'; crit?: boolean; how?: string } = {}) {
   if (!alive(u)) return 0;
@@ -246,7 +252,7 @@ export function hurt(c: Ctx, u: Unit, n: number, o: { src?: Unit | null; el?: El
   if (u.reaction === 'escudo_mana' && u.mp > 0 && o.src) { const k = Math.min(u.mp, Math.floor(n / 3)); if (k) { u.mp -= k; n -= k; c.ev.push({ e: 'mp', u: u.id, mp: u.mp }); } }
   if (u.hp - n <= 0 && u.reaction === 'ultima_luz' && !u.flags?.ultima && u.hp > 1) { (u.flags ??= {}).ultima = 1; n = u.hp - 1; c.ev.push({ e: 'float', u: u.id, text: 'Last light!', color: '#ffe08a' }); }
   u.hp = Math.max(0, u.hp - n);
-  c.ev.push({ e: 'dmg', u: u.id, n, crit: o.crit, hp: u.hp, el: o.el }); c.onHurt?.(u, n);
+  c.ev.push({ e: 'dmg', u: u.id, n, crit: o.crit, hp: u.hp, el: o.el }); c.onHurt?.(u, n, o.src || null);
   if (has(u, 'frozen')) dropStatus(c, u, 'frozen');
   if (u.flags) u.flags.idle = 0;
   if (u.hp <= 0) kill(c, u, o.src || null, o.how || 'dmg');
@@ -260,9 +266,10 @@ function kill(c: Ctx, u: Unit, by: Unit | null, how: string) {
   c.onKill?.(by, u, how);
   if (by && by.team === 0 && u.team === 1 && alive(by) && stats(by).flags.has('reap') && !has(by, 'used')) { by.st.push({ id: 'used', n: 1 }); (by.flags ??= {}).again = 1; }
 }
-export function push(c: Ctx, u: Unit, dir: number, n: number, src: Unit | null) {
+export function push(c: Ctx, u: Unit, dir: number, n: number, src: Unit | null, exact = false) {
   if (!alive(u)) return; if (unpushable(c, u)) { c.ev.push({ e: 'float', u: u.id, text: 'Unmoved' }); return; }
-  const r = pushPath(c, u, dir, n + (cond(c, 'ligera') ? 1 : 0));
+  const r = pushPath(c, u, dir, n + (!exact && cond(c, 'ligera') ? 1 : 0));
+  if (src && u.team !== src.team && (r.void || r.fall >= 2)) c.onHelp?.('push', src, 1);
   if (r.void) {
     c.ev.push({ e: 'push', u: u.id, x: r.x, y: r.y, fall: 9, void: true });
     if (u.team === 1) { u.hp = 0; if (c.battle?.challenge?.id === 'empuje') c.battle.challenge.ok = true; kill(c, u, src, 'void'); }
@@ -274,11 +281,24 @@ export function push(c: Ctx, u: Unit, dir: number, n: number, src: Unit | null) 
   if (r.bump) { hurt(c, u, 3, { src, el: 'fall' }); if (r.other) hurt(c, r.other, 3, { src, el: 'fall' }); }
   if (alive(u)) stepOn(c, u);
 }
+export const TOSS = 3;
+/** Why `who` cannot be thrown to that tile, or null if they can. Obstacles in between do not matter: that is the point. */
+export function validToss(c: Ctx, u: Unit, who: Unit, x: number, y: number): string | null {
+  if (u.acted) return 'Already acted'; if (who === u || who.team !== u.team || !alive(who)) return 'Pick someone from your group'; if (dist(u, who) !== 1) return 'Get closer'; if (has(who, 'root')) return 'They’re stuck';
+  const t = at(c.map, x, y), d = dist(u, { x, y }); if (d < 1 || d > TOSS) return 'Out of range'; if (!walkable(t) || c.units.some(o => o.x === x && o.y === y)) return 'There’s no room there'; if (t!.h - at(c.map, u.x, u.y)!.h > 4) return 'Too high'; return null;
+}
+/** Everyone the landing shoves, with the direction they go. */
+export const tossHits = (c: Ctx, who: Unit, p: Pt) => c.units.filter(o => o.team !== who.team && alive(o) && dist(o, p) === 1).map(o => ({ u: o, dir: dirTo(p, o) }));
+/** Throws a friend. They land wherever you like, shove whoever is next to them, and keep their own turn. */
+export function toss(c: Ctx, u: Unit, who: Unit, x: number, y: number) {
+  u.f = dirTo(u, { x, y }); c.ev.push({ e: 'act', u: u.id, skill: 'toss', x, y, f: u.f }); who.x = x; who.y = y; who.prev = null; (who.flags ??= {}).walked = 1; c.ev.push({ e: 'move', u: who.id, path: [{ x, y }], f: u.f });
+  for (const h of tossHits(c, who, who)) push(c, h.u, h.dir, 1, who, true); if (alive(who)) stepOn(c, who); u.acted = u.moved = true; u.prev = null;
+}
 /** Effects of ending up on a tile. Returns true if something happened. */
 export function stepOn(c: Ctx, u: Unit): boolean {
   const t = at(c.map, u.x, u.y); if (!t || !alive(u)) return false; let r = false;
   if (t.t === 'water' && !has(u, 'wet') && c.battle) { addStatus(c, u, 'wet', 2); r = true; }
-  if (t.o === 'bloom') { setTile(c, u.x, u.y, { o: undefined }, 'bloom'); r = true; for (const a of c.units) if (dist(a, u) <= 1 && (a.team === u.team)) heal(c, a, a.species === 'virelio' ? 16 : 8); }
+  if (t.o === 'bloom') { setTile(c, u.x, u.y, { o: undefined }, 'bloom'); r = true; for (const a of c.units) if (dist(a, u) <= 1 && (a.team === u.team)) heal(c, a, kindly(c, a.species === 'virelio' ? 16 : 8)); }
   if (t.o === 'shroom') { setTile(c, u.x, u.y, { o: undefined, s: 'poison', st: 2 }, 'shroom'); r = true; if (u.species !== 'virelio' && !ENEMIES[u.prof]?.spores) addStatus(c, u, 'poison', 2); }
   if (t.o === 'trap' && u.team === 1) { setTile(c, u.x, u.y, { o: undefined }, 'trap'); addStatus(c, u, 'root', 1); hurt(c, u, 8, { el: 'tierra', src: c.units.find(z => z.team === 0) }); r = true; }
   return r;
@@ -298,16 +318,16 @@ export function elementOnTile(c: Ctx, x: number, y: number, el: Element | undefi
 }
 export function breakProp(c: Ctx, x: number, y: number, by: Unit | null) {
   const t = at(c.map, x, y); if (!t?.o) return; const o = t.o;
-  const hp = (t.ohp ?? BREAKABLE[o] ?? 1) - 1;
+  const hp = (t.ohp ?? BREAKABLE[o] ?? 1) - 1; if (by) c.onHelp?.('broke', by, 1);
   if (hp > 0) { setTile(c, x, y, { ohp: hp }, 'hitprop'); return; }
   setTile(c, x, y, { o: undefined, ohp: undefined }, 'break:' + o);
-  if (o === 'crystal') { c.ev.push({ e: 'fx', k: 'burst', x, y }); for (const u of [...c.units]) if (Math.max(Math.abs(u.x - x), Math.abs(u.y - y)) <= 1) hurt(c, u, 7, { src: by, el: 'luz' }); }
-  if (o === 'barrel') { c.ev.push({ e: 'fx', k: 'boom', x, y }); for (const u of [...c.units]) if (dist(u, { x, y }) <= 1) { hurt(c, u, 7, { src: by, el: 'fuego' }); addStatus(c, u, 'burn', 2); } DIRS.forEach(d => ignite(c, x + d.x, y + d.y)); }
+  if (o === 'crystal') { c.ev.push({ e: 'fx', k: 'burst', x, y }); for (const u of [...c.units]) if (c.battle && Math.max(Math.abs(u.x - x), Math.abs(u.y - y)) <= 1) hurt(c, u, 7, { src: by, el: 'luz' }); }
+  if (o === 'barrel') { c.ev.push({ e: 'fx', k: 'boom', x, y }); for (const u of [...c.units]) if (c.battle && dist(u, { x, y }) <= 1) { hurt(c, u, burnt(c, 7), { src: by, el: 'fuego' }); addStatus(c, u, 'burn', 2); } if (c.battle) DIRS.forEach(d => ignite(c, x + d.x, y + d.y)); }
   if (o === 'crate' && by) c.loot?.('crate', by, x, y);
 }
 function strike(c: Ctx, a: Unit, d: Unit, sk: SkillDef, f: Forecast, melee: boolean): boolean {
   if (!alive(a) || !alive(d)) return false;
-  if (d.reaction === 'esquiva' && a.team !== d.team && c.battle && d.flags?.esq !== c.battle.turn && c.battle.phase !== d.team) { (d.flags ??= {}).esq = c.battle.turn; c.ev.push({ e: 'float', u: d.id, text: 'Tumble', color: '#9fe8c0' }); c.ev.push({ e: 'miss', u: d.id }); return false; }
+  if (d.reaction === 'esquiva' && a.team !== d.team && c.battle && d.flags?.esq !== c.battle.turn && c.battle.phase !== d.team) { (d.flags ??= {}).esq = c.battle.turn; c.ev.push({ e: 'float', u: d.id, text: 'Tumble', color: '#9fe8c0' }); f = { ...f, dmg: Math.max(1, Math.floor(f.dmg / 2)) }; }
   if (!(f.hit >= 100 || c.rng.next() * 100 < f.hit)) { c.ev.push({ e: 'miss', u: d.id }); return false; }
   if (d.reaction === 'desfase' && !d.flags?.desf) { (d.flags ??= {}).desf = 1; c.ev.push({ e: 'float', u: d.id, text: 'Out of phase', color: '#f2d98a' }); return false; }
   const crit = c.rng.next() * 100 < f.crit, S = stats(a, c);
@@ -325,9 +345,9 @@ function strike(c: Ctx, a: Unit, d: Unit, sk: SkillDef, f: Forecast, melee: bool
     if (sk.special === 'pierce') { tgt.mp = Math.max(0, tgt.mp - 3); a.mp = Math.min(maxMp(a), a.mp + 3); c.ev.push({ e: 'mp', u: a.id, mp: a.mp }); }
   }
   if (melee && alive(a) && d.team !== a.team) {
-    if (d.reaction === 'espinas') hurt(c, a, 4, { src: d, el: 'tierra' });
+    if (d.reaction === 'espinas') hurt(c, a, 6, { src: d, el: 'tierra' });
     if (d.reaction === 'reflejo_acido') addStatus(c, a, 'poison', 2);
-    if (stats(d).flags.has('chill') && !a.boss) addStatus(c, a, 'frozen', 1);
+    if (stats(d).flags.has('chill') && !a.boss) (a.flags ??= {}).chill = 1;
   }
   return true;
 }
@@ -343,6 +363,7 @@ export function validAct(c: Ctx, u: Unit, id: string, x: number, y: number): str
     if (sk.target === 'ally' && (!t || t.team !== u.team)) return 'Pick an ally';
     if (sk.special === 'again' && (!t!.acted || t === u)) return 'That ally hasn’t acted yet';
   }
+  const tn = has(u, 'taunt'), by = tn && c.units.find(o => num(o) === tn.p && alive(o)); if (by && sk.kind === 'attack' && sk.shape !== 'single' && !targetsOf(c, u, sk, u, { x, y }).includes(by)) return 'Taunted';
   if (sk.special === 'trap') { const t = at(c.map, x, y)!; if (!walkable(t) || t.o || c.units.some(o => o.x === x && o.y === y)) return 'That tile is taken'; }
   if (sk.special === 'raise' || sk.special === 'sink') { const t = at(c.map, x, y)!; if (t.t === 'void' || t.t === 'bridge' || (sk.special === 'raise' ? t.h > 8 : t.h < 1)) return 'That ground can’t be moved'; }
   return null;
@@ -367,11 +388,11 @@ export function healAmount(c: Ctx, u: Unit, sk: SkillDef): number {
 export function act(c: Ctx, u: Unit, id: string, x: number, y: number) {
   const sk = skillOf(u, id)!, to = { x, y };
   if (sk.mp) { u.mp -= sk.mp; c.ev.push({ e: 'mp', u: u.id, mp: u.mp }); }
-  if (id !== 'attack' && u.team === 0) { const r0 = rank(u, id); u.uses[id] = (u.uses[id] || 0) + 1; if (rank(u, id) > r0) c.ev.push({ e: 'float', u: u.id, text: `${sk.name} is now rank ${rank(u, id)}`, color: '#ffd76a' }); }
+  const train = () => { if (id === 'attack' || u.team !== 0) return; const r0 = rank(u, id); u.uses[id] = (u.uses[id] || 0) + 1; if (rank(u, id) > r0) c.ev.push({ e: 'float', u: u.id, text: `${sk.name} is now rank ${rank(u, id)}`, color: '#ffd76a' }); }
   if (x !== u.x || y !== u.y) u.f = dirTo(u, to);
   if (sk.special === 'dash') { const p = dashPath(c, u, u, to)!; if (p.length > 1) { u.x = p[p.length - 1].x; u.y = p[p.length - 1].y; c.ev.push({ e: 'move', u: u.id, path: p, f: u.f }); } }
   if (sk.special === 'blink') { const p = blinkSpot(c, u, to)!; c.ev.push({ e: 'fx', k: 'blink', x: u.x, y: u.y }); u.x = p.x; u.y = p.y; u.f = dirTo(u, to); c.ev.push({ e: 'move', u: u.id, path: [p], f: u.f }); }
-  const targets = targetsOf(c, u, sk, u, to), cells = area(c, sk, u, to);
+  const targets = targetsOf(c, u, sk, u, to), cells = area(c, sk, u, to); if (targets.length || sk.kind === 'terrain') train(); // practising on thin air teaches nothing
   if (sk.special === 'leap') { u.x = x; u.y = y; c.ev.push({ e: 'move', u: u.id, path: [{ x, y }], f: u.f }); }
   c.ev.push({ e: 'act', u: u.id, skill: id, x, y, name: id === 'attack' ? undefined : sk.name, f: u.f, el: sk.el ?? stats(u).el });
   const melee = (t: Unit) => dist(u, t) === 1;
@@ -396,10 +417,11 @@ export function act(c: Ctx, u: Unit, id: string, x: number, y: number) {
         if (!alive(t) || !alive(u)) break;
         if (i + 1 < f.hits) c.ev.push({ e: 'act', u: u.id, skill: id, x, y, f: u.f, el: f.el });
       }
-      if (pin && alive(pin) && alive(t)) { pin.f = dirTo(pin, t); c.ev.push({ e: 'act', u: pin.id, skill: 'attack', x: t.x, y: t.y, f: pin.f, name: 'Pincer!' }); hurt(c, t, f.pincer!.dmg, { src: pin }); if (c.battle && u.team === 0) { (c.battle as any).pinz = ((c.battle as any).pinz || 0) + 1; if (c.battle.challenge?.id === 'pinza' && (c.battle as any).pinz >= 2) c.battle.challenge.ok = true; } }
+      if (pin && alive(pin) && alive(t)) { pin.f = dirTo(pin, t); c.ev.push({ e: 'act', u: pin.id, skill: 'attack', x: t.x, y: t.y, f: pin.f, name: f.pincer!.duet ? 'Duet!' : 'Pincer!' }); if (f.pincer!.duet) c.ev.push({ e: 'fx', k: 'duet', x: t.x, y: t.y }); hurt(c, t, f.pincer!.dmg, { src: pin }); harvest(c, pin); c.onHelp?.('pinz', pin, 1); if (c.battle && u.team === 0) { (c.battle as any).pinz = ((c.battle as any).pinz || 0) + 1; if (c.battle.challenge?.id === 'pinza' && (c.battle as any).pinz >= 2) c.battle.challenge.ok = true; } }
+      for (const q of [u, t]) if (q.flags?.chill) { q.flags.chill = 0; addStatus(c, q, 'frozen', 1); } // after every blow, or the counterattack itself would thaw it
       if (landed && sk.special === 'steal') { const g = c.rng.int(4, 9) + (side === 'back' ? 10 : 0); c.gold?.(g); c.ev.push({ e: 'float', u: u.id, text: `+${g} gold`, color: '#ffd76a' }); }
       if (landed && alive(t)) {
-        if (sk.special === 'pull' && !unpushable(c, t)) { const d = dirTo(t, u); let n = Math.max(0, (Math.abs(t.x - u.x) >= Math.abs(t.y - u.y) ? Math.abs(t.x - u.x) : Math.abs(t.y - u.y)) - (t.x === u.x || t.y === u.y ? 1 : 0)); if (n > 0) push(c, t, d, n, u); }
+        if (sk.special === 'pull' && !unpushable(c, t)) { const d = dirTo(t, u); let n = Math.max(0, (Math.abs(t.x - u.x) >= Math.abs(t.y - u.y) ? Math.abs(t.x - u.x) : Math.abs(t.y - u.y)) - (t.x === u.x || t.y === u.y ? 1 : 0)); if (n > 0) push(c, t, d, n, u, true); }
         else if (sk.push) push(c, t, pushDir(u, t, sk), sk.push, u);
       }
       if (alive(t) && side !== 'front' && alive(u) && t.team !== u.team && landed && !has(t, 'frozen')) { t.f = dirTo(t, u); c.ev.push({ e: 'face', u: t.id, f: t.f }); }
@@ -408,22 +430,25 @@ export function act(c: Ctx, u: Unit, id: string, x: number, y: number) {
     const el = sk.el ?? stats(u).el;
     for (const p of cells) { elementOnTile(c, p.x, p.y, el, sk); const t = at(c.map, p.x, p.y)!; if (sk.shape !== 'single' && t.o && (t.o === 'crystal' || t.o === 'barrel' || t.o === 'crate')) breakProp(c, p.x, p.y, u); }
   } else {
-    if (sk.heal) for (const t of targets) heal(c, t, healAmount(c, u, sk) * (sk.special === 'x' ? 1 : 1));
+    if (sk.heal) for (const t of targets) heal(c, t, healAmount(c, u, sk), u);
     if (sk.special === 'cleanse') for (const t of targets) t.st = t.st.filter(s => { const bad = ['burn', 'poison', 'wet', 'frozen', 'slow', 'mark', 'stun', 'root', 'acid', 'taunt'].includes(s.id); if (bad) c.ev.push({ e: 'st', u: t.id, id: s.id, on: false }); return !bad; });
-    if (sk.special === 'rewind') for (const t of targets) heal(c, t, (maxHp(t) - t.hp) / 2 * stats(u, c).heal);
+    if (sk.special === 'rewind') for (const t of targets) heal(c, t, (maxHp(t) - t.hp) / 2 * stats(u, c).heal, u);
     if (sk.special === 'again') for (const t of targets) { t.acted = t.moved = false; t.prev = null; c.ev.push({ e: 'float', u: t.id, text: 'Once more!', color: '#f2d98a' }); }
     if (sk.special === 'smoke') for (const p of cells) if (walkable(at(c.map, p.x, p.y))) setTile(c, p.x, p.y, { s: 'smoke', st: 2 }, 'smoke');
     if (sk.special === 'trap') setTile(c, x, y, { o: 'trap' }, 'trap');
     if (sk.special === 'raise') { const t = at(c.map, x, y)!; setTile(c, x, y, { h: Math.min(10, t.h + 2) }, 'raise'); }
-    if (sk.special === 'sink') { const t = at(c.map, x, y)!, d = Math.min(3, t.h); setTile(c, x, y, { h: t.h - d }, 'sink'); const o = c.units.find(q => q.x === x && q.y === y && alive(q)); if (o && !o.boss) { c.ev.push({ e: 'push', u: o.id, x, y, fall: d }); hurt(c, o, d * 3, { src: u, el: 'fall' }); } }
+    if (sk.special === 'sink') { const t = at(c.map, x, y)!, d = Math.min(3, t.h); setTile(c, x, y, { h: t.h - d }, 'sink'); const o = c.units.find(q => q.x === x && q.y === y && alive(q)); if (o && !o.boss) { c.ev.push({ e: 'push', u: o.id, x, y, fall: d }); if (o.species !== 'aeritho' || o.team === 1) hurt(c, o, d * 3, { src: u, el: 'fall' }); } }
     if (sk.status) for (const t of targets) addStatus(c, t, sk.status, sk.turns || 1, sk.status === 'taunt' ? num(u) : sk.sp ? sk.sp + (rank(u, id) - 1) * 3 : undefined);
   }
   finish(c, u);
 }
 export const num = (u: Unit) => { let h = 0; for (const ch of u.id) h = (h * 31 + ch.charCodeAt(0)) | 0; return Math.abs(h) || 1; };
 function finish(c: Ctx, u: Unit) {
-  u.acted = true; u.moved = true; u.prev = null;
-  if (u.flags?.again && alive(u)) { u.flags.again = 0; u.acted = false; u.moved = false; c.ev.push({ e: 'float', u: u.id, text: 'Harvest!', color: '#c06cff' }); }
+  u.acted = true; u.moved = true; u.prev = null; harvest(c, u);
+}
+/** Hands out the extra action that defeating somebody gave to a unit that has already spent its own. */
+function harvest(c: Ctx, u: Unit) {
+  if (u.flags?.again && alive(u) && u.acted) { u.flags.again = 0; u.acted = false; u.moved = false; c.ev.push({ e: 'float', u: u.id, text: 'Harvest!', color: '#c06cff' }); }
 }
 export function moveUnit(c: Ctx, u: Unit, x: number, y: number): string | null {
   if (!alive(u) || u.moved || u.acted) return 'Already moved';
@@ -434,10 +459,10 @@ export function moveUnit(c: Ctx, u: Unit, x: number, y: number): string | null {
   let stop = path.length - 1;
   for (let i = 1; i < path.length - 1; i++) { const t = at(c.map, path[i].x, path[i].y)!; if (t.o === 'trap' && u.team === 1 && canStop(c, u, path[i].x, path[i].y)) { stop = i; break; } }
   const p = path.slice(0, stop + 1), e = p[p.length - 1];
-  u.f = dirTo(p[p.length - 2], e); u.x = e.x; u.y = e.y; u.moved = true;
+  u.f = dirTo(p[p.length - 2], e); u.x = e.x; u.y = e.y; u.moved = true; (u.flags ??= {}).walked = 1;
   c.ev.push({ e: 'move', u: u.id, path: p, f: u.f });
   let fire = false; for (const q of p.slice(1)) if (at(c.map, q.x, q.y)!.s === 'fire') fire = true;
-  if (fire) hurt(c, u, 3, { el: 'fuego' });
+  if (fire) hurt(c, u, burnt(c, 3), { el: 'fuego' });
   const trig = stepOn(c, u) || fire;
   u.prev = trig ? null : prev;
   return null;
@@ -445,7 +470,7 @@ export function moveUnit(c: Ctx, u: Unit, x: number, y: number): string | null {
 export function useItem(c: Ctx, u: Unit, id: string, x: number, y: number): string | null {
   const d = ITEMS[id]?.use; if (!d) return 'That can’t be used';
   const t = c.units.find(o => o.x === x && o.y === y), k = u.passives.includes('alforja') ? 1.5 : 1, n = dist(u, { x, y });
-  if (d.throwDmg) { if (n > 4 || n < 1 || !los(c.map, u, { x, y })) return 'Out of range'; if (n) u.f = dirTo(u, { x, y }); c.ev.push({ e: 'act', u: u.id, skill: 'item', x, y, f: u.f, el: d.el }); c.ev.push({ e: 'fx', k: 'boom', x, y }); if (t && alive(t)) hurt(c, t, d.throwDmg * k, { src: u, el: d.el }); elementOnTile(c, x, y, d.el); const tl = at(c.map, x, y); if (tl?.o && BREAKABLE[tl.o]) breakProp(c, x, y, u); }
+  if (d.throwDmg) { if (n > 4 || n < 1 || !los(c.map, u, { x, y })) return 'Out of range'; if (n) u.f = dirTo(u, { x, y }); c.ev.push({ e: 'act', u: u.id, skill: 'item', x, y, f: u.f, el: d.el }); c.ev.push({ e: 'fx', k: 'boom', x, y }); if (t && alive(t)) hurt(c, t, (d.el === 'fuego' ? burnt(c, d.throwDmg) : d.throwDmg) * k, { src: u, el: d.el }); elementOnTile(c, x, y, d.el); const tl = at(c.map, x, y); if (tl?.o && BREAKABLE[tl.o]) breakProp(c, x, y, u); }
   else {
     if (!t || t.team !== u.team || n > 1) return 'Pick someone next to you';
     if (d.revive) { if (!t.down) return 'Nobody is down there'; revive(c, t, 0.5); }
@@ -457,7 +482,7 @@ export function useItem(c: Ctx, u: Unit, id: string, x: number, y: number): stri
       if (d.status) addStatus(c, t, d.status, d.turns || 1);
     }
   }
-  if (!u.passives.includes('alforja')) { u.acted = true; u.moved = true; } u.prev = null;
+  if (!u.passives.includes('alforja')) { u.acted = true; u.moved = true; } u.prev = null; harvest(c, u);
   return null;
 }
 export function revive(c: Ctx, t: Unit, f: number) { t.down = false; t.hp = Math.max(1, Math.round(maxHp(t) * f)); t.acted = t.moved = true; c.ev.push({ e: 'up', u: t.id, hp: t.hp }); }
@@ -466,26 +491,26 @@ export function revive(c: Ctx, t: Unit, f: number) { t.down = false; t.hp = Math
 export function startPhase(c: Ctx, team: 0 | 1) {
   for (const u of [...c.units]) {
     if (u.team !== team) continue;
-    u.prev = null; if (u.flags) u.flags.again = 0;
+    u.prev = null; if (u.flags) { u.flags.again = 0; u.flags.walked = 0; }
     if (!alive(u)) { u.moved = u.acted = true; continue; }
     u.moved = u.acted = false;
     u.st = u.st.filter(s => s.id !== 'used');
-    if (has(u, 'burn')) hurt(c, u, 3, { el: 'fuego' });
+    if (has(u, 'burn')) hurt(c, u, burnt(c, 3), { el: 'fuego' });
     if (alive(u) && has(u, 'poison')) hurt(c, u, 2, { el: 'poison' });
-    if (alive(u) && has(u, 'regen')) heal(c, u, 4);
+    if (alive(u) && has(u, 'regen')) heal(c, u, kindly(c, 4));
     const t = at(c.map, u.x, u.y);
-    if (alive(u) && t?.s === 'fire') { hurt(c, u, 3, { el: 'fuego' }); if (alive(u)) addStatus(c, u, 'burn', 1); }
+    if (alive(u) && t?.s === 'fire') { hurt(c, u, burnt(c, 3), { el: 'fuego' }); if (alive(u)) addStatus(c, u, 'burn', 1); }
     if (alive(u) && t?.s === 'poison') addStatus(c, u, 'poison', 1);
     if (alive(u) && t?.t === 'water') addStatus(c, u, 'wet', 2);
     if (!alive(u)) continue;
     if (!cond(c, 'seco') || u.boss) { const m = maxMp(u), b = Math.min(m, u.mp + 1 + (u.passives.includes('pulso') ? 2 : 0)); if (b !== u.mp) { u.mp = b; c.ev.push({ e: 'mp', u: u.id, mp: b }); } }
-    if (stats(u).flags.has('radiant')) for (const a of c.units) if (a.team === team && dist(a, u) <= 2) heal(c, a, 5);
+    if (stats(u).flags.has('radiant')) for (const a of c.units) if (a.team === team && dist(a, u) <= 2) heal(c, a, kindly(c, 5));
     for (const s of [...u.st]) if (['guard', 'haste', 'bless', 'shield', 'regen'].includes(s.id)) { if (--s.n <= 0) dropStatus(c, u, s.id); }
     if (has(u, 'frozen') || has(u, 'stun')) { u.moved = u.acted = true; dropStatus(c, u, 'frozen'); dropStatus(c, u, 'stun'); c.ev.push({ e: 'float', u: u.id, text: 'Loses the turn' }); }
   }
 }
 export function endPhase(c: Ctx, team: 0 | 1) {
-  for (const u of c.units) if (u.team === team) for (const s of [...u.st]) if (['burn', 'poison', 'wet', 'slow', 'mark', 'taunt', 'root', 'acid'].includes(s.id)) { if (--s.n <= 0) dropStatus(c, u, s.id); }
+  for (const u of c.units) if (u.team === team) for (const s of [...u.st]) if (['burn', 'poison', 'wet', 'slow', 'mark', 'taunt', 'root', 'acid', 'cheer'].includes(s.id)) { if (--s.n <= 0) dropStatus(c, u, s.id); }
 }
 /** Once per round: fire spreads and burns out, smoke clears. */
 export function tickSurfaces(c: Ctx) {

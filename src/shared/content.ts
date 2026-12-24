@@ -8,6 +8,7 @@ import items from './content/items.json';
 import enemies from './content/enemies.json';
 import conditions from './content/conditions.json';
 import challenges from './content/challenges.json';
+import roads from './content/roads.json';
 import type { ItemDef, ProfDef, SetDef, SkillDef, SpeciesDef, TraitDef, Stats } from './types';
 
 export interface EnemyDef {
@@ -25,6 +26,8 @@ export const SETS = idx<SetDef>(sets);
 export const ITEMS = idx<ItemDef>(items);
 export const ENEMIES = idx<EnemyDef>(enemies);
 export const CONDS = idx<{ id: string; name: string; desc: string; icon: string }>(conditions);
+/** Ways into an area: the weather that every fight on it will have, and what the party finds on the way. */
+export const ROADS = idx<{ id: string; cond: string; name: string; text: string; fx: any[] }>(roads);
 export const CHALLENGES = idx<{ id: string; name: string; desc: string }>(challenges);
 export const PERSONALITIES: Record<string, { name: string; desc: string }> = {
   valiente: { name: 'Brave', desc: '+1 strength. You jump in first and ask later.' },
@@ -51,6 +54,7 @@ export const STATUS: Record<string, { name: string; good: boolean; desc: string 
   shield: { name: 'Shield', good: true, desc: 'Absorbs damage' }, mark: { name: 'Marked', good: false, desc: '+20 hit chance against them' },
   taunt: { name: 'Taunted', good: false, desc: 'Can only attack whoever taunted them' }, stun: { name: 'Stopped', good: false, desc: 'Loses their turn' },
   regen: { name: 'Regenerating', good: true, desc: 'Heals 4 each turn' }, root: { name: 'Pinned', good: false, desc: 'Can’t move' }, acid: { name: 'Corroded', good: false, desc: '−4 defense and resistance' },
+  cheer: { name: 'Cheered on', good: true, desc: '+15 hit and +15 crit until the end of the turn' },
 };
 export const PRON: Record<string, string> = { el: 'o', ella: 'a', elle: 'e' };
 /** Replaces {o/a/e} style tokens according to the pronoun. */

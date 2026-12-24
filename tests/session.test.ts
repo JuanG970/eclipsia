@@ -41,7 +41,7 @@ describe('gear and gold', () => {
 describe('saves', () => {
   it('a run continues the same after being saved and loaded', () => {
     const a = started(11), b = new Session(JSON.parse(JSON.stringify(a.c)), { emit: () => {}, save: () => {} });
-    for (const s of [a.s, b]) { while (s.run.pending.length) { const p = s.run.pending[0]; s.handle(p.player, { a: 'pick', id: p.id, opt: p.options[0].id }); } s.handle(0, { a: 'exit', to: 'depart' }); const q = s.run.prompt; if (q) s.handle(1, { a: 'vote', id: q.id, opt: 'si' }); }
+    for (const s of [a.s, b]) { while (s.run.pending.length) { const p = s.run.pending[0]; s.handle(p.player, { a: 'pick', id: p.id, opt: p.options[0].id }); } s.handle(0, { a: 'exit', to: 'depart' }); const q = s.run.prompt; if (q) s.handle(1, { a: 'vote', id: q.id, opt: 'si' }); const w = s.run.prompt; if (w) [0, 1].forEach(p => s.handle(p, { a: 'vote', id: w.id, opt: w.options[0].id })); }
     expect(a.s.run.place).toBe('dungeon'); const strip = (s: Session) => JSON.stringify({ ...s.run, stats: { ...s.run.stats, time: 0 } }); expect(strip(b)).toBe(strip(a.s));
   });
 });

@@ -10,7 +10,7 @@ export type Biome = 'nieve' | 'bosque' | 'mercado' | 'ruinas' | 'posada' | 'grie
 export interface GameMap { w: number; h: number; tiles: Tile[]; biome: Biome; dark?: number; weather?: 'none' | 'snow' | 'rain' | 'spores' | 'motes' | 'ash' }
 export interface Pt { x: number; y: number }
 
-export type StatusId = 'burn' | 'poison' | 'wet' | 'frozen' | 'slow' | 'guard' | 'haste' | 'bless' | 'shield' | 'mark' | 'taunt' | 'stun' | 'regen' | 'root' | 'acid' | 'used';
+export type StatusId = 'burn' | 'poison' | 'wet' | 'frozen' | 'slow' | 'guard' | 'haste' | 'bless' | 'shield' | 'mark' | 'taunt' | 'stun' | 'regen' | 'root' | 'acid' | 'cheer' | 'used';
 export interface Status { id: StatusId; n: number; p?: number }
 
 export type Slot = 'weapon' | 'head' | 'body' | 'charm';
@@ -57,7 +57,7 @@ export type Objective =
 export interface Telegraph { by: string; tiles: Pt[]; dmg: number; el?: Element; push?: number; st?: StatusId; name: string }
 export interface Battle {
   turn: number; phase: 0 | 1; obj: Objective; cond?: string; challenge?: { id: string; ok: boolean }; ended: number[];
-  tele: Telegraph[]; reward: { gold: number; xp: number }; kind: 'fight' | 'elite' | 'boss'; result?: 'win' | 'lose'; downs: number; turnStartedAt?: number;
+  tele: Telegraph[]; reward: { gold: number; xp: number }; kind: 'fight' | 'elite' | 'boss'; result?: 'win' | 'lose'; downs: number; turnStartedAt?: number; /** marked tiles that a boss fight asks the party to stand on */ spots?: Pt[]; /** players who already cheered in this fight */ cheered?: number[];
 }
 
 export type Ev =
@@ -65,7 +65,8 @@ export type Ev =
   | { e: 'dmg'; u: string; n: number; crit?: boolean; hp: number; el?: Element | 'fall' | 'poison' } | { e: 'miss'; u: string } | { e: 'heal'; u: string; n: number; hp: number } | { e: 'mp'; u: string; mp: number }
   | { e: 'st'; u: string; id: StatusId; on: boolean; n?: number } | { e: 'push'; u: string; x: number; y: number; fall: number; void?: boolean } | { e: 'down'; u: string } | { e: 'die'; u: string } | { e: 'up'; u: string; hp: number }
   | { e: 'tile'; x: number; y: number; tile: Tile; why?: string } | { e: 'say'; u: string; text: string } | { e: 'phase'; p: 0 | 1; turn: number } | { e: 'banner'; text: string; sub?: string; kind?: string }
-  | { e: 'spawn'; unit: Unit } | { e: 'tele'; list: Telegraph[] } | { e: 'float'; u: string; text: string; color?: string } | { e: 'toast'; text: string; icon?: string } | { e: 'scene' } | { e: 'shake'; n: number } | { e: 'fx'; k: string; x: number; y: number } | { e: 'cine'; lines: { who?: string; text: string }[]; focus?: string } | { e: 'emote'; u: string; k: string } | { e: 'ping'; x: number; y: number; p: number };
+  | { e: 'spawn'; unit: Unit } | { e: 'tele'; list: Telegraph[] } | { e: 'float'; u: string; text: string; color?: string } | { e: 'toast'; text: string; icon?: string } | { e: 'scene' } | { e: 'shake'; n: number } | { e: 'fx'; k: string; x: number; y: number } | { e: 'cine'; lines: { who?: string; text: string }[]; focus?: string } | { e: 'emote'; u: string; k: string } | { e: 'ping'; x: number; y: number; p: number }
+  | { e: 'snow'; u: string; to: string; hit: boolean } | { e: 'spots'; list: Pt[] };
 
 export interface Exit { x: number; y: number; to: string; dir: number; label: string }
 export interface Npc { id: string; name: string; x: number; y: number; f: number; look?: Look; prof?: string; sprite?: string; role: string }
@@ -79,20 +80,23 @@ export interface Prompt { id: string; kind: 'event' | 'travel' | 'depart' | 'fin
 export interface Pending { id: string; player: number; unit: string; kind: 'level' | 'camp' | 'relic'; options: { id: string; k: string; v: string; name: string; desc: string; icon: string }[]; title: string }
 export interface Run {
   n: number; seed: number; rng: number; area: number; place: 'refuge' | 'dungeon'; diff: number; solo: boolean; gold: number; bag: Item[]; flags: Record<string, number>;
-  units: Unit[]; floor: Floor | null; room: string; scene: Scene; battle: Battle | null; prompt: Prompt | null; pending: Pending[]; journal: string[]; shop: Record<string, { item: Item; price: number; sold?: boolean }[]>;
-  seenEvents: string[]; stats: { kills: number; dmg: number; best?: number; turns: number; rooms: number; time: number }; uid: number; talk: Record<string, number>;
+  units: Unit[]; floor: Floor | null; room: string; scene: Scene; battle: Battle | null; prompt: Prompt | null; pending: Pending[]; journal: string[]; shop: Record<string, { item: Item; price: number; sold?: boolean; /** made to order: only one of these may be bought */ order?: boolean }[]>;
+  /** wrapped presents that nobody has opened yet */ gifts?: Gift[]; /** the kinds of enemy that show up this time in this area */ cast?: string[]; /** the way chosen into this area */ road?: string; /** stories told by the fire, kept until everyone has chosen */ tales?: { who: string; text: string }[]; seenEvents: string[]; stats: { kills: number; dmg: number; best?: number; turns: number; rooms: number; time: number; /** what each player did, for the awards at the end */ by?: Record<number, Record<string, number>> }; uid: number; talk: Record<string, number>;
 }
-export interface PlayerSlot { name: string; token: string; hero: HeroDef | null; comp: string | null; ready: boolean; online?: boolean; resting?: boolean }
-export interface EndInfo { win: boolean; ending?: string; title: string; text: string; ecos: number; stats: Run['stats']; area: number }
+export interface Gift { id: string; from: number; to: number; at: string; item?: Item; note?: string }
+export interface PlayerSlot { name: string; token: string; hero: HeroDef | null; comp: string | null; ready: boolean; online?: boolean; resting?: boolean; /** away for so long that choices no longer wait for them */ gone?: boolean; /** wants to give up this run */ quit?: boolean; /** wants another run */ again?: boolean }
+export interface EndInfo { win: boolean; ending?: string; title: string; text: string; ecos: number; stats: Run['stats']; area: number; /** the blows that ended it */ how?: string[]; awards?: { p: number; name: string; why: string }[] }
 export interface Campaign {
   v: number; code: string; created: number; updated: number; solo: boolean; players: (PlayerSlot | null)[]; diff: number;
-  meta: { ecos: number; unlocks: string[]; runs: number; wins: number; endings: string[] }; stage: 'lobby' | 'run' | 'end'; run: Run | null; end: EndInfo | null; chat: { p: number; text: string }[]; rev: number;
+  meta: { ecos: number; unlocks: string[]; runs: number; wins: number; endings: string[]; /** enemies met in the last run */ met?: string[] }; stage: 'lobby' | 'run' | 'end'; run: Run | null; end: EndInfo | null; chat: { p: number; text: string }[]; rev: number;
 }
 
+/** In a fight, `at` names the turn an order belongs to (a late copy must not spend the next one) and `go` is the tile to walk to first. */
 export type Action =
   | { a: 'hero'; hero: HeroDef } | { a: 'comp'; comp: string; any?: boolean /* take another one if that one is spoken for */ } | { a: 'ready'; v: boolean } | { a: 'diff'; v: number } | { a: 'unlock'; id: string } | { a: 'again' }
   | { a: 'walk'; u: string; x: number; y: number; from?: Pt } | { a: 'use'; x: number; y: number } | { a: 'talk'; npc: string } | { a: 'exit'; to: string }
-  | { a: 'move'; u: string; x: number; y: number } | { a: 'undo'; u: string } | { a: 'act'; u: string; skill: string; x: number; y: number } | { a: 'item'; u: string; uid: string; x: number; y: number }
-  | { a: 'interact'; u: string; x: number; y: number } | { a: 'wait'; u: string; f: number } | { a: 'end' }
+  | { a: 'move'; u: string; x: number; y: number; at?: string } | { a: 'undo'; u: string; at?: string } | { a: 'act'; u: string; skill: string; x: number; y: number; go?: Pt; at?: string } | { a: 'item'; u: string; uid: string; x: number; y: number; go?: Pt; at?: string }
+  | { a: 'interact'; u: string; x: number; y: number; go?: Pt; at?: string } | { a: 'wait'; u: string; f: number; at?: string } | { a: 'end'; at?: string }
   | { a: 'vote'; id: string; opt: string } | { a: 'pick'; id: string; opt: string } | { a: 'equip'; u: string; uid: string } | { a: 'unequip'; u: string; slot: Slot } | { a: 'loadout'; u: string; skills: string[]; reaction?: string }
-  | { a: 'buy'; shop: string; uid: string } | { a: 'sell'; uid: string } | { a: 'upgrade'; uid: string } | { a: 'bagUse'; u: string; uid: string } | { a: 'chat'; text: string } | { a: 'emote'; k: string } | { a: 'ping'; x: number; y: number } | { a: 'rest'; v: boolean } | { a: 'abandon' };
+  | { a: 'buy'; shop: string; uid: string } | { a: 'sell'; uid: string } | { a: 'upgrade'; uid: string } | { a: 'bagUse'; u: string; uid: string } | { a: 'chat'; text: string } | { a: 'emote'; k: string } | { a: 'ping'; x: number; y: number } | { a: 'rest'; v: boolean } | { a: 'abandon'; v?: boolean } | { a: 'without' }
+  | { a: 'snow'; u?: string } | { a: 'toss'; u: string; who: string; x: number; y: number; go?: Pt; at?: string } | { a: 'wrap'; uid: string; note?: string } | { a: 'unwrap'; id: string };

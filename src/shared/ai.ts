@@ -25,6 +25,7 @@ export function plan(c: Ctx, u: Unit): Plan {
     if (['sniper', 'kite', 'caster', 'healer'].includes(ai) || (u.team === 0 && w.max > 1)) base += Math.min(near, w.max) * 0.8; 
     if (u.team === 0 && hurtF > 0.6) base += near * 0.6;
     if (pals.some(p => p !== u && dist(p, n) === 1)) base += u.team === 0 ? 0.8 : 0.3;
+    if (ai === 'tank' && pals.some(p => p !== u && p.ai !== 'tank' && dist(p, n) <= 2 && foes.some(f => dist(f, n) < dist(f, p)))) base += 1.6; // stands between the party and its own
     base -= n.cost * 0.05;
     const idle = base - (df.get(key(n.x, n.y)) ?? 60) * (ai === 'healer' ? 0.4 : 0.9);
     if (idle - 14 > best.score) best = { x: n.x, y: n.y, score: idle - 14 };
@@ -37,7 +38,7 @@ export function plan(c: Ctx, u: Unit): Plan {
       else foes.forEach(f => { cand.push(f); if (sk.shape === 'cross') DIRS.forEach(d => cand.push({ x: f.x + d.x, y: f.y + d.y })); });
       for (const p of cand) {
         if (validAct(c, u, sk.id, p.x, p.y)) continue;
-        if (taunter && sk.kind === 'attack' && sk.shape === 'single' && !(taunter.x === p.x && taunter.y === p.y)) continue;
+        if (taunter && sk.kind === 'attack' && !targetsOf(c, u, sk, u, p).includes(taunter)) continue;
         let v = evalAct(c, u, sk.id, p, ai); if (v < 1 && sk.kind === 'attack' && bold) { const ts = targetsOf(c, u, sk, u, p); if (ts.length && ts.every(t => t.team !== u.team)) v = 1; } if (v <= 0) continue;
         const s = base + v + c.rng.next() * 0.8;
         if (s > best.score) best = { x: n.x, y: n.y, skill: sk.id, tx: p.x, ty: p.y, score: s };
@@ -56,6 +57,7 @@ function evalAct(c: Ctx, u: Unit, id: string, p: Pt, ai: string): number {
       if (f.pincer) s += f.pincer.dmg; if (f.push === 'Falls into the void') s += t.team === 1 ? 25 : 6; else if (f.push?.startsWith('Falls')) s += 6;
       if (sk.status && !has(t, sk.status)) s += { root: 2, slow: 2, burn: 3, poison: 3, acid: 2.5, mark: 1.5, stun: 7 }[sk.status as string] ?? 1;
       if (ai === 'assassin') s += (t.kind === 'hero' ? 1 : 0) + (stats(t, c).def < 5 ? 3 : 0) + (f.side === 'back' ? 4 : 0);
+      if (ai === 'flank') s += f.side === 'back' ? 4 : f.side === 'side' ? 1.5 : 0; // packs come round the back
       if (ai === 'caster' && weapon(t).aspect === 'arcano') s += 1.5;
       if (f.counter) s -= Math.min(u.hp, f.counter.dmg * f.counter.hits * f.counter.hit / 100) * (u.team === 0 ? 0.7 : 0.35) + (f.counter.lethal ? (u.team === 0 ? 10 : 2) : 0);
       v += s * sg;
@@ -98,6 +100,7 @@ export function enemyPhase(c: Ctx, over: () => boolean) {
   for (const u of c.units.filter(o => o.team === 1).sort((a, z) => (a.boss ? 1 : 0) - (z.boss ? 1 : 0))) {
     if (!alive(u) || !c.units.includes(u)) continue;
     if (u.flags?.idle) { const heroes = c.units.filter(o => o.team === 0 && alive(o)); if (b.turn < 3 && !heroes.some(h => dist(h, u) <= stats(u, c).mov + weapon(u).max)) { u.moved = u.acted = true; continue; } u.flags.idle = 0; }
+    if (u.flags?.dazed) { u.flags.dazed = 0; u.moved = u.acted = true; c.ev.push({ e: 'float', u: u.id, text: 'Dazzled', color: '#ffe08a' }); continue; }
     if (u.boss) bossTurn(c, u);
     const seen = c.ev.length; runUnit(c, u); if (over()) return;
     if (alive(u)) unstick(c, u, c.ev.slice(seen).some(e => e.e === 'act'));
@@ -119,7 +122,7 @@ function resolveTelegraphs(c: Ctx) {
     const by = c.units.find(u => u.id === t.by); if (!by) continue;
     c.ev.push({ e: 'banner', text: t.name, kind: 'small' }); for (const p of t.tiles) c.ev.push({ e: 'fx', k: 'tele:' + (t.el || ''), x: p.x, y: p.y }); c.ev.push({ e: 'shake', n: 6 });
     const set = new Set(t.tiles.map(p => key(p.x, p.y)));
-    for (const u of [...c.units]) if (u.team === 0 && alive(u) && set.has(key(u.x, u.y))) { const s = stats(u, c); hurt(c, u, Math.max(3, t.dmg - Math.floor((t.el ? s.res : s.def) / 2)), { src: by, el: t.el }); if (t.push && alive(u)) push(c, u, dirTo(by, u), t.push, by); if (t.st) addStatus(c, u, t.st, 2); }
+    for (const u of [...c.units]) if (u.team === 0 && alive(u) && set.has(key(u.x, u.y))) { const s = stats(u, c), k = 1 + 0.1 * Math.max(0, b.turn - 7), raw = t.dmg * k; hurt(c, u, Math.max(3, raw * 0.4, raw - Math.floor((t.el ? s.res : s.def) / 2)), { src: by, el: t.el }); if (t.push && alive(u)) push(c, u, dirTo(by, u), t.push, by); if (t.st) addStatus(c, u, t.st, 2); }
     for (const p of t.tiles) if (at(c.map, p.x, p.y)?.o === 'crystal' && t.el) breakProp(c, p.x, p.y, by);
   }
 }

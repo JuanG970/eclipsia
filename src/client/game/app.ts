@@ -9,10 +9,12 @@ export const saveCfg = () => { try { localStorage.setItem('eclipsia', JSON.strin
 /** Shared by every part of the client. `s` is what is on screen; the server may already be ahead of it. */
 export const G = {
   s: null as View | null, you: 0, code: '', solo: false, world: null as unknown as World, net: 'off' as 'off' | 'on' | 'lost',
-  send: (_a: Action) => {}, leave: () => {}, waiting: 0,
+  send: (_a: Action) => {}, free: () => {}, leave: () => {}, waiting: 0,
 };
 export const run = () => G.s?.run || null;
 export const online = (p: number) => !!G.s?.players[p]?.online;
+/** Still counts for choices and votes, even if their phone is locked for a while. */
+export const present = (p: number) => online(p) || (!!G.s?.players[p] && !G.s.players[p]!.gone);
 /** Units you may give orders to: yours, and those of a partner who is away. */
 export const mine = (u: Unit) => u.team === 0 && (u.owner === G.you || G.solo || !online(u.owner));
 export const unit = (id: string | null | undefined) => run()?.units.find(u => u.id === id);

@@ -2,7 +2,7 @@ import '@fontsource/jacquard-24/latin-400.css'; import '@fontsource/jersey-15/la
 import './style.css';
 import type { Ev } from '../shared/types';
 import { music, sfx, unlockAudio } from './audio';
-import { applyCrt, cfg, G, online, run, saveCfg, View } from './game/app';
+import { applyCrt, cfg, G, present, run, saveCfg, View } from './game/app';
 import { tick } from './game/anim';
 import { B } from './game/battle';
 import { Director } from './game/director';
@@ -12,8 +12,8 @@ import { clearTags, updateTags } from './game/tags';
 import { Handlers, Link, Local, Online, soloSave } from './net';
 import { World } from './render/world';
 import { refugeScene } from '../shared/mapgen';
-import { act, drawHud, facePad } from './ui/hud';
-import { bindActs, chat, defaultQuality, eventPrompt, picks, redrawAll, shop, watchChat } from './ui/panels';
+import { act, bossBar, drawHud, edges, facePad, showAim } from './ui/hud';
+import { bindActs, chat, defaultQuality, hearthUpd, eventPrompt, picks, redrawAll, shop, watchChat, watchQuit } from './ui/panels';
 import { closeCine, cineOpen, toast } from './ui/show';
 import { ending, Go, lobby, resetLobby, seats, title } from './ui/title';
 import { closeAll, wins, winOpen } from './ui/dom';
@@ -22,19 +22,19 @@ import { hints } from './ui/hints';
 const $i = (id: string) => document.getElementById(id)!, w = (G.world = new World($i('mundo'))), D = new Director(); let link: Link | null = null, stage = '';
 w.autoQuality = cfg.quality < 0; w.setQuality(cfg.quality < 0 ? defaultQuality() : cfg.quality); w.tilt = cfg.tilt; applyCrt();
 const pans = bindInput(w, () => cineOpen() || winOpen() || !run()); let spin = 0;
-w.onFrame = dt => { tick(dt); X.frame(dt); updateTags(dt); facePad(); pans(dt); if (!run() || document.body.classList.contains('hogar')) { spin += dt; w.yaw = w.yawT = (run() ? w.yawT : 0) + (run() ? 0 : Math.sin(spin * 0.05) * 0.35); } };
+w.onFrame = dt => { tick(dt); X.frame(dt); updateTags(dt); bossBar(); facePad(); edges(); pans(dt); w.lazy = document.body.classList.contains('hogar'); if (!run() || document.body.classList.contains('hogar')) { spin += dt; w.yaw = w.yawT = (run() ? w.yawT : 0) + (run() ? 0 : Math.sin(spin * 0.05) * 0.35); } };
 
 /** Behind the menus there is a quiet view of the village. */
 function backdrop() { const sc = refugeScene(0); clearTags(); w.setRoom(sc as any); w.zoom = w.zoomT = w.fitZoom() * 0.92; w.yawT = w.yaw = 0; music('nieve'); }
 let quitting = false;
 const hs: Handlers = {
-  joined(code, you) { G.code = code; G.you = you; G.net = 'on'; stage = ''; if (!G.solo) history.replaceState(null, '', `?room=${code}`); document.body.classList.toggle('solo', G.solo); },
+  joined(code, you) { const back = !!G.s && G.code === code && G.you === you; G.code = code; G.you = you; G.net = 'on'; if (!back) stage = ''; pendKey = ''; if (!G.solo) history.replaceState(null, '', `?room=${code}`); document.body.classList.toggle('solo', G.solo); },
   state(ev, s) { G.net = 'on'; $i('red').hidden = true; const mate = s.players[1 - G.you]?.name, c = cfg.codes.find(q => q.code === G.code); if (c && mate && c.who !== mate) { c.who = mate; saveCfg(); } D.push(ev as Ev[], s); },
   err(m) { G.waiting = 0; if (!G.s) { goHome(); } toast(m, undefined, 'malo'); sfx('fallo'); B.draw(); },
   net(k) { G.net = k; $i('red').hidden = k === 'on'; if (k === 'lost') { G.waiting = 0; } },
   full(code, slots) { goHome(); seats(code, slots, go); }, kicked() { goHome(); toast('You opened the game somewhere else'); },
 };
-function start(l: () => Link, solo: boolean) { link?.close(); link = null; D.reset(); resetLobby(); G.s = null; G.solo = solo; G.waiting = 0; unlockAudio(); link = l(); G.send = a => link?.a(a); }
+function start(l: () => Link, solo: boolean) { link?.close(); link = null; D.reset(); resetLobby(); G.s = null; G.solo = solo; G.waiting = 0; unlockAudio(); link = l(); G.send = a => link?.a(a); G.free = () => link?.free?.(); }
 const go: Go = {
   create: name => start(() => new Online({ t: 'create', name }, hs), false), join: (code, name, claim) => start(() => new Online({ t: 'join', code, name, claim }, hs), false),
   solo: (name, fresh) => { void (fresh ? Promise.resolve(null) : soloSave()).then(c => start(() => new Local(c, name, hs), true)); }, out: () => goHome(),
@@ -47,14 +47,15 @@ function refresh() {
   const s = G.s; if (!s || quitting) return; const settled = !D.block && !cineOpen();
   if (s.stage !== stage) { stage = s.stage; closeAll(); if (stage === 'run') { $i('sala').hidden = $i('portada').hidden = $i('final').hidden = true; } else if (stage === 'lobby') { $i('final').hidden = true; backdrop(); } }
   if (s.stage === 'lobby') { lobby(go); redrawAll(); $i('hud').hidden = true; return; } if (s.stage === 'end') { $i('hud').hidden = true; B.settle(false); ending(go); redrawAll(); music(s.end!.win ? 'victoria' : 'derrota'); return; }
-  B.settle(settled); drawHud(); redrawAll(); watchChat(); if (!settled || D.busy) return;
+  B.settle(settled); drawHud(); redrawAll(); watchChat(); hearthUpd?.(); if (settled) watchQuit(); if (!settled || D.busy) return;
   const r = s.run!; if (r.prompt && r.prompt.kind !== 'travel' && r.prompt.kind !== 'depart' && !winOpen('suceso')) eventPrompt();
-  const pk = r.pending.filter(p => p.player === G.you || G.solo || !online(p.player)).map(p => p.id).join(); if (pk && pk !== pendKey && !r.battle && !r.prompt && !wins.length) { pendKey = pk; picks(); } if (!pk) pendKey = ''; hints();
+  const pk = r.pending.filter(p => p.player === G.you || G.solo || !present(p.player)).map(p => p.id).join(); if (pk && pk !== pendKey && !r.battle && !r.prompt && !wins.length) { pendKey = pk; picks(); } if (!pk) pendKey = ''; hints();
 }
-B.onChange = () => { if (G.s?.stage === 'run') drawHud(); }; D.onState = refresh; X.onOpen = k => { if (run()?.place === 'refuge') shop(k === 'smith' ? 'smith' : 'shop'); };
+B.onChange = () => { if (G.s?.stage === 'run') { drawHud(); showAim(); } }; D.onState = refresh; X.onOpen = k => { if (k === 'hearth') act.hearth(); else if (run()?.place === 'refuge') shop(k === 'smith' ? 'smith' : 'shop'); };
 bindActs(() => goHome()); Object.assign(keys, { menu: () => act.menu(), chat: () => { if (!G.solo) chat(); }, bag: () => B.setMode('bolsa'), danger: () => { B.danger = !B.danger; B.draw(); }, end: () => (document.querySelector('[data-k="fin"]') as HTMLElement | null)?.click(), sheet: () => act.sheet(), map: () => act.map(), journal: () => act.map(), help: () => act.help() });
-/** Keeps the phone awake during fights only. */
-async function awake() { const want = !!run()?.battle && !document.hidden; try { if (want && !wake) { wake = await (navigator as any).wakeLock?.request('screen'); wake?.addEventListener('release', () => { wake = null; }); } else if (!want && wake) { await wake.release(); wake = null; } } catch { /* not allowed in low power mode */ } }
+/** Keeps the phone awake while something is going on or somebody is by the fire, and lets it sleep after a while without a touch. */
+let touched = Date.now(); for (const e of ['pointerdown', 'keydown']) document.addEventListener(e, () => { touched = Date.now(); }, { passive: true, capture: true });
+async function awake() { const r = run(), want = !!r && !document.hidden && (!!r.battle || !!r.prompt || document.body.classList.contains('hogar') || Date.now() - touched < 300_000); try { if (want && !wake) { wake = await (navigator as any).wakeLock?.request('screen'); wake?.addEventListener('release', () => { wake = null; }); } else if (!want && wake) { await wake.release(); wake = null; } } catch { /* not allowed in low power mode */ } }
 setInterval(awake, 5000); document.addEventListener('visibilitychange', () => { unlockAudio(); void awake(); });
 w.renderer.domElement.addEventListener('webglcontextlost', e => {
   e.preventDefault(); w.paused = true;
@@ -63,6 +64,12 @@ w.renderer.domElement.addEventListener('webglcontextlost', e => {
 });
 w.renderer.domElement.addEventListener('webglcontextrestored', () => { w.paused = false; w.setQuality(w.quality); });
 w.onQuality = q => toast(q ? 'Quality adjusted to run smoother' : 'Light quality mode');
+// turning the phone changes which part of the screen is free
+let turned = 0; addEventListener('resize', () => { clearTimeout(turned); turned = window.setTimeout(() => { const r = run(); if (r?.battle && !(document.activeElement instanceof HTMLInputElement)) { w.byHand = false; w.fit(r.units.filter(u => !u.down)); } }, 220); });
+// iOS can leave the page pushed up after the keyboard closes, and every tap lands off
+document.addEventListener('focusout', () => setTimeout(() => { if (!(document.activeElement instanceof HTMLInputElement)) scrollTo(0, 0); }, 60));
+// on an iPhone, an icon on the home screen should open this very room, not the manifest's start page
+if (/iPhone|iPad|iPod/.test(navigator.userAgent)) document.querySelector('link[rel=manifest]')?.remove();
 const code = (new URLSearchParams(location.search).get('room') || '').toUpperCase().replace(/[^A-Z]/g, '');
 document.fonts.ready.then(() => { $i('carga').classList.add('fuera'); setTimeout(() => $i('carga').remove(), 700); });
 backdrop(); const known = code.length === 5 && cfg.codes.find(c => c.code === code); if (known && cfg.name) go.join(code, cfg.name); else void title(go, code.length === 5 ? code : '');

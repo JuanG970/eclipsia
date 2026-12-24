@@ -348,5 +348,23 @@
  },
  "defeat": [
   "Placeholder defeat."
- ]
+ ],
+ "together": {
+  "snow": {
+   "hit": [
+    "Sample hit line."
+   ],
+   "miss": [
+    "Sample miss line."
+   ]
+  },
+  "lights": {"award":["Sample award", "did a sample thing"],
+   "label": "Spots",
+   "title": "Sample title",
+   "two": "Sample rule for two.",
+   "one": "Sample rule for one.",
+   "done": "Sample success",
+   "doneSub": "Sample effect."
+  }
+ }
 }

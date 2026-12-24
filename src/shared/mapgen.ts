@@ -6,7 +6,7 @@ import type { Biome, Exit, Floor, GameMap, Prop, Pt, RoomKind, RoomNode, Scene, 
 const DIRNAME = ['east', 'south', 'west', 'north'];
 interface Theme { base: Terrain[]; high: Terrain; pit: 'water' | 'void'; props: { w: number; v: Prop }[]; soft: { w: number; v: Prop }[]; weather: GameMap['weather']; dark: number }
 const THEMES: Record<string, Theme> = {
-  bosque: { base: ['grass', 'grass', 'moss'], high: 'moss', pit: 'water', props: [{ w: 5, v: 'glowtree' }, { w: 3, v: 'tree' }, { w: 2, v: 'rock' }, { w: 2, v: 'bigshroom' }, { w: 1, v: 'barrel' }], soft: [{ w: 7, v: 'bush' }, { w: 2, v: 'bloom' }, { w: 2, v: 'shroom' }], weather: 'spores', dark: 0.6 },
+  bosque: { base: ['grass', 'grass', 'moss'], high: 'moss', pit: 'water', props: [{ w: 5, v: 'glowtree' }, { w: 3, v: 'tree' }, { w: 2, v: 'rock' }, { w: 2, v: 'bigshroom' }, { w: 1, v: 'barrel' }], soft: [{ w: 7, v: 'bush' }, { w: 2, v: 'bloom' }, { w: 2, v: 'shroom' }], weather: 'snow', dark: 0.6 },
   ruinas: { base: ['stone', 'sand', 'stone'], high: 'stone', pit: 'void', props: [{ w: 5, v: 'crystal' }, { w: 3, v: 'pillar' }, { w: 2, v: 'statue' }, { w: 2, v: 'crate' }, { w: 2, v: 'barrel' }], soft: [{ w: 2, v: 'bloom' }, { w: 1, v: 'bush' }], weather: 'motes', dark: 0.3 },
   grieta: { base: ['rift', 'ash', 'rift'], high: 'rift', pit: 'void', props: [{ w: 4, v: 'crystal' }, { w: 3, v: 'arch' }, { w: 2, v: 'rock' }, { w: 2, v: 'pillar' }, { w: 1, v: 'pine' }], soft: [{ w: 2, v: 'bloom' }, { w: 3, v: 'shroom' }], weather: 'ash', dark: 0.7 },
 };
@@ -81,6 +81,9 @@ function tryRoom(r: Rng, o: GenOpts, simple: boolean, flat = false): Scene | nul
   const put = (o2: Prop, p: Pt) => { const t = T(p.x, p.y); if (t.t === 'void' || t.t === 'water') t.t = th.base[0]; t.o = o2; for (const d of DIRS) { const q = at(m, p.x + d.x, p.y + d.y); if (q) { if (q.t === 'void' || q.t === 'water') q.t = th.base[0]; q.h = t.h; if (q.o && !['bush', 'bloom'].includes(q.o)) q.o = undefined; } } };
   if (o.kind === 'camp') { put('fire', center); const b = at(m, center.x - 1, center.y); if (b) b.o = 'bench'; }
   if (o.kind === 'treasure') put('chest', center);
+  // somebody has been decorating the quiet rooms
+  const deco = (o2: Prop, ...l: number[][]) => { for (const [dx, dy] of l) { const p = { x: center.x + dx, y: center.y + dy }, t = at(m, p.x, p.y); if (t && t.t !== 'void' && t.t !== 'water' && t.t !== 'bridge' && !['chest', 'fire', 'bench', 'xmas'].includes(t.o || '') && !near(p, 1) && Math.abs(t.h - T(center.x, center.y).h) <= 1) { t.o = o2; return; } } };
+  if (o.kind === 'camp') { deco('xmas', [1, -1], [-1, -1], [1, -2], [-2, 0], [0, -2]); deco('gifts', [2, -1], [-2, -1], [0, -2], [-1, 1]); } else if (['event', 'treasure', 'start'].includes(o.kind) && r.chance(0.45)) deco(o.area === 0 ? r.pick(['snowman', 'gifts'] as Prop[]) : 'gifts', [r.pick([-2, 2]), -1], [0, -2], [-2, 1]);
   if (o.kind === 'fight' && r.chance(0.3) || o.kind === 'elite') { for (let i = 0; i < 40; i++) { const p = { x: r.int(1, w - 2), y: r.int(1, h - 2) }, t = T(p.x, p.y); if (!t.o && t.t !== 'void' && t.t !== 'water' && t.t !== 'bridge' && !near(p, 3)) { t.o = 'chest'; break; } } }
   // validation: everything important reachable by the least agile unit
   const must: Pt[] = [...exits]; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const t = T(x, y); if (t.o && ['chest', 'fire'].includes(t.o)) { if (!DIRS.some(d => { const q = at(m, x + d.x, y + d.y); return walkable(q) && Math.abs(q!.h - t.h) <= 2; })) return null; must.push(...DIRS.map(d => ({ x: x + d.x, y: y + d.y })).filter(p => walkable(at(m, p.x, p.y))).slice(0, 1)); } }
@@ -102,10 +105,19 @@ export function enemySpots(s: Scene, r: Rng, n: number, minD = 5): Pt[] {
   return out;
 }
 
+/** Spawn tiles a short walk from the party, for a fight that starts at once. */
+export function closeSpots(s: Scene, r: Rng, n: number): Pt[] {
+  const c = enemySpots(s, r, 40, 3), d = (p: Pt) => Math.min(...s.starts.slice(0, 4).map(q => dist(p, q))), out: Pt[] = [];
+  for (const p of [...c].sort((a, b) => Math.abs(d(a) - 4.5) - Math.abs(d(b) - 4.5))) if (out.length < n && out.every(q => dist(p, q) >= 2)) out.push(p);
+  return out.length >= n ? out : c.slice(0, n);
+}
+/** Main paths. The veteran is always on the way: its loot decides whether the guardian is beatable. A new group meets the first one. */
+const PATHS: RoomKind[][] = [['start', 'fight', 'event', 'elite', 'camp', 'fight', 'boss'], ['start', 'event', 'fight', 'camp', 'elite', 'fight', 'boss'], ['start', 'fight', 'camp', 'fight', 'event', 'elite', 'boss'], ['start', 'fight', 'elite', 'camp', 'event', 'fight', 'boss'], ['start', 'fight', 'event', 'fight', 'elite', 'camp', 'boss']];
+/** Side rooms, in the order they look for a place. */
+const SIDES: RoomKind[][] = [['fight', 'treasure', 'event'], ['elite', 'treasure', 'event'], ['fight', 'treasure', 'event', 'event'], ['fight', 'fight', 'treasure']];
 /** Floor layout: a main path on a grid with optional side rooms. */
-export function genFloor(seed: number, area: number): Floor {
-  const r = new Rng(seed);
-  const main: RoomKind[] = ['start', 'fight', 'event', 'fight', 'camp', 'fight', 'boss'];
+export function genFloor(seed: number, area: number, familiar = true): Floor {
+  const r = new Rng(seed), main = familiar ? r.pick(PATHS) : PATHS[0], sides = familiar ? r.pick(SIDES) : SIDES[0];
   for (let tries = 0; ; tries++) {
     const pos: Pt[] = [{ x: 0, y: 0 }], used = new Set(['0,0']); let ok = true, last = -1;
     for (let i = 1; i < main.length; i++) {
@@ -116,7 +128,7 @@ export function genFloor(seed: number, area: number): Floor {
     const rooms: RoomNode[] = main.map((kind, i) => ({ id: 'r' + i, gx: pos[i].x, gy: pos[i].y, kind, links: [], visited: false, cleared: false, seen: false }));
     for (let i = 1; i < rooms.length; i++) { rooms[i].links.push(rooms[i - 1].id); rooms[i - 1].links.push(rooms[i].id); }
     let n = rooms.length;
-    for (const kind of ['elite', 'treasure', 'event'] as RoomKind[]) {
+    for (const kind of sides) {
       const hosts = r.shuffle(rooms.filter(q => !['boss', 'start', 'treasure'].includes(q.kind) && (kind !== 'treasure' || q.kind === 'elite' || true)));
       for (const hst of kind === 'treasure' ? [...hosts].sort((a, b) => (b.kind === 'elite' ? 1 : 0) - (a.kind === 'elite' ? 1 : 0)) : hosts) {
         const d = r.shuffle([0, 1, 2, 3]).find(q => !used.has(`${hst.gx + DIRS[q].x},${hst.gy + DIRS[q].y}`)); if (d === undefined) continue;
