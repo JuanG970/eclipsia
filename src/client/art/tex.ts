@@ -17,6 +17,14 @@ export function dressOf(u: Partial<Unit> & Partial<Npc>): { key: string; dress?:
   const L = u.look!, w = u.gear?.weapon ? ITEMS[u.gear.weapon.id] : null, wi = w ? w.icon : u.gear ? 'dagger' : '', metal = w?.set ? SETS[w.set].color : undefined;
   return { key: ['p', u.prof, L.species, L.skin, L.hair, L.hairColor, L.c1, L.c2, wi, metal || '', L.hat || ''].join('|'), dress: { look: L, prof: u.prof!, weapon: wi, metal } };
 }
+/** The same person without anything on their head. Animals and those who wear nothing give nothing. */
+export const bareOf = (u: Partial<Unit> & Partial<Npc>): Partial<Unit> | null => (u.look && !u.sprite ? { ...u, look: { ...u.look, hat: 'none' } } : null);
+/** Only what somebody wears on their head, cut out by comparing the two drawings. */
+export function hatOf(u: Partial<Unit> & Partial<Npc>): HTMLCanvasElement | null {
+  const n = bareOf(u); if (!n) return null; const a = sheetOf(u), b = sheetOf(n), g = (c: HTMLCanvasElement) => c.getContext('2d')!.getImageData(0, 0, a.w, a.h), p = g(a.canvas), q = g(b.canvas); let x0 = a.w, y0 = a.h, x1 = -1, y1 = -1;
+  for (let y = 0; y < a.h; y++) for (let x = 0; x < a.w; x++) { const i = (y * a.w + x) * 4; if (!p.data[i + 3] || (p.data[i] === q.data[i] && p.data[i + 1] === q.data[i + 1] && p.data[i + 2] === q.data[i + 2] && q.data[i + 3])) { p.data[i + 3] = 0; continue; } x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  if (x1 < x0) return null; const s = document.createElement('canvas'), c = document.createElement('canvas'); s.width = a.w; s.height = a.h; s.getContext('2d')!.putImageData(p, 0, 0); c.width = x1 - x0 + 1; c.height = y1 - y0 + 1; c.getContext('2d')!.drawImage(s, -x0, -y0); return c;
+}
 export function sheetOf(u: Partial<Unit> & Partial<Npc>): Sheet {
   const d = dressOf(u); let s = sheets.get(d.key); if (s) return s;
   const sz = d.beast ? beastSize(d.beast) : { w: FW, h: FH, foot: FOOT }, all = new Pix(sz.w * FRAMES.length, sz.h * 2);

@@ -32,6 +32,14 @@ export function tip(e: HTMLElement, t: Tip) {
 }
 setInterval(() => { if (owner && !owner.isConnected) hide(); }, 300);
 
+// ───────── taps ─────────
+/** While a finger is on a button, anything that would draw that button again waits, or the tap would be lost. */
+let held = 0; const owed = new Map<string, () => void>();
+const settle = () => { if (!held) return; clearTimeout(held); held = 0; const l = [...owed.values()]; owed.clear(); l.forEach(f => f()); };
+export const wait4tap = (k: string, f: () => void) => { if (held) owed.set(k, f); return !!held; };
+document.addEventListener('pointerdown', e => { if ((e.target as Element).closest?.('button')) { clearTimeout(held); held = window.setTimeout(settle, 3000); } }, { capture: true, passive: true });
+for (const k of ['pointerup', 'pointercancel']) document.addEventListener(k, () => { if (held) setTimeout(settle, 30); }, { capture: true, passive: true });
+
 // ───────── windows ─────────
 export interface Win { el: HTMLElement; body: HTMLElement; close(): void; id: string; redraw?: () => void }
 export const wins: Win[] = [];
@@ -41,7 +49,7 @@ export function openWin(id: string, title: string | null, o: { cls?: string; dra
   const body = h('div.cuerpo'), w = {} as Win, prev = document.activeElement as HTMLElement | null; const el = h('div.velo', { onpointerdown: (e: PointerEvent) => { if (e.target === el && !o.fixed) w.close(); } }, h('div.ventana.' + (o.cls || 'media'), { role: 'dialog', 'aria-label': title || id }, title ? h('h2', null, title) : null, o.fixed ? null : h('button.cerrar', { 'aria-label': 'Close', onclick: () => w.close() }, icon('close', 20)), body));
   w.id = id; w.el = el; w.body = body; w.close = () => { const i = wins.indexOf(w); if (i < 0) return; wins.splice(i, 1); hide(); el.classList.add('fuera'); setTimeout(() => el.remove(), 160); o.onClose?.(); prev?.isConnected && prev.focus?.({ preventScroll: true }); };
   const draw = () => { const sc = [...body.querySelectorAll('[data-sc]'), body].map(e => [(e as HTMLElement).dataset?.sc || 'b', e.scrollTop] as const); const f = (document.activeElement as HTMLElement)?.dataset?.k; hide(); body.replaceChildren(); o.draw(body, w); for (const [k, v] of sc) { const e = k === 'b' ? body : body.querySelector(`[data-sc="${k}"]`); if (e) e.scrollTop = v; } if (f) (body.querySelector(`[data-k="${CSS.escape(f)}"]`) as HTMLElement | null)?.focus({ preventScroll: true }); };
-  if (o.live !== false) w.redraw = () => { if (!o.patch?.(body)) draw(); }; wins.push(w); document.getElementById('ui')!.append(el); draw(); return w;
+  if (o.live !== false) w.redraw = () => { if (o.patch?.(body) || wait4tap(id, () => wins.includes(w) && w.redraw!())) return; draw(); }; wins.push(w); document.getElementById('ui')!.append(el); draw(); return w;
 }
 export const winOpen = (id?: string) => (id ? wins.some(w => w.id === id) : wins.length > 0);
 export const closeTop = () => { const w = [...wins].reverse().find(q => q.el.querySelector('.cerrar')); if (w) w.close(); return !!w; };

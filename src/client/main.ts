@@ -12,7 +12,9 @@ import { clearTags, updateTags } from './game/tags';
 import { Handlers, Link, Local, Online, soloSave } from './net';
 import { World } from './render/world';
 import { refugeScene } from '../shared/mapgen';
-import { fishing, fishTick } from './ui/fish';
+import { fishing, fishingOpen, fishTick } from './ui/fish';
+import { close as closeDuel, duelTick } from './ui/duel';
+import { who } from './ui/bits';
 import { act, bossBar, drawHud, edges, facePad, showAim } from './ui/hud';
 import { bindActs, chat, defaultQuality, hearthUpd, eventPrompt, picks, redrawAll, shop, watchChat, watchQuit } from './ui/panels';
 import { closeCine, cineOpen, toast } from './ui/show';
@@ -35,21 +37,22 @@ const hs: Handlers = {
   net(k) { G.net = k; $i('red').hidden = k === 'on'; if (k === 'lost') { G.waiting = 0; } },
   full(code, slots) { goHome(); seats(code, slots, go); }, kicked() { goHome(); toast('You opened the game somewhere else'); },
 };
-function start(l: () => Link, solo: boolean) { link?.close(); link = null; D.reset(); resetLobby(); G.s = null; G.solo = solo; G.waiting = 0; unlockAudio(); link = l(); G.send = a => link?.a(a); G.free = () => link?.free?.(); }
+function start(l: () => Link, solo: boolean) { link?.close(); link = null; D.reset(); resetLobby(); G.s = null; G.solo = solo; G.waiting = 0; unlockAudio(); link = l(); G.send = a => link?.a(a); G.free = () => link?.free?.(); G.poke = () => link?.poke?.(); }
 const go: Go = {
   create: name => start(() => new Online({ t: 'create', name }, hs), false), join: (code, name, claim) => start(() => new Online({ t: 'join', code, name, claim }, hs), false),
   solo: (name, fresh) => { void (fresh ? Promise.resolve(null) : soloSave()).then(c => start(() => new Local(c, name, hs), true)); }, out: () => goHome(),
 };
 function goHome() { quitting = true; link?.close(); link = null; G.send = () => {}; D.reset(); closeCine(); closeAll(); G.s = null; G.solo = false; stage = ''; $i('hud').hidden = true; $i('final').hidden = true; $i('red').hidden = true; history.replaceState(null, '', location.pathname); backdrop(); void title(go); quitting = false; }
 
-let pendKey = '', wake: any = null;
+let pendKey = '', asked = '', wake: any = null;
 /** Everything that depends on the state currently on screen. */
 function refresh() {
   const s = G.s; if (!s || quitting) return; const settled = !D.block && !cineOpen();
-  if (s.stage !== stage) { stage = s.stage; closeAll(); if (stage === 'run') { $i('sala').hidden = $i('portada').hidden = $i('final').hidden = true; } else if (stage === 'lobby') { $i('final').hidden = true; backdrop(); } }
+  if (s.stage !== stage) { stage = s.stage; closeAll(); closeDuel(); if (stage === 'run') { $i('sala').hidden = $i('portada').hidden = $i('final').hidden = true; } else if (stage === 'lobby') { $i('final').hidden = true; backdrop(); } }
   if (s.stage === 'lobby') { lobby(go); redrawAll(); $i('hud').hidden = true; return; } if (s.stage === 'end') { $i('hud').hidden = true; B.settle(false); ending(go); redrawAll(); music(s.end!.win ? 'victoria' : 'derrota'); return; }
+  { const q = s.run?.prompt; if (q && (q.kind === 'travel' || q.kind === 'depart') && !q.votes[G.you] && asked !== q.id && !document.body.classList.contains('hogar')) { asked = q.id; if (wins.length || fishingOpen()) toast(`${who(q.by ?? 1 - G.you)} wants to go on`, 'boots'); sfx('ping'); } }
   B.settle(settled); drawHud(); redrawAll(); watchChat(); hearthUpd?.(); if (settled) watchQuit(); if (!settled || D.busy) return;
-  const r = s.run!; if (r.prompt && r.prompt.kind !== 'travel' && r.prompt.kind !== 'depart' && !winOpen('suceso')) eventPrompt();
+  const r = s.run!; duelTick(); if (r.prompt && !r.prompt.duel && r.prompt.kind !== 'travel' && r.prompt.kind !== 'depart' && !winOpen('suceso')) eventPrompt();
   const pk = r.pending.filter(p => p.player === G.you || G.solo || !present(p.player)).map(p => p.id).join(); if (pk && pk !== pendKey && !r.battle && !r.prompt && !wins.length) { pendKey = pk; picks(); } if (!pk) pendKey = ''; hints();
 }
 B.onChange = () => { if (G.s?.stage === 'run') { drawHud(); showAim(); } }; D.onState = refresh; X.onOpen = k => { if (k === 'hearth') act.hearth(); else if (k === 'fish') fishing(); else if (run()?.place === 'refuge') shop(k === 'smith' ? 'smith' : 'shop'); };
@@ -66,6 +69,8 @@ w.renderer.domElement.addEventListener('webglcontextlost', e => {
 w.renderer.domElement.addEventListener('webglcontextrestored', () => { w.paused = false; w.setQuality(w.quality); });
 w.onQuality = q => toast(q ? 'Quality adjusted to run smoother' : 'Light quality mode');
 // turning the phone changes which part of the screen is free
+// tips sit right above whatever is at the bottom
+new ResizeObserver(e => document.body.style.setProperty('--ab', Math.round(e[0].contentRect.height) + 'px')).observe($i('abajo'));
 let turned = 0; addEventListener('resize', () => { clearTimeout(turned); turned = window.setTimeout(() => { const r = run(); if (r?.battle && !(document.activeElement instanceof HTMLInputElement)) { w.byHand = false; w.fit(r.units.filter(u => !u.down)); } }, 220); });
 // iOS can leave the page pushed up after the keyboard closes, and every tap lands off
 document.addEventListener('focusout', () => setTimeout(() => { if (!(document.activeElement instanceof HTMLInputElement)) scrollTo(0, 0); }, 60));

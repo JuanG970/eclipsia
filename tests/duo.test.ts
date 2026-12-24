@@ -39,6 +39,8 @@ describe('acting as one', () => {
     const r = s.run, us = r.units.filter(u => u.team === 0), a = us.find(u => u.owner === 0 && u.kind === 'hero')!, b = us.find(u => u.owner === 1 && u.kind === 'hero')!, foe = r.units.find(u => u.team === 1)!; r.scene.map.tiles.forEach(t => { t.t = 'stone'; t.h = 1; delete t.o; delete t.s; }); r.units.forEach((u, i) => { u.x = i % r.scene.map.w; u.y = r.scene.map.h - 1; }); [a.x, a.y, b.x, b.y, foe.x, foe.y] = [2, 2, 2, 3, 4, 2]; foe.hp = foe.base.hp = 500;
     expect(r.spark || 0).toBe(0); r.spark = 95; const id = duos(s.ctx(), a)[0].sk.id; expect(s.handle(0, { a: 'act', u: a.id, skill: id, x: 4, y: 2 })).toBeTruthy(); expect(s.handle(0, { a: 'toss', u: a.id, who: b.id, x: 3, y: 2 })).toBeNull(); expect(r.spark).toBe(100); expect(ev.at(-1)!.filter(e => e.e === 'toast' && /in step/.test(e.text)).length).toBe(1);
     expect(s.handle(1, { a: 'act', u: b.id, skill: id, x: foe.x, y: foe.y })).toBeNull(); expect(r.spark).toBe(0); expect(r.stats.by![1].duo).toBe(1); expect(foe.hp).toBeLessThan(500); expect(s.view().run.spark).toBe(0);
+    s.handle(0, { a: 'clap' }); s.handle(0, { a: 'clap' }); expect(r.spark).toBe(0); s.handle(1, { a: 'clap' }); expect(r.spark).toBe(30); expect(ev.at(-1)).toMatchObject([{ e: 'five' }]); s.handle(0, { a: 'clap' }); s.handle(1, { a: 'clap' }); expect(r.spark).toBe(30);
+    r.five = { at: Date.now() - 60000, by: [true, false] }; s.handle(1, { a: 'clap' }); expect(r.spark).toBe(30); s.finish(false); expect(r.stats.by![0].hang).toBe(1);
   });
   it('is described well enough to choose it', () => { for (const d of Object.values(DUOS)) { expect(d.desc.length).toBeGreaterThan(20); expect(d.sure).toBe(true); expect(d.mp).toBe(0); } });
 });

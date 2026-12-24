@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, copyFil
 import { join } from 'node:path';
 import type { WebSocket } from 'ws';
 import { mend } from '../shared/mend';
-import { newCampaign, SAVE_VERSION, Session } from '../shared/session';
+import { newCampaign, SAVE_VERSION, Session, short } from '../shared/session';
 import type { Campaign, Ev } from '../shared/types';
 
 const ALPHA = 'BCDFGHJKLMNPQRSTVWXZ'; // no vowels: codes never spell anything
@@ -57,7 +57,7 @@ class Room {
     const p0 = this.c.players[slot], g = this.grace.get(slot); if (!p0?.online || (g && g.at <= Date.now() + ms)) return; // a clock that is already running never starts over
     this.later(slot, ms, p => {
       p.online = false; const lone = this.c.players.some(q => q?.online); this.broadcast(lone ? [{ e: 'toast', text: `${p.name} ${why}.${this.c.run?.battle ? ' You can move their units' : ''}` }] : []); this.save();
-      this.later(slot, this.graceMs * GONE, q => { q.gone = true; this.s.ev = []; if (this.c.run) this.s.settle(); this.broadcast(this.s.ev); this.save(); });
+      this.later(slot, this.graceMs * GONE, q => { q.gone = true; this.s.ev = []; if (this.c.run || this.c.stage === 'end') this.s.settle(); this.broadcast(this.s.ev); this.save(); });
     });
   }
   /** The phone is locked or showing another app: the socket may stay open for a good while. */
@@ -87,7 +87,7 @@ export class Rooms {
     });
   }
   private onMsg(cl: Client, m: any) {
-    const err = (msg: string) => cl.ws.send(JSON.stringify({ t: 'err', msg, n: m.n })), name = String(m.name || '').trim().slice(0, 16);
+    const err = (msg: string) => cl.ws.send(JSON.stringify({ t: 'err', msg, n: m.n })), name = short(m.name);
     if (m.t === 'hi') { cl.room?.here(cl); cl.ws.send(JSON.stringify({ t: 'hi' })); return; }
     if (m.t === 'away') { cl.room?.away(cl); return; }
     if (m.t === 'create') {

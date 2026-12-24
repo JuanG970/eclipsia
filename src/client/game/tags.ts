@@ -5,7 +5,7 @@ import { h, icon } from '../ui/dom';
 import { G, mine, run } from './app';
 import type { UnitView } from '../render/world';
 const root = () => document.getElementById('tags')!;
-interface Tag { el: HTMLElement; bar: HTMLElement; lag: HTMLElement; num: HTMLElement; st: HTMLElement; key: string; ghost: number }
+interface Tag { el: HTMLElement; bar: HTMLElement; lag: HTMLElement; num: HTMLElement; st: HTMLElement; key: string; ghost: number; x: number; y: number; up: number }
 const tags = new Map<string, Tag>(); const floats: { el: HTMLElement; id?: string; p?: Pt; t: number; d: number; slot: number; up: number }[] = []; const says = new Map<string, { el: HTMLElement; t: number }>();
 export const ST_ICON: Record<string, string> = { burn: 'fire', poison: 'acid', wet: 'drop', frozen: 'ice', slow: 'clock', guard: 'shield', haste: 'stat_spd', bless: 'hymn', shield: 'halo', mark: 'aim', taunt: 'shout', stun: 'stop', regen: 'heal', root: 'roots', acid: 'flask' };
 export let danger = new Set<string>(); export const setTargets = (s: Set<string>) => { danger = s; };
@@ -14,11 +14,16 @@ function draw(v: UnitView, t: Tag) {
   t.el.className = 'tag ' + (v.team ? 'malo' : u.owner === G.you || G.solo ? 'mio' : 'suyo') + (u.boss ? ' jefe' + (run()?.battle?.kind === 'boss' ? ' sola' : '') : '') + (danger.has(u.id) ? ' blanco' : '') + (v.team === 0 && u.acted && run()?.battle?.phase === 0 ? ' hecho' : '') + (run()?.battle ? '' : ' paz');
   t.bar.style.width = t.lag.style.width = (hp / mx) * 100 + '%'; t.num.textContent = String(hp); t.st.replaceChildren(...st.slice(0, 4).map(s => icon(ST_ICON[s.id] || 'star', 15, STATUS[s.id].good ? 'bien' : 'mal')));
 }
+/** Labels of people who stand close together climb over each other instead of hiding one another's numbers. */
+function spread(dt: number) {
+  const l = [...tags.values()].sort((a, b) => b.y - a.y), put: { x: number; y: number }[] = [];
+  for (const t of l) { let y = t.y; for (let i = 0; i < 3; i++) { const o = put.find(q => Math.abs(q.x - t.x) < 48 && Math.abs(q.y - y) < 13); if (!o) break; y = o.y - 13; } put.push({ x: t.x, y }); t.up += (t.y - y - t.up) * Math.min(1, dt * 10); t.el.style.transform = `translate(${t.x.toFixed(1)}px,${(t.y - t.up).toFixed(1)}px) translate(-50%,-100%)`; }
+}
 /** Runs once per frame: keeps every label glued to its unit. */
 export function updateTags(dt: number) {
   const w = G.world, W = w.el.clientWidth, live = new Set<string>();
-  for (const v of w.units.values()) { if (v.npc || v.dead || (v.u as Unit).down) continue; live.add(v.id); let t = tags.get(v.id); if (!t) { const bar = h('i'), lag = h('b'), num = h('span'), st = h('div.st'); t = { el: h('div.tag', null, st, h('div.vida', null, lag, bar), num), bar, lag, num, st, key: '', ghost: 0 }; tags.set(v.id, t); root().append(t.el); } draw(v, t); const p = w.unitScreen(v.id, v.big > 1.3 ? 1.95 : 1.82)!; t.el.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-100%)`; }
-  for (const [k, t] of tags) if (!live.has(k)) { t.el.remove(); tags.delete(k); }
+  for (const v of w.units.values()) { if (v.npc || v.dead || (v.u as Unit).down) continue; live.add(v.id); let t = tags.get(v.id); if (!t) { const bar = h('i'), lag = h('b'), num = h('span'), st = h('div.st'); t = { el: h('div.tag', null, st, h('div.vida', null, lag, bar), num), bar, lag, num, st, key: '', ghost: 0, x: 0, y: 0, up: 0 }; tags.set(v.id, t); root().append(t.el); } draw(v, t); const p = w.unitScreen(v.id, v.big > 1.3 ? 1.95 : 1.82)!; t.x = p.x; t.y = p.y; }
+  spread(dt); for (const [k, t] of tags) if (!live.has(k)) { t.el.remove(); tags.delete(k); }
   for (let i = floats.length - 1; i >= 0; i--) { const f = floats[i]; f.t += dt; const p = f.id && w.units.has(f.id) ? w.unitScreen(f.id, f.up) : f.p ? w.screen(w.wx3(f.p.x, f.p.y).setY(w.wx3(f.p.x, f.p.y).y + f.up)) : null; if (f.t > f.d || !p) { f.el.remove(); floats.splice(i, 1); continue; } if (f.t >= 0) { f.el.style.transform = `translate(${p.x.toFixed(1)}px,${(p.y - f.slot * 22 - 26 * Math.min(1, f.t * 3) ** 0.5).toFixed(1)}px) translate(-50%,-50%)`; f.el.style.opacity = String(Math.min(1, (f.d - f.t) * 4)); } }
   for (const [k, s] of says) { s.t -= dt; const p = w.unitScreen(k, 2.05); if (s.t <= 0 || !p) { s.el.remove(); says.delete(k); continue; } const bw = s.el.offsetWidth / 2 + 6, x = Math.max(bw, Math.min(W - bw, p.x)); s.el.style.transform = `translate(${x.toFixed(1)}px,${Math.max(s.el.offsetHeight + 58, p.y).toFixed(1)}px) translate(-50%,-100%)`; s.el.style.setProperty('--px', (p.x - x).toFixed(0) + 'px'); }
 }

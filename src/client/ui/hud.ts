@@ -7,7 +7,7 @@ import { G, mine, online, present, run, unit } from '../game/app';
 import { sfx } from '../audio';
 import { B, Row } from '../game/battle';
 import { X } from '../game/explore';
-import { add, h, icon } from './dom';
+import { add, h, icon, wait4tap } from './dom';
 import { toast } from './show';
 import { bar, face, itemTip, other, skillTip, unitCard, who } from './bits';
 export const act: { sheet: (id?: string) => void; map: () => void; chat: () => void; menu: () => void; shop: () => void; smith: () => void; picks: () => void; help: () => void; hearth: () => void } = {} as any;
@@ -17,12 +17,8 @@ const big = (label: string, f: () => void, cls = 'oro', ic?: string) => h('butto
 
 export function objective(): string { const b = run()?.battle; if (!b) return ''; const o = b.obj, r = run()!; return o.k === 'rout' ? `Defeat everyone (${r.units.filter(u => u.team === 1).length})` : o.k === 'boss' ? 'Defeat the guardian' : o.k === 'survive' ? `Hold out: turn ${Math.min(b.turn, o.turns)} of ${o.turns}` : o.k === 'seals' ? `Seals left: ${r.scene.map.tiles.filter(t => t.o === 'seal').length}` : 'Reach the exit'; }
 
-/** Safari forgets a tap when its button is replaced while the finger is still down, so drawing waits for the finger to leave. */
-let finger = false, late = false;
-document.addEventListener('pointerdown', e => { finger = !!(e.target as Element).closest?.('#hud button'); }, { capture: true, passive: true });
-for (const k of ['pointerup', 'pointercancel']) document.addEventListener(k, () => { if (finger) setTimeout(() => { finger = false; if (late) { late = false; drawHud(); } }, 30); }, { capture: true, passive: true });
 export function drawHud() {
-  if (finger) { late = true; return; }
+  if (wait4tap('hud', drawHud)) return;
   const r = run(), hud = $i('hud'); hud.hidden = !r; if (!r || !G.s) return; const b = r.battle;
   // ───────── top ─────────
   const pend = r.pending.filter(p => p.player === G.you || G.solo || !present(p.player)).length, top = $i('arriba'); top.replaceChildren();

@@ -13,7 +13,7 @@ export function mend(c: Campaign): string[] {
     if (p?.hero && (!PROFS[p.hero.prof] || !SPECIES[p.hero.look?.species])) { out.push('hero ' + p.hero.prof); p.hero = null; p.ready = false; }
     if (p?.hero?.look.hat && !HATS[p.hero.look.hat]) { out.push('hat ' + p.hero.look.hat); delete p.hero.look.hat; } if (p?.comp && !story.companions.some(q => q.id === p.comp)) { out.push('companion ' + p.comp); p.comp = null; p.ready = false; }
   }
-  if (c.end?.keeps) c.end.keeps = c.end.keeps.filter(k => KEEPS[k]);
+  if (c.end?.gifts) c.end.gifts = c.end.gifts.filter(g => !g.item || !!ITEMS[g.item.id]); if (c.end?.keeps) c.end.keeps = c.end.keeps.filter(k => KEEPS[k]);
   if (!['lobby', 'run', 'end'].includes(c.stage) || (c.stage === 'run' && !c.run) || (c.stage === 'end' && !c.end)) { out.push('stage ' + c.stage); c.stage = 'lobby'; c.run = null; }
   const r = c.run; if (!r) return out; const item = (i?: Item) => !!i && !!ITEMS[i.id];
   r.bag = keep(r.bag, item, 'item'); if (r.gifts) r.gifts = keep(r.gifts, g => item(g.item), 'gift'); for (const k of Object.keys(r.shop || {})) r.shop[k] = keep(r.shop[k], s => item(s.item), 'item for sale');
@@ -24,7 +24,7 @@ export function mend(c: Campaign): string[] {
     if (!OBJ.includes(b.obj?.k) || (b.obj.k === 'boss' && !r.units.some(u => u.id === (b.obj as any).id))) { out.push('goal ' + b.obj?.k); b.obj = { k: 'rout' }; }
   }
   r.pending = keep(r.pending.map(q => ({ ...q, options: keep(q.options, o => known(o.k, o.v), 'choice') })), q => q.options.length > 0 && r.units.some(u => u.id === q.unit), 'empty choice');
-  if (r.prompt) { const q = promptOf(r, r.prompt); if (!q) { out.push('vote ' + r.prompt.title); dropPrompt(r); } else r.prompt = q; }
+  if (r.prompt) { const q = promptOf(r, r.prompt); if (!q) { out.push('vote ' + r.prompt.title); dropPrompt(r); } else r.prompt = q; if (q?.duel && (!q.votes.every(Boolean) || !Array.isArray(q.duel.taps) || q.duel.taps.length !== q.votes.length || !(q.duel.ms > 0))) delete q.duel; }
   return out;
 }
 const known = (k: string, v: string) => (k === 'skill' ? !!SKILLS[v] : k === 'passive' ? !!TRAITS[v] : k === 'reaction' ? !!REACTIONS[v] : k === 'gear' ? !!ITEMS[v] : k === 'camp' ? CAMP.includes(v) : k === 'stat');

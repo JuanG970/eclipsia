@@ -9,7 +9,7 @@ export const saveCfg = () => { try { localStorage.setItem('eclipsia', JSON.strin
 /** Shared by every part of the client. `s` is what is on screen; the server may already be ahead of it. */
 export const G = {
   s: null as View | null, you: 0, code: '', solo: false, world: null as unknown as World, net: 'off' as 'off' | 'on' | 'lost',
-  send: (_a: Action) => {}, free: () => {}, leave: () => {}, waiting: 0,
+  send: (_a: Action) => {}, free: () => {}, /** nobody answered: is the line still there? */ poke: () => {}, leave: () => {}, waiting: 0,
 };
 export const run = () => G.s?.run || null;
 export const online = (p: number) => !!G.s?.players[p]?.online;

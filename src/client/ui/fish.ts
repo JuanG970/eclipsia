@@ -16,6 +16,7 @@ const others = () => Object.entries(G.s!.meta.fish || {}) as [string, { n: numbe
 export function fishing() { if (el) return; phase = 'idle'; result = []; catchOf = null; const me = hero(); if (me) spot = { x: me.x, y: me.y }; el = h('div.pesca.panel', { role: 'dialog', 'aria-label': 'Fishing' }); document.getElementById('ui')!.append(el); document.body.classList.add('pescando'); draw(); if (me) view(me); }
 /** Keeps whoever is fishing in sight, above the card. */
 function view(me: { x: number; y: number }) { const w = G.world, R = el!.getBoundingClientRect(), side = R.left > w.el.clientWidth * 0.3, m = run()!.scene.map, i = m.tiles.findIndex(t => t.o === 'hole'); w.reveal([{ x: me.x, y: me.y }, { x: i % m.w, y: Math.floor(i / m.w) }], { l: 80, t: 90, r: side ? R.left - 8 : w.el.clientWidth - 66, b: side ? w.el.clientHeight - 14 : R.top - 18 }); }
+export const fishingOpen = () => !!el;
 export function stopFishing() { calm(); el?.remove(); el = null; document.body.classList.remove('pescando'); }
 /** Walking off, a vote or a fight puts the rod away. */
 export function fishTick() { if (!el) return; const r = run(), me = hero(); if (!r || !me || r.battle || r.prompt || r.place !== 'refuge' || dist(me, spot) > 0) { stopFishing(); return; } const k = JSON.stringify(G.s!.meta.fish || 0); if (k !== seen) { seen = k; draw(); } }

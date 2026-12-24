@@ -28,7 +28,7 @@ class BattleCtl {
 
   // ───────── selection ─────────
   select(id: string | null, center = true) { this.sel = id; this.mode = ''; this.item = null; this.aim = null; this.going = null; this.look = null; const u = this.me; if (u && this.b) { this.reach = this.moves(u); this.targets = this.findTargets(u, 'attack'); if (center) this.see(u); } else { this.reach = new Map(); this.targets = []; } this.draw(); }
-  private see(p: Pt) { const w = G.world, q = w.screen(w.wx3(p.x, p.y)), W = w.el.clientWidth, H = w.el.clientHeight; if (q.x < W * 0.1 || q.x > W * 0.9 || q.y < H * 0.14 || q.y > H * 0.67) w.lookAt(p.x, p.y); }
+  private see(p: Pt) { const w = G.world, q = w.screen(w.wx3(p.x, p.y)), W = w.el.clientWidth, H = w.el.clientHeight; if (q.x < (W >= 900 && H >= 560 ? 200 : H < 500 ? 118 : 84) || q.x > W * 0.9 || q.y < H * 0.14 || q.y > H * 0.67) w.lookAt(p.x, p.y); }
   private moves(u: Unit) { if (u.moved || u.acted) return new Map([[key(u.x, u.y), { x: u.x, y: u.y, cost: 0, prev: -1 }]]); return moveRange(this.ctx(), u); }
   private stops(u: Unit): Node[] { const c = this.ctx(); return [...this.reach.values()].filter(n => canStop(c, u, n.x, n.y)); }
   next(back = false) { const l = this.todo(); if (!l.length) return; const i = l.findIndex(u => u.id === this.sel); this.select(l[(i + (back ? -1 : 1) + l.length) % l.length].id); sfx('elige'); }
@@ -41,7 +41,7 @@ class BattleCtl {
   cancel(): boolean { if (this.aim || this.going) { this.aim = null; this.going = null; const s = this.me && this.mode && this.mode !== 'attack' ? skillOf(this.me, this.mode) : null; if (s?.shape.startsWith('self')) return this.cancel(); this.draw(); return true; } if (this.mode) { this.mode = ''; this.item = null; const u = this.me; this.targets = u ? this.findTargets(u, 'attack') : []; this.draw(); return true; } if (this.look) { this.look = null; this.draw(); return true; } const u = this.me; if (u?.prev && !u.acted) { this.undo(); return true; } if (this.sel) { this.select(null); return true; } return false; }
 
   /** What the selected unit could do with the other player, once the gauge is full. */
-  pairs() { const u = this.me; return u && !u.acted && (run()!.spark || 0) >= SPARK ? duos(this.ctx(), u, true) : []; }
+  pairs() { const u = this.me; if (!u || u.acted || (run()!.spark || 0) < SPARK) return []; const c = this.ctx(), near = duos(c, u); return duos(c, u, true).map(q => near.find(n => n.sk.id === q.sk.id) || q); }
 
   // ───────── throwing a friend ─────────
   tossed: string | null = null;
@@ -96,7 +96,7 @@ class BattleCtl {
   }
   /** The turn this phone is looking at. An order that arrives late must not spend the next one. */
   private get when() { return turnKey(run()!); }
-  private lock() { const t = (G.waiting = Date.now()); setTimeout(() => { if (G.waiting === t) { G.waiting = 0; this.draw(); } }, 4000); }
+  private lock() { const t = (G.waiting = Date.now()); setTimeout(() => { if (G.waiting === t) { G.waiting = 0; G.poke(); this.draw(); } }, 4000); }
   move(p: Pt) { const u = this.me; if (!u || !this.open) return; this.lock(); this.going = null; G.send({ a: 'move', u: u.id, x: p.x, y: p.y, at: this.when }); sfx('confirma'); this.draw(); }
   undo() { const u = this.me; if (!u?.prev || !this.open) return; this.lock(); G.send({ a: 'undo', u: u.id, at: this.when }); sfx('atras'); }
   /** Where to look so that whoever can reach this unit finds it facing them; null when nobody can. */
@@ -155,6 +155,7 @@ class BattleCtl {
     if (t !== this.turn) { this.turn = t; this.acted = null; const l = this.todo(); this.select(l[0]?.id || null, G.world.byHand); return; }
     if (this.sel && (!u || !alive(u) || u.acted || !mine(u))) { const auto = this.acted === this.sel; this.acted = null; const l = this.todo(); this.select(auto && l.length ? l[0].id : null); return; }
     if (u && this.mode === 'toss') { this.mode = ''; this.aim = null; }
+    if (u && this.mode.startsWith('duo_') && !this.pairs().some(q => q.sk.id === this.mode)) { this.mode = ''; this.aim = null; toast((run()!.spark || 0) < SPARK ? 'You’ve just done that one together' : 'You can’t do that together right now', 'link'); } // the other one was faster, or fell
     if (u) { const keep = this.aim, m = this.mode, it = this.item, g = this.going; this.reach = this.moves(u); this.targets = this.findTargets(u, m && m !== 'face' && m !== 'bolsa' ? m : 'attack'); if (keep && keep.kind !== 'use') { this.mode = m; this.item = it; if (!this.plan(same(keep, u) ? u : keep, keep.stand)) this.aim = null; } if (g && !this.reach.has(key(g.x, g.y))) this.going = null; }
     this.draw();
   }

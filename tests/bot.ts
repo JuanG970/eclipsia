@@ -24,6 +24,7 @@ export function playRun(seed: number, o: { solo?: boolean; diff?: number; profs?
   while (camp.stage === 'run' && steps++ < 6000 && errors.length < 20) {
     const run = camp.run!; o.onStep?.(s);
     if (run.pending.length) { const q = run.pending[0], best = q.options.find(z => z.k === 'gear' && ownsSet(s, ITEMS[z.v].set)) || (q.kind === 'camp' ? q.options[run.units.some(u => u.hp < 12) ? 0 : 2] : r.pick(q.options)); act(q.player, { a: 'pick', id: q.id, opt: best.id }); continue; }
+    if (run.prompt?.duel) { const d = run.prompt.duel; d.taps.forEach((t, i) => { if (t === null && run.prompt?.duel === d) act(i, { a: 'duel', ms: r.int(-1, 600) }); }); continue; }
     if (run.prompt) { const q = run.prompt, op = r.pick(q.options.filter(z => !z.locked && z.id !== 'no')); for (let i = 0; i < np && run.prompt === q; i++) if (!q.votes[i]) act(i, { a: 'vote', id: q.id, opt: op.id }); continue; }
     if (run.battle) {
       const b = run.battle; if (cur !== b) { cur = b; acts = 0; battles.push({ area: run.area, kind: b.kind, obj: b.obj.k, turns: 1, acts: 0, downs: 0, hp: 0 }); }

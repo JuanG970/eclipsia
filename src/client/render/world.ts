@@ -7,7 +7,7 @@ import { at, DIRS, inside } from '../../shared/grid';
 import type { Biome, GameMap, Npc, Pt, Scene as RoomScene, Tile, Unit } from '../../shared/types';
 import { FRAMES, Frame } from '../art/people';
 import { LIGHTS, PropArt, PROPS } from '../art/scenery';
-import { canvasOf, dressOf, frameIx, Sheet, sheetOf, terrainAtlas, texOf } from '../art/tex';
+import { bareOf, canvasOf, dressOf, hatOf, frameIx, Sheet, sheetOf, terrainAtlas, texOf } from '../art/tex';
 import { Pix } from '../art/pix';
 import { MODELS } from './models';
 import { Particles, weather } from './particles';
@@ -35,7 +35,7 @@ const FinalShader = { uniforms: { tDiffuse: { value: null }, res: { value: new T
   if(crt>.01){ float m=mod(floor(gl_FragCoord.x/max(1.,floor(px+.5))),3.); vec3 g=m<.5?vec3(1.12,.93,.93):m<1.5?vec3(.93,1.12,.93):vec3(.93,.93,1.12); c*=mix(vec3(1.),g,crt*.8); c*=1.+crt*(.05+.022*sin(vUv.y*5.-t*1.7)); vec2 e=smoothstep(vec2(1.),vec2(.985),abs(k)); c*=e.x*e.y*mix(1.,1.-.42*pow(dot(vUv*2.-1.,vUv*2.-1.)*.5,2.),crt); }
   c=mix(c,flash.rgb,flash.a); gl_FragColor=vec4(c,1.); }` };
 
-export interface UnitView { id: string; u: Unit | Npc; npc: boolean; team: number; owner: number; sheet: Sheet; key: string; root: THREE.Group; flip: THREE.Group; mesh: THREE.Mesh; xray: THREE.Mesh; ring: THREE.Mesh; geo: THREE.BufferGeometry; x: number; y: number; h: number; f: number; frame: Frame; hold: Frame | null; anim: string; t: number; seed: number; hpShown: number; maxShown: number; dead: number; tint: THREE.Color; flash: number; shake: number; lift: number; scale: number; sitting: boolean; big: number; moving: boolean; token: number; hits: number; rest: number }
+export interface UnitView { id: string; u: Unit | Npc; npc: boolean; team: number; owner: number; sheet: Sheet; key: string; root: THREE.Group; flip: THREE.Group; mesh: THREE.Mesh; xray: THREE.Mesh; ring: THREE.Mesh; geo: THREE.BufferGeometry; x: number; y: number; h: number; f: number; frame: Frame; hold: Frame | null; anim: string; t: number; seed: number; hpShown: number; maxShown: number; dead: number; tint: THREE.Color; flash: number; shake: number; lift: number; scale: number; sitting: boolean; big: number; moving: boolean; token: number; hits: number; rest: number; /** their hat is on the floor */ bare?: boolean }
 export type OverlayKind = 'move' | 'attack' | 'heal' | 'tele' | 'path' | 'area' | 'areaheal' | 'cursor' | 'exit' | 'select' | 'dim' | 'ping' | 'prop' | 'light';
 const OV: Record<OverlayKind, { c: number; fill: number; y: number; pulse?: number }> = { move: { c: 0x6ab8ff, fill: 0.3, y: 0.012 }, attack: { c: 0xff6a5a, fill: 0.24, y: 0.014 }, heal: { c: 0x7af0a0, fill: 0.26, y: 0.014 }, tele: { c: 0xffa030, fill: 0.42, y: 0.02, pulse: 5 }, path: { c: 0xffffff, fill: 0.5, y: 0.03 }, area: { c: 0xff4040, fill: 0.55, y: 0.034, pulse: 6 }, areaheal: { c: 0x50ffa0, fill: 0.5, y: 0.034, pulse: 6 }, cursor: { c: 0xfff2c0, fill: 0.06, y: 0.04 }, exit: { c: 0xffe09a, fill: 0.35, y: 0.02, pulse: 3 }, select: { c: 0xffe09a, fill: 0.2, y: 0.026, pulse: 4 }, dim: { c: 0x6ab8ff, fill: 0.1, y: 0.01 }, ping: { c: 0xffffff, fill: 0.5, y: 0.05, pulse: 10 }, light: { c: 0xfff8d8, fill: 0.65, y: 0.024, pulse: 4 }, prop: { c: 0xe8b860, fill: 0.12, y: 0.014 } };
 /** Characters never sink into the dark: whatever the light does, a good part of their own colour stays. */
@@ -137,7 +137,16 @@ export class World {
   private dropUnit(v: UnitView) { this.unitG.remove(v.root); v.geo.dispose(); (v.mesh.material as THREE.Material).dispose(); (v.xray.material as THREE.Material).dispose(); (v.ring.material as THREE.Material).dispose(); }
   removeUnit(id: string) { const v = this.units.get(id); if (!v) return; this.dropUnit(v); this.units.delete(id); }
   /** Refreshes looks after changing weapon or data. */
-  syncUnit(u: Unit) { const v = this.units.get(u.id); if (!v) return this.addUnit(u); v.u = u; const k = dressOf(u).key; if (k !== v.key) { v.key = k; v.sheet = sheetOf(u); const m = v.mesh.material as THREE.MeshLambertMaterial; m.map = v.sheet.map; m.emissiveMap = v.sheet.glow; (v.xray.material as THREE.MeshBasicMaterial).map = v.sheet.map; } return v; }
+  syncUnit(u: Unit) { const v = this.units.get(u.id); if (!v) return this.addUnit(u); v.u = u; const o = v.bare ? (bareOf(u) as Unit) || u : u, k = dressOf(o).key; if (k !== v.key) { v.key = k; v.sheet = sheetOf(o); const m = v.mesh.material as THREE.MeshLambertMaterial; m.map = v.sheet.map; m.emissiveMap = v.sheet.glow; (v.xray.material as THREE.MeshBasicMaterial).map = v.sheet.map; } return v; }
+  /** A snowball knocks off whatever they wear on their head. They pick it up a few seconds later. */
+  knock(v: UnitView, from: Pt) {
+    if (v.bare || v.npc || v.hold === 'down') return; const c = hatOf(v.u as Unit); if (!c) return; v.bare = true; this.syncUnit(v.u as Unit);
+    const t = texOf(c), m = new THREE.Mesh(new THREE.PlaneGeometry(c.width / PPU, c.height / PPU * YS), new THREE.MeshLambertMaterial({ map: t, alphaTest: 0.5, side: THREE.DoubleSide, emissive: 0x333344 })), dx = Math.sign(v.x - from.x) || 0, dz = Math.sign(v.y - from.y) || 0, n = Math.hypot(dx, dz) || 1, p = v.root.position.clone(), land = this.wx3(Math.round(v.x), Math.round(v.y)); let k = 0;
+    this.addDyn(m, dt => {
+      k += dt; const f = Math.min(1, k / 0.75), hop = f < 1 ? Math.sin(f * Math.PI) * 0.8 : 0, a = this.yaw + Math.PI / 4; m.position.set(p.x + (dx / n) * 0.42 * f, p.y + (1.45 * v.big) * (1 - f) + (land.y - p.y + 0.14) * f + hop, p.z + (dz / n) * 0.42 * f + 0.02); m.rotation.set(0, a, f < 1 ? f * Math.PI * 4 : 0);
+      if (k < 9 && this.units.get(v.id) === v) return true; m.geometry.dispose(); (m.material as THREE.Material).dispose(); t.dispose(); if (this.units.get(v.id) === v) { v.bare = false; this.syncUnit(v.u as Unit); this.parts.burst(v.root.position.x, v.root.position.y + 1.45 * v.big, v.root.position.z, 8, 0xfff4e0, { speed: 0.8, up: 0.9, life: 0.35, size: 0.06 }); } return false;
+    });
+  }
   private placeUnit(v: UnitView) { const p = this.wx3(v.x, v.y, v.h); v.root.position.set(p.x, p.y + v.lift, p.z); }
   snap(id: string, x: number, y: number, f?: number) { const v = this.units.get(id); if (!v || v.moving) return; v.x = x; v.y = y; v.h = this.heightAt(x, y); if (f !== undefined) v.f = f; this.placeUnit(v); }
   private updUnit(v: UnitView, dt: number) {

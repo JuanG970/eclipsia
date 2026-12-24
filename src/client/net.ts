@@ -5,7 +5,7 @@ import { cfg, saveCfg, View } from './game/app';
 declare const __BUILD__: string;
 
 export interface Handlers { joined(code: string, you: number): void; state(ev: Ev[], s: View): void; err(m: string): void; net(k: 'on' | 'lost'): void; full(code: string, slots: { i: number; name: string; online: boolean }[]): void; kicked(): void }
-export interface Link { a(a: Action): void; close(): void; free?(): void }
+export interface Link { a(a: Action): void; close(): void; free?(): void; poke?(): void }
 /** The server was updated while this page was open: load the new one, once. The room and the seat are remembered. */
 function fresh(b: string): boolean { try { if (sessionStorage.getItem('build') === b) return false; sessionStorage.setItem('build', b); } catch { return false; } location.reload(); return true; }
 
@@ -24,6 +24,7 @@ export class Online implements Link {
     this.away = 0; const ws = this.ws, t = Date.now(); if (ws.readyState !== 1) return; try { ws.send('{"t":"hi"}'); } catch { this.again(); return; } setTimeout(() => { if (ws === this.ws && this.last < t) this.again(); }, 2000);
   };
   private away = 0;
+  poke() { this.wake(); }
   private again() { this.away = 0; this.tries = 0; const old = this.ws; this.ws = null; try { old?.close(); } catch { /* already gone */ } if (this.code) this.on.net('lost'); this.open(); }
   private open() {
     if (this.dead) return; const ws = this.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`); this.last = Date.now(); let inside = false;

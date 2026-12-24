@@ -39,10 +39,11 @@ describe('gear and gold', () => {
   });
 });
 describe('saves', () => {
+  it('sending the same character again doesn’t take back being ready', () => { const { s, c } = started(); s.handle(0, { a: 'abandon' }); s.handle(1, { a: 'abandon' }); s.handle(0, { a: 'again' }); s.handle(1, { a: 'again' }); expect(c.stage).toBe('lobby'); const p = c.players[0]!, h = { ...p.hero! }; s.handle(0, { a: 'hero', hero: h }); s.handle(0, { a: 'comp', comp: p.comp! }); s.handle(0, { a: 'ready', v: true }); s.handle(0, { a: 'hero', hero: h }); expect(p.ready).toBe(true); s.handle(0, { a: 'hero', hero: { ...h, name: 'Other' } }); expect(p.ready).toBe(false); });
   it('a run continues the same after being saved and loaded', () => {
     const a = started(11), b = new Session(JSON.parse(JSON.stringify(a.c)), { emit: () => {}, save: () => {} });
     for (const s of [a.s, b]) { while (s.run.pending.length) { const p = s.run.pending[0]; s.handle(p.player, { a: 'pick', id: p.id, opt: p.options[0].id }); } s.handle(0, { a: 'exit', to: 'depart' }); const q = s.run.prompt; if (q) s.handle(1, { a: 'vote', id: q.id, opt: 'si' }); const w = s.run.prompt; if (w) [0, 1].forEach(p => s.handle(p, { a: 'vote', id: w.id, opt: w.options[0].id })); }
-    expect(a.s.run.place).toBe('dungeon'); const strip = (s: Session) => JSON.stringify({ ...s.run, stats: { ...s.run.stats, time: 0 } }); expect(strip(b)).toBe(strip(a.s));
+    expect(a.s.run.place).toBe('dungeon'); const strip = (s: Session) => JSON.stringify({ ...s.run, stats: { ...s.run.stats, time: 0, played: 0 } }); expect(strip(b)).toBe(strip(a.s));
   });
 });
 describe('whole runs', () => {

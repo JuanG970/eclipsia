@@ -19,7 +19,7 @@ const T: [string, () => boolean, string | (() => string)][] = [
   ['pesca', () => run()!.place === 'refuge' && !run()!.battle, () => `There’s a fishing rod by the water in every refuge. Tap it${G.solo ? '.' : ' and see which of you lands the biggest one.'}`],
   ['regalo', () => !G.solo && run()!.place === 'refuge' && run()!.area > 0, 'You can wrap something from the bag as a present for the other player. It comes out better than it went in.'],
   ['sellos', () => run()!.battle?.obj.k === 'seals' && !!B.me, 'Tap a seal to close it. Your character will walk over and spend their turn on it.'],
-  ['salidas', () => run()!.place === 'dungeon' && run()!.scene.cleared && !run()!.battle, 'Choose where to go next with the buttons below. The map shows what you already know.'],
+  ['salidas', () => run()!.place === 'dungeon' && run()!.scene.exits.length > 1 && run()!.scene.cleared && !run()!.battle, 'Choose where to go next with the buttons below. The map shows what you already know.'],
   ['conjunto', () => run()!.bag.filter(i => i).length > 6 && !run()!.battle, 'Check the bag. Glowing pieces are an upgrade for that character, and sets are worth far more together.'],
 ];
 let shown = 0, cur: HTMLElement | null = null, still: () => boolean = () => true;
