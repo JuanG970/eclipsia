@@ -1,4 +1,4 @@
-import { CHALLENGES, CONDS, ENEMIES, HATS, ITEMS, KEEPS, PROFS, REACTIONS, ROADS, SKILLS, SPECIES, TRAITS } from './content';
+import { CHALLENGES, CONDS, DARES, ENEMIES, HATS, ITEMS, KEEPS, PROFS, REACTIONS, ROADS, SKILLS, SPECIES, TRAITS } from './content';
 import events from './content/events.json';
 import story from './content/story.json';
 import type { Campaign, Item, Prompt, Run, Slot, Unit } from './types';
@@ -16,7 +16,7 @@ export function mend(c: Campaign): string[] {
   if (c.end?.gifts) c.end.gifts = c.end.gifts.filter(g => !g.item || !!ITEMS[g.item.id]); if (c.end?.keeps) c.end.keeps = c.end.keeps.filter(k => KEEPS[k]);
   if (!['lobby', 'run', 'end'].includes(c.stage) || (c.stage === 'run' && !c.run) || (c.stage === 'end' && !c.end)) { out.push('stage ' + c.stage); c.stage = 'lobby'; c.run = null; }
   const r = c.run; if (!r) return out; const item = (i?: Item) => !!i && !!ITEMS[i.id];
-  r.bag = keep(r.bag, item, 'item'); if (r.gifts) r.gifts = keep(r.gifts, g => item(g.item), 'gift'); for (const k of Object.keys(r.shop || {})) r.shop[k] = keep(r.shop[k], s => item(s.item), 'item for sale');
+  r.bag = keep(r.bag, item, 'item'); if (r.gifts) r.gifts = keep(r.gifts, g => item(g.item), 'gift'); if (r.dares) r.dares = keep(r.dares, d => !!DARES[d.id], 'dare'); for (const k of Object.keys(r.shop || {})) r.shop[k] = keep(r.shop[k], s => item(s.item), 'item for sale');
   r.units = keep(r.units, u => u.team === 0 || !!ENEMIES[u.prof], 'enemy'); for (const u of r.units) if (u.team === 0) mendUnit(u, out);
   if (r.road && !ROADS[r.road]) { out.push('road ' + r.road); delete r.road; } if (r.cast) r.cast = keep(r.cast, k => !!ENEMIES[k], 'enemy kind'); if (r.kept) r.kept = r.kept.filter(k => KEEPS[k]);
   const b = r.battle; if (b) {
@@ -27,8 +27,9 @@ export function mend(c: Campaign): string[] {
   if (r.prompt) { const q = promptOf(r, r.prompt); if (!q) { out.push('vote ' + r.prompt.title); dropPrompt(r); } else r.prompt = q; if (q?.duel && (!q.votes.every(Boolean) || !Array.isArray(q.duel.taps) || q.duel.taps.length !== q.votes.length || !(q.duel.ms > 0))) delete q.duel; }
   return out;
 }
-const known = (k: string, v: string) => (k === 'skill' ? !!SKILLS[v] : k === 'passive' ? !!TRAITS[v] : k === 'reaction' ? !!REACTIONS[v] : k === 'gear' ? !!ITEMS[v] : k === 'camp' ? CAMP.includes(v) : k === 'stat');
+const known = (k: string, v: string) => (k === 'skill' ? !!SKILLS[v] : k === 'passive' ? !!TRAITS[v] : k === 'reaction' ? !!REACTIONS[v] : k === 'gear' ? !!ITEMS[v] : k === 'dare' ? !!DARES[v] : k === 'camp' ? CAMP.includes(v) : k === 'stat');
 function mendUnit(u: Unit, out: string[]) {
+  if (u.comp && !story.companions.some(q => q.id === u.comp)) { out.push('companion ' + u.comp); u.comp = story.companions[0].id; }
   if (!PROFS[u.prof]) { out.push('profession ' + u.prof); u.prof = Object.keys(PROFS)[0]; } const P = PROFS[u.prof];
   for (const s of Object.keys(u.gear) as Slot[]) if (!u.gear[s] || !ITEMS[u.gear[s]!.id]) { out.push('gear ' + u.gear[s]?.id); delete u.gear[s]; } if (!u.gear.weapon) u.gear.weapon = { uid: 'w' + u.id, id: P.weapon };
   const n = u.known.length + u.skills.length; u.known = u.known.filter(s => SKILLS[s]); u.skills = u.skills.filter(s => SKILLS[s]); if (u.known.length + u.skills.length < n) out.push('skill of ' + u.name); if (!u.skills.length) { u.skills = [...P.start]; u.known = [...new Set([...u.known, ...P.start])]; }

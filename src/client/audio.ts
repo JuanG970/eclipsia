@@ -94,6 +94,8 @@ export class Synth {
 // ───────── sounds ─────────
 type S = Synth; const seq = (s: S, i: string, notes: number[], gap: number, v: number, d = 0.12, at = 0) => notes.forEach((m, k) => s.note(i, m, s.c.currentTime + at + k * gap, d, v)); const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const FX: Record<string, (s: S, p: number) => void> = {
+  sonajero: s => { for (let i = 0; i < 6; i++) { s.hiss(0.035, rnd(0.5, 0.9), 'bandpass', rnd(2200, 3600), 1800, { at: i * 0.075 }); s.tone('triangle', rnd(700, 1100), 500, 0.03, 0.06, { at: i * 0.075 + 0.02 }); } },
+  platos: s => { for (let i = 0; i < 5; i++) s.tone('triangle', rnd(1500, 2600), rnd(1300, 2000), 0.09, 0.07, { at: i * 0.12 + rnd(0, 0.04) }); seq(s, 'box', [72, 76, 79, 84], 0.12, 0.6); },
   palmada: s => { s.hiss(0.05, 1, 'bandpass', 1900, 900, { rev: 0.35 }); s.tone('square', 240, 90, 0.05, 0.2, { lp: 1400 }); seq(s, 'brass', [67, 74, 79], 0.07, 0.6); },
   elige: s => s.tone('triangle', 880, 990, 0.06, 0.16), confirma: s => seq(s, 'pulse', [76, 83], 0.055, 0.5, 0.06), atras: s => s.tone('triangle', 620, 440, 0.08, 0.16), fallo: s => { s.tone('square', 190, 150, 0.14, 0.12, { lp: 900 }); }, gira: s => s.hiss(0.16, 0.2, 'bandpass', 700, 2200),
   texto: s => s.tone('triangle', rnd(480, 560), 500, 0.035, 0.08), voz: s => { const b = rnd(260, 420); for (let i = 0; i < 4; i++) s.tone('square', b * rnd(0.9, 1.2), b * rnd(0.85, 1.15), 0.05, 0.05, { at: i * 0.065, lp: 1500 }); }, ping: s => seq(s, 'bell', [84, 91], 0.09, 0.7),

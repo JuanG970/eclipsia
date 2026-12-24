@@ -95,6 +95,50 @@
     "Placeholder line."
    ],
    "camp": "Placeholder campfire story."
+  },
+  {
+   "id": "comp_e",
+   "name": "Companion E",
+   "prof": "hechicero",
+   "species": "silicario",
+   "pronoun": "elle",
+   "what": "Placeholder.",
+   "tag": "Placeholder.",
+   "bio": "Placeholder.",
+   "look": {
+    "species": "silicario",
+    "skin": 0,
+    "hair": 0,
+    "hairColor": 0,
+    "c1": 0,
+    "c2": 1
+   },
+   "talk": [
+    "Placeholder line."
+   ],
+   "camp": "Placeholder campfire story."
+  },
+  {
+   "id": "comp_f",
+   "name": "Companion F",
+   "prof": "picaro",
+   "species": "aeritho",
+   "pronoun": "elle",
+   "what": "Placeholder.",
+   "tag": "Placeholder.",
+   "bio": "Placeholder.",
+   "look": {
+    "species": "aeritho",
+    "skin": 0,
+    "hair": 0,
+    "hairColor": 0,
+    "c1": 0,
+    "c2": 1
+   },
+   "talk": [
+    "Placeholder line."
+   ],
+   "camp": "Placeholder campfire story."
   }
  ],
  "refuges": [
@@ -369,6 +413,44 @@
    "one": "Sample rule for one.",
    "done": "Sample success",
    "doneSub": "Sample effect."
+  },
+  "shake": {
+   "first": [
+    "Sample sound."
+   ],
+   "weapon": "A sample weapon sound.",
+   "head": "A sample head sound.",
+   "body": "A sample body sound.",
+   "charm": "A sample charm sound.",
+   "use": "A sample item sound.",
+   "more": [
+    "Sample line about {who}."
+   ]
+  },
+  "dinner": [
+   {
+    "name": "Sample dinner 1",
+    "price": 60,
+    "hp": 3,
+    "line": "Sample dinner line."
+   },
+   {
+    "name": "Sample dinner 2",
+    "price": 100,
+    "hp": 4,
+    "line": "Sample dinner line."
+   },
+   {
+    "name": "Sample dinner 3",
+    "price": 140,
+    "hp": 6,
+    "line": "Sample dinner line."
+   }
+  ],
+  "boot": {
+   "title": "Sample contest",
+   "end": "{who} lost.",
+   "none": "A tie."
   }
  },
  "toys": {},
@@ -471,6 +553,21 @@
      "line": "Another sample fish."
     }
    ]
+  ]
+ },
+ "peddler": {
+  "name": "Peddler",
+  "look": {
+   "species": "nocthar",
+   "skin": 0,
+   "hair": 0,
+   "hairColor": 0,
+   "c1": 0,
+   "c2": 1
+  },
+  "prof": "picaro",
+  "lines": [
+   "Placeholder line."
   ]
  }
 }

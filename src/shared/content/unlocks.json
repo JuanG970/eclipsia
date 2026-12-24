@@ -6,5 +6,8 @@
 {"id":"botiquin","name":"First aid kit","desc":"Every run starts with 2 potions and a feather.","cost":25},
 {"id":"herencia","name":"Extra gear","desc":"Pick one more piece of gear at the start.","cost":60},
 {"id":"mapa","name":"Full map","desc":"The map of every area is complete from the start.","cost":35},
-{"id":"farol","name":"Second wind","desc":"Once per run, when everybody falls, you get back up.","cost":70}
+{"id":"farol","name":"Second wind","desc":"Once per run, when everybody falls, you get back up.","cost":70},
+{"id":"comp_e","name":"Companion E","desc":"New companion.","cost":60,"comp":"comp_e"},
+{"id":"comp_f","name":"Companion F","desc":"New companion.","cost":60,"comp":"comp_f"},
+{"id":"libro","name":"Extra lesson","desc":"Each hero starts with a skill from another trade.","cost":55}
 ]

@@ -1,0 +1,14 @@
+[
+{"id": "dare1", "name": "Dare 1", "desc": "Sample dare about toss.", "k": "toss", "n": 2, "icon": "toss"},
+{"id": "dare2", "name": "Dare 2", "desc": "Sample dare about push.", "k": "push", "n": 1, "icon": "pit"},
+{"id": "dare3", "name": "Dare 3", "desc": "Sample dare about kills.", "k": "kills", "n": 4, "icon": "skull"},
+{"id": "dare4", "name": "Dare 4", "desc": "Sample dare about snowfight.", "k": "snowfight", "n": 3, "icon": "snow", "duo": true},
+{"id": "dare5", "name": "Dare 5", "desc": "Sample dare about pinz.", "k": "pinz", "n": 3, "icon": "link"},
+{"id": "dare6", "name": "Dare 6", "desc": "Sample dare about falls.", "k": "falls", "n": 0, "icon": "boots"},
+{"id": "dare7", "name": "Dare 7", "desc": "Sample dare about broke.", "k": "broke", "n": 4, "icon": "bomb"},
+{"id": "dare8", "name": "Dare 8", "desc": "Sample dare about duo.", "k": "duo", "n": 1, "icon": "star"},
+{"id": "dare9", "name": "Dare 9", "desc": "Sample dare about cheer.", "k": "cheer", "n": 3, "icon": "smile", "duo": true},
+{"id": "dare10", "name": "Dare 10", "desc": "Sample dare about snack.", "k": "snack", "n": 0, "icon": "cookie"},
+{"id": "dare11", "name": "Dare 11", "desc": "Sample dare about chest.", "k": "chest", "n": 1, "icon": "coin", "duo": true},
+{"id": "dare12", "name": "Dare 12", "desc": "Sample dare about taken.", "k": "taken", "n": 40, "icon": "shield"}
+]

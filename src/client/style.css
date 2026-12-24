@@ -174,3 +174,6 @@ body.pescando #abajo{visibility:hidden}.aviso.logro{border-color:#ffd76a;backgro
 @media (max-height:520px) and (orientation:landscape){.choca{left:auto;right:calc(var(--sr) + min(430px,56vw) + 14px);bottom:16px;transform:none;width:104px;height:104px;animation:pulso .5s infinite alternate}.choca.si{animation:none;opacity:0;transition:opacity .4s}.duelo .ventana{max-width:640px;display:grid;grid-template-columns:1fr 1fr;gap:6px}.duelo h2,.duelo .farol,.duelo p{grid-column:1/-1}.duelo .farol{height:104px}.duelo h2{margin:0}}
 @media (prefers-reduced-motion:reduce){.choca,button.regalo .ico,.duelo[data-f=lit] .farol i{animation:none}}
 @media (max-height:640px) and (orientation:portrait){.choca{bottom:calc(var(--sb) + 64px);width:116px;height:116px}}
+.extras{display:grid;gap:5px;margin-bottom:8px}.articulo.extra{border-color:#a8792f;background:linear-gradient(100deg,#2f2216,#1a1330);grid-column:1/-1}.nombres{display:grid;gap:5px}
+.jugada{display:flex;justify-content:center;margin:2px 0 6px}.nombres+.boton,.lista+.boton{margin-top:8px}
+@media (max-width:350px){#sala .pestanas button{font-size:17px}}

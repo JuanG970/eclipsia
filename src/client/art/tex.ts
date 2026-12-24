@@ -4,21 +4,24 @@ import { person, FRAMES, FW, FH, FOOT, CX, Dress, Frame } from './people';
 import { beast, beastSize } from './beasts';
 import { TOPS, TS, tileSide, tileTop } from './scenery';
 import { ITEMS, SETS } from '../../shared/content';
+import story from '../../shared/content/story.json';
 import type { Npc, Unit } from '../../shared/types';
 export function canvasOf(p: Pix, glow = false): HTMLCanvasElement { const c = document.createElement('canvas'); c.width = p.w; c.height = p.h; c.getContext('2d')!.putImageData(new ImageData((glow ? p.glowRgba() : p.rgba()) as any, p.w, p.h), 0, 0); return c; }
 export function texOf(c: HTMLCanvasElement, srgb = true): THREE.CanvasTexture { const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; }
 export interface Sheet { map: THREE.Texture; glow: THREE.Texture; w: number; h: number; foot: number; cx: number; alpha: Uint8Array; tw: number; th: number; canvas: HTMLCanvasElement }
 const sheets = new Map<string, Sheet>();
 const ENEMY_WEAPON: Record<string, string> = { espadachin: 'sword', arquero: 'bow', guardian: 'spear', hechicero: 'staff', sanador: 'scepter', explorador: 'machete', picaro: 'dagger', alquimista: 'flask', geomante: 'staff', cronoguardian: 'sword', armonista: 'lute' };
+/** Two companions are not exactly people. They keep a person's looks in their data, for whoever doesn't know them. */
+export const COMP_ART: Record<string, string> = Object.fromEntries((story.companions as { id: string; art?: string }[]).flatMap(c => c.art ? [[c.id, c.art]] : []));
 /** Describes how a unit or villager should be drawn. */
 export function dressOf(u: Partial<Unit> & Partial<Npc>): { key: string; dress?: Dress; beast?: string } {
   if (u.sprite?.startsWith('h:')) { const [, pr, sp, c] = u.sprite.split(':'), n = +c; const d: Dress = { look: { species: sp, skin: n % 5, hair: (n * 3) % 8, hairColor: n % 8, c1: 7, c2: n % 10 }, prof: pr, weapon: ENEMY_WEAPON[pr], metal: '#c87a6a' }; return { key: u.sprite, dress: d }; }
-  if (u.sprite) return { key: u.sprite, beast: u.sprite };
-  const L = u.look!, w = u.gear?.weapon ? ITEMS[u.gear.weapon.id] : null, wi = w ? w.icon : u.gear ? 'dagger' : '', metal = w?.set ? SETS[w.set].color : undefined;
+  const own = u.sprite || COMP_ART[(u as Unit).comp || '']; if (own) return { key: own, beast: own };
+  const L = (u as Unit).boot ? { ...u.look!, hat: 'boot' } : u.look!, w = u.gear?.weapon ? ITEMS[u.gear.weapon.id] : null, wi = w ? w.icon : u.gear ? 'dagger' : '', metal = w?.set ? SETS[w.set].color : undefined;
   return { key: ['p', u.prof, L.species, L.skin, L.hair, L.hairColor, L.c1, L.c2, wi, metal || '', L.hat || ''].join('|'), dress: { look: L, prof: u.prof!, weapon: wi, metal } };
 }
 /** The same person without anything on their head. Animals and those who wear nothing give nothing. */
-export const bareOf = (u: Partial<Unit> & Partial<Npc>): Partial<Unit> | null => (u.look && !u.sprite ? { ...u, look: { ...u.look, hat: 'none' } } : null);
+export const bareOf = (u: Partial<Unit> & Partial<Npc>): Partial<Unit> | null => (u.look && !u.sprite && !COMP_ART[(u as Unit).comp || ''] ? { ...u, boot: undefined, look: { ...u.look, hat: 'none' } } : null);
 /** Only what somebody wears on their head, cut out by comparing the two drawings. */
 export function hatOf(u: Partial<Unit> & Partial<Npc>): HTMLCanvasElement | null {
   const n = bareOf(u); if (!n) return null; const a = sheetOf(u), b = sheetOf(n), g = (c: HTMLCanvasElement) => c.getContext('2d')!.getImageData(0, 0, a.w, a.h), p = g(a.canvas), q = g(b.canvas); let x0 = a.w, y0 = a.h, x1 = -1, y1 = -1;

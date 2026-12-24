@@ -7,6 +7,8 @@ import { bite, caught } from '../ui/fish';
 import { wins } from '../ui/dom';
 import { verdict } from '../ui/duel';
 import { highFive, slap } from '../ui/five';
+import { moveName } from '../ui/bits';
+import { struck } from '../ui/naming';
 import { banner, cine, curtain, cutin, toast, wave } from '../ui/show';
 import { arc, freeze, hop, lunge, pace, pose, slide, tween, wait, walk } from './anim';
 import { cfg, G, run, View } from './app';
@@ -58,7 +60,7 @@ export class Director {
         if (v.team === 1 || v.owner !== G.you) this.follow(p); await walk(w, e.u, e.path, 7.5, () => sfx('paso', 0.5)); v.f = e.f; return; }
       case 'face': if (v) v.f = e.f; return;
       case 'act': return DUOS[e.skill] && v && this.mate ? this.together(e, v, this.mate) : this.act(e, v);
-      case 'duo': { const m = w.units.get(e.by); if (!v || !m) return; this.mate = m; w.clearOverlays(['move', 'attack', 'path', 'select', 'cursor', 'dim', 'heal', 'areaheal']); for (const q of [v, m]) { pose(q, 'cast', 1.6); fx.ring(w, q, q.owner ? 0x58d0ff : 0xffc850, 1.6, 0.6); fx.sparkle(w, q, q.owner ? 0x9ae0ff : 0xffe08a, 16); } duck(0.25, 2.2); sfx('junta'); if (navigator.vibrate) navigator.vibrate([20, 40, 20]); highFive(); await wait(cutin(v.u as Unit, m.u as Unit, DUOS[e.skill].name)); return; }
+      case 'duo': { const m = w.units.get(e.by); if (!v || !m) return; this.mate = m; w.clearOverlays(['move', 'attack', 'path', 'select', 'cursor', 'dim', 'heal', 'areaheal']); for (const q of [v, m]) { pose(q, 'cast', 1.6); fx.ring(w, q, q.owner ? 0x58d0ff : 0xffc850, 1.6, 0.6); fx.sparkle(w, q, q.owner ? 0x9ae0ff : 0xffe08a, 16); } duck(0.25, 2.2); sfx('junta'); if (navigator.vibrate) navigator.vibrate([20, 40, 20]); highFive(); struck(e.skill); await wait(cutin(v.u as Unit, m.u as Unit, moveName(e.skill))); return; }
       case 'five': { const m = w.units.get(e.by); slap(); if (!v || !m) return; sfx('palmada'); for (const q of [v, m]) { void hop(q, 1); fx.sparkle(w, q, q.owner ? 0x9ae0ff : 0xffe08a, 18); floatText(q.id, 'High five!', 'bien'); } if (navigator.vibrate) navigator.vibrate(40); return; }
       case 'duel': await verdict(e, wait); return;
       case 'dmg': { if (!v) return; v.hpShown = e.hp; if (!e.n) return; const el = e.el as string | undefined; floatText(e.u, String(e.n), e.crit ? 'crit' : 'dano', e.crit ? undefined : v.team === 0 ? '#ff9c90' : DMG[el || ''] || '#fff6e0'); pose(v, 'hurt', 0.28); v.flash = 1; v.shake = 0.25; sfx(e.crit ? 'critico' : 'golpe'); freeze(e.crit ? 0.11 : 0.05); const p = { x: v.x, y: v.y }; if (el && !['fall', 'poison', 'fuego', 'hielo', 'rayo', 'luz', 'sombra', 'tierra', 'viento'].includes(el)) fx.puff(w, p, 0xffffff); else fx.puff(w, p, e.crit ? 0xffe070 : 0xfff0d0, e.crit ? 22 : 9, { speed: e.crit ? 4 : 2.4, up: 1.6, life: 0.35, size: 0.075 });
@@ -111,6 +113,8 @@ export class Director {
     sfx('explosion'); fx.boom(w, v); fx.beam(w, v, 0xfff0b0, 1.3, 2.4); fx.ring(w, v, 0xffe8a0, 3.4, 0.7); if (!cfg.calm) { w.flashScreen(0xfff8e0, 0.75); w.shakeAmt = 0.5; if (navigator.vibrate) navigator.vibrate([40, 60, 120]); } fx.sparkle(w, v, 0xffe070, 60);
   }
   private async fx(k: string, p: Pt) { const w = G.world; if (k === 'duet') { fx.ring(w, p, 0xffc850, 1.5, 0.45); fx.ring(w, p, 0x58d0ff, 1, 0.45); fx.sparkle(w, p, 0xffe8b0, 14); sfx('duo'); return; } if (k === 'light') { fx.beam(w, p, 0xffe070, 1.1, 1.6); fx.sparkle(w, p, 0xffe070, 24); sfx('luz'); if (!cfg.calm) w.flashScreen(0xfff4d0, 0.3); await wait(0.12); return; } if (k === 'level') { fx.beam(w, p, 0xffe070, 0.8, 1); fx.sparkle(w, p, 0xffe070, 22); fx.ring(w, p, 0xffe070, 1.2, 0.5); return; }
+    if (k === 'shake') { const v = [...w.units.values()].find(q => Math.round(q.x) === p.x && Math.round(q.y) === p.y); if (v) { v.shake = 0.45; pose(v, 'cast', 0.5); } sfx('sonajero'); return; }
+    if (k === 'dinner') { sfx('platos'); for (const v of w.units.values()) if (v.team === 0 && !v.npc) { v.sitting = true; v.rest = 7; fx.sparkle(w, v, 0xffd0a0, 10); } return; }
     if (k.startsWith('toy:')) { const o = k.slice(4); if (o === 'snowman') { sfx('cinta'); fx.puff(w, p, 0xffffff, 26, { speed: 1.8, up: 2.2, size: 0.12, grav: 4 }); } else if (o === 'well') { sfx('hielo'); fx.puff(w, p, 0x9ad8ff, 18, { speed: 1, up: 3, grav: 6, size: 0.09 }); } else if (o === 'xmas') { sfx('cascabel'); for (const c of [0xff6a5a, 0xffe070, 0x7af0a0, 0x7ac8ff]) fx.sparkle(w, p, c, 9); } else { sfx('cascabel'); fx.sparkle(w, p, 0xffe070, 20); } return; }
     if (k === 'boom') { sfx('explosion'); fx.boom(w, p); await wait(0.15); } else if (k === 'bolt') { sfx('rayo'); fx.bolt(w, p); await wait(0.1); } else if (k === 'burst') { sfx('cristal'); fx.beam(w, p, 0xc8b0ff, 0.4, 1.2); fx.puff(w, p, 0xd8c0ff, 24, { speed: 3.4, up: 2.4 }); await wait(0.12); } else if (k === 'blink') { sfx('sombra'); fx.puff(w, p, 0x6a30b0, 20, { grav: -1 }); } else if (k.startsWith('tele:')) { fx.hitFx(w, p, k.slice(5) || 'tierra'); } else if (k.startsWith('set:')) { sfx('set'); await fx.setFx(w, p, parseInt(SETS[k.slice(4)].color.slice(1), 16)); } }
   private async act(e: Extract<Ev, { e: 'act' }>, v?: ReturnType<typeof G.world.units.get>) {

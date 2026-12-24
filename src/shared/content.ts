@@ -12,6 +12,7 @@ import roads from './content/roads.json';
 import hats from './content/hats.json';
 import keeps from './content/keepsakes.json';
 import duos from './content/duos.json';
+import dares from './content/dares.json';
 import type { ItemDef, ProfDef, SetDef, SkillDef, SpeciesDef, TraitDef, Stats } from './types';
 
 export interface EnemyDef {
@@ -36,6 +37,8 @@ export const ROADS = idx<{ id: string; cond: string; name: string; text: string;
 export const HATS = idx<{ id: string; name: string }>(hats);
 /** Goals that a group keeps for good. `k` and `n` count something over one run; the others are given out by name. */
 export const KEEPS = idx<{ id: string; name: string; desc: string; icon: string; k?: string; n?: number; hat?: string; /** only makes sense with somebody else */ duo?: boolean }>(keeps);
+/** What players may ask of each other between two refuges. `k` counts something over the run; `n` is how much more of it is needed, and 0 means none at all. */
+export const DARES = idx<{ id: string; name: string; desc: string; k: string; n: number; icon: string; duo?: boolean }>(dares);
 export const CHALLENGES = idx<{ id: string; name: string; desc: string }>(challenges);
 export const PERSONALITIES: Record<string, { name: string; desc: string }> = {
   valiente: { name: 'Brave', desc: '+1 strength. You jump in first and ask later.' },

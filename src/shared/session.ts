@@ -1,6 +1,6 @@
 import { enemyPhase, setSpawner, spawn, tickSurfaces } from './ai';
 import { act, addStatus, alive, breakProp, Ctx, heal, maxHp, maxMp, moveRange, moveUnit, nearestFree, hurt, rank, revive, setCounts, setTile, SPARK, startPhase, stats, endPhase, stepOn, toss, useItem, validAct, validToss } from './combat';
-import { BACKGROUNDS, CHALLENGES, CONDS, DUOS, ENEMIES, gender, HATS, ITEMS, KEEPS, PERSONALITIES, PROFS, REACTIONS, ROADS, SETS, SKILLS, SPECIES, TRAITS } from './content';
+import { BACKGROUNDS, CHALLENGES, CONDS, DARES, DUOS, ENEMIES, gender, HATS, ITEMS, KEEPS, PERSONALITIES, PROFS, REACTIONS, ROADS, SETS, SKILLS, SPECIES, TRAITS } from './content';
 import events from './content/events.json';
 import { BOSS_IDS, bossGuards, callSpots, settleSpots, prepareBoss } from './content/bosses';
 import story from './content/story.json';
@@ -9,10 +9,10 @@ import { at, BREAKABLE, dirTo, DIRS, dist, flood, key, pathOf, walkable } from '
 import { buildRoom, closeSpots, enemySpots, genFloor, refugeScene } from './mapgen';
 import { dropPrompt } from './mend';
 import { hashStr, Rng } from './rng';
-import type { Action, Battle, Campaign, EndInfo, Ev, HeroDef, Item, Npc, Pending, PlayerSlot, Prompt, Pt, Run, Scene, Slot, Stat, Stats, Unit } from './types';
+import type { Action, Battle, Campaign, Dare, EndInfo, Ev, HeroDef, Item, Npc, Pending, PlayerSlot, Prompt, Pt, Run, Scene, Slot, Stat, Stats, Unit } from './types';
 
 export const SAVE_VERSION = 1;
-export const UNLOCKS: Record<string, { id: string; name: string; desc: string; cost: number; prof?: string }> = Object.fromEntries((unlocks as any[]).map(u => [u.id, u]));
+export const UNLOCKS: Record<string, { id: string; name: string; desc: string; cost: number; prof?: string; comp?: string }> = Object.fromEntries((unlocks as any[]).map(u => [u.id, u]));
 export const MAX_ACTIVE = 4;
 /** A name that fits. Counted in letters, so an emoji is never cut in half. */
 export const short = (s: unknown, n = 16) => [...String(s || '').trim()].slice(0, n).join('').trim();
@@ -47,7 +47,7 @@ export class Session {
   }
   /** Doing things for each other fills the gauge they share. It keeps between fights. */
   private charge(n: number) { const r = this.run, was = r.spark || 0; if (!r.battle || was >= SPARK) return; r.spark = Math.min(SPARK, was + n); if (r.spark >= SPARK) this.ev.push({ e: 'toast', text: r.solo ? 'You’re in step. Two of your people can strike as one' : 'You’re in step. The two of you can strike as one', icon: 'link' }); }
-  private count(p: number, k: string, n: number, max = false, quiet = false) { if (CHARGE[k] && !quiet) this.charge(CHARGE[k]); const b = ((this.run.stats.by ??= {})[p] ??= {}); b[k] = max ? Math.max(b[k] || 0, n) : (b[k] || 0) + n; for (const d of Object.values(KEEPS)) if (d.k === k && Object.values(this.run.stats.by).reduce((s, q) => (max ? Math.max(s, q[k] || 0) : s + (q[k] || 0)), 0) >= d.n!) this.keep(d.id); }
+  private count(p: number, k: string, n: number, max = false, quiet = false) { if (CHARGE[k] && !quiet) this.charge(CHARGE[k]); const b = ((this.run.stats.by ??= {})[p] ??= {}); b[k] = max ? Math.max(b[k] || 0, n) : (b[k] || 0) + n; for (const d of Object.values(KEEPS)) if (d.k === k && Object.values(this.run.stats.by).reduce((s, q) => (max ? Math.max(s, q[k] || 0) : s + (q[k] || 0)), 0) >= d.n!) this.keep(d.id); this.dared(p, k); }
   /** A keepsake belongs to the whole group and is found once. Each one leaves a few echoes, and some come with a hat. */
   private keep(id: string) {
     const m = this.c.meta, d = KEEPS[id]; if (!d || m.keeps?.includes(id)) return; (m.keeps ??= []).push(id); (this.run.kept ??= []).push(id); m.ecos += KEEP_ECHOES;
@@ -60,7 +60,7 @@ export class Session {
   private cheer(p: number) {
     const r = this.run, b = r.battle; if (!b || b.phase !== 0 || this.c.solo || b.cheered?.includes(p) || r.units.some(u => u.team === 0 && u.owner === p && alive(u) && !u.acted)) return;
     const to = r.units.filter(u => u.team === 0 && u.owner !== p && alive(u) && !u.acted).sort((x, y) => +(y.kind === 'hero') - +(x.kind === 'hero'))[0]; if (!to) return;
-    (b.cheered ??= []).push(p); addStatus(this.ctx(), to, 'cheer', 1);
+    (b.cheered ??= []).push(p); this.count(p, 'cheer', 1); addStatus(this.ctx(), to, 'cheer', 1);
   }
   private snap = ''; private seen = 0;
   /** An absent player's units may be led by whoever is still here. */
@@ -103,7 +103,7 @@ export class Session {
   /** A half-done action would leave the fight stuck, so everything goes back to how it was before it. */
   private restore() { const c = this.c as any, o = JSON.parse(this.snap); for (const k of Object.keys(c)) if (!(k in o)) delete c[k]; Object.assign(c, o); this.ev = []; }
   private dispatch(p: number, s: PlayerSlot, a: Action, u?: Unit): string | null {
-    const c = this.c; if (s.resting && !['chat', 'rest', 'emote', 'ping', 'snow', 'clap'].includes(a.a)) s.resting = false;
+    const c = this.c; if (s.resting && !['chat', 'rest', 'emote', 'ping', 'snow', 'clap', 'shake'].includes(a.a)) s.resting = false;
     switch (a.a) {
       case 'chat': { const t = String(a.text || '').slice(0, 200).trim(); if (!t) return 'Empty'; c.chat.push({ p, text: t }); c.chat = c.chat.slice(-60); if (c.run) { const h = this.hero(p); if (h) this.ev.push({ e: 'say', u: h.id, text: t }); } return null; }
       case 'rest': s.resting = !!a.v; if (c.run && !c.solo && c.players.every(q => q?.resting && q.online)) this.keep('quiet'); return null;
@@ -113,6 +113,8 @@ export class Session {
       case 'ping': this.ev.push({ e: 'ping', x: a.x | 0, y: a.y | 0, p }); return null;
       case 'snow': return this.snow(p, a.u);
       case 'clap': return this.clap(p);
+      case 'shake': return this.shake(p, a.id);
+      case 'name': { if (!DUOS[a.skill]) return 'There’s no such move'; const t = short(a.text, 22); (c.meta.names ??= {})[a.skill] = t; if (!t) delete c.meta.names[a.skill]; this.ev.push({ e: 'toast', text: t ? `${s.name} named it: ${t}` : `${DUOS[a.skill].name} has its old name back`, icon: 'star' }); return null; }
       case 'duel': return this.duel(p, a.ms);
     }
     if (c.stage === 'lobby') return this.lobby(p, s, a);
@@ -150,7 +152,7 @@ export class Session {
       const was = JSON.stringify(s.hero); s.hero = { name: n, pronoun: (['el', 'ella', 'elle'] as const).includes(h.pronoun) ? h.pronoun : 'elle', prof: h.prof, personality: h.personality, background: h.background, look: { species: h.look.species, skin: k(h.look.skin, 7), hair: k(h.look.hair, 7), hairColor: k(h.look.hairColor, 9), c1: k(h.look.c1, 9), c2: k(h.look.c2, 9), ...(h.look.hat && hatOpen(c.meta, h.look.hat) ? { hat: h.look.hat } : {}) } };
       if (JSON.stringify(s.hero) !== was) s.ready = false; return null;
     }
-    if (a.a === 'comp') { if (!COMPS[a.comp]) return 'That doesn’t exist'; const free = (id: string) => !c.players.some((q, i) => i !== p && q?.comp === id), id = free(a.comp) ? a.comp : a.any ? Object.keys(COMPS).find(free) : null; if (!id) return 'They’re already going with the other player'; s.comp = id; s.ready = false; return null; }
+    if (a.a === 'comp') { if (!COMPS[a.comp]) return 'That doesn’t exist'; if (!compOpen(c.meta, a.comp)) return 'They’re not ready to come yet'; const free = (id: string) => compOpen(c.meta, id) && !c.players.some((q, i) => i !== p && q?.comp === id), id = free(a.comp) ? a.comp : a.any ? Object.keys(COMPS).find(free) : null; if (!id) return 'They’re already going with the other player'; s.comp = id; s.ready = false; return null; }
     if (a.a === 'ready') {
       if (a.v && (!s.hero || !s.comp)) return 'Create your character and pick a companion first'; s.ready = !!a.v;
       if (c.players.every(q => q && q.ready && q.hero && q.comp)) this.startRun();
@@ -172,11 +174,11 @@ export class Session {
     const r = c.run, un = c.meta.unlocks; c.stage = 'run';
     c.players.forEach((s, i) => { if (!s) return; s.ready = false; const h = s.hero!; r.units.push(this.heroUnit(h, i, 'hero')); if (h.background === 'aldea') this.give('pocion', 2); if (h.background === 'caravana') r.gold += 40; if (h.background === 'templo') this.give('pluma'); if (h.background === 'feria') { this.give('petardo', 2); this.give('galleta'); } });
     c.players.forEach((s, i) => { if (!s) return; const d = COMPS[s.comp!]; r.units.push(this.heroUnit({ ...d }, i, 'comp', d.id)); });
-    if (c.solo) { const o = this.rng.pick(Object.keys(COMPS).filter(k => k !== c.players[0]!.comp)); r.units.push(this.heroUnit({ ...COMPS[o] }, 0, 'comp', o)); }
+    if (c.solo) { const o = this.rng.pick(Object.keys(COMPS).filter(k => compOpen(c.meta, k) && k !== c.players[0]!.comp)); r.units.push(this.heroUnit({ ...COMPS[o] }, 0, 'comp', o)); }
     this.give('pocion', 2); if (un.includes('bolsa')) r.gold += 50; if (un.includes('botiquin')) { this.give('pocion', 2); this.give('pluma'); }
     r.flags.fav = this.rng.int(0, 1023);
     this.enterRefuge(0);
-    c.players.forEach((s, i) => { if (s) { this.relic(i, story.texts.gift); if (un.includes('herencia')) this.relic(i, story.texts.trunk); } });
+    c.players.forEach((s, i) => { if (s) { this.relic(i, story.texts.gift); if (un.includes('herencia')) this.relic(i, story.texts.trunk); if (un.includes('libro')) this.borrow(i); } });
     this.ev.push({ e: 'cine', lines: story.intro as any });
     r.journal.push(story.texts.start);
   }
@@ -193,6 +195,32 @@ export class Session {
     const ids: string[] = []; while (ids.length < 3) ids.push(this.rollGear(p, ids));
     const h = this.hero(p); this.run.pending.push({ id: this.uid('p'), player: p, unit: h.id, kind: 'relic', title, options: ids.map(id => ({ id, k: 'gear', v: id, name: ITEMS[id].name, desc: ITEMS[id].desc, icon: ITEMS[id].icon })) });
   }
+  /** A skill from somebody else's trade, for runs that start differently. */
+  private borrow(p: number) {
+    const h = this.hero(p), d = PROFS[h.prof], phys = d.base.str! > d.base.mag!, un = this.c.meta.unlocks, pool = Object.values(PROFS).filter(q => q.id !== d.id && (!q.unlock || un.includes(q.id))).flatMap(q => q.skills.filter(s => !h.known.includes(s)).map(s => ({ w: q.base.str! > q.base.mag! === phys ? 3 : 1, v: s }))), out: string[] = [];
+    while (out.length < 3 && pool.length) { const v = this.rng.weighted(pool); out.push(v); pool.splice(pool.findIndex(q => q.v === v), 1); }
+    this.run.pending.push({ id: this.uid('p'), player: p, unit: h.id, kind: 'level', title: UNLOCKS.libro.name, options: out.map(s => ({ id: 's_' + s, k: 'skill', v: s, name: SKILLS[s].name, desc: SKILLS[s].desc, icon: SKILLS[s].icon })) });
+  }
+  // ───────── dares ─────────
+  /** Each player picks something for the other one to do before the next refuge. */
+  private askDares() {
+    const r = this.run, c = this.c; r.dares = [];
+    c.players.forEach((s, i) => { if (!s) return; const l = this.rng.shuffle(Object.values(DARES).filter(d => !(c.solo && d.duo) && !r.flags['dare_' + d.id])).slice(0, 3), to = c.players[c.solo ? i : 1 - i]; l.forEach(d => { r.flags['dare_' + d.id] = 1; });
+      if (l.length) r.pending.push({ id: this.uid('p'), player: i, unit: this.hero(i).id, kind: 'dare', title: c.solo ? 'Dare yourself' : `A dare for ${to!.name}`, options: l.map(d => ({ id: d.id, k: 'dare', v: d.id, name: d.name, desc: d.desc, icon: d.icon })) }); });
+  }
+  private done(p: number, k: string) { return this.run.stats.by?.[p]?.[k] || 0; }
+  private dare(by: number, id: string) {
+    const r = this.run, c = this.c, d = DARES[id], to = c.solo ? by : 1 - by, n = (i: number) => c.players[i]!.name; r.dares = [...(r.dares || []).filter(q => q.to !== to), { by, to, id, at: this.done(to, d.k) }];
+    this.ev.push({ e: 'toast', text: c.solo ? `${d.name}. ${d.desc}` : `${n(by)} dares ${n(to)}: ${d.desc}`, icon: d.icon }); r.journal.push(c.solo ? `You dared yourself: ${d.desc}` : `${n(by)} dared ${n(to)}: ${d.desc}`);
+  }
+  /** Something was counted, and it may be what somebody was dared to do. Or not to do. */
+  private dared(p: number, k: string) {
+    for (const q of this.run.dares || []) { const d = DARES[q.id]; if (q.end || q.to !== p || d?.k !== k) continue; const n = this.done(p, k) - q.at; if (n <= 0) continue;
+      if (!d.n) { q.end = 'lost'; this.ev.push({ e: 'toast', text: `So much for that dare: ${d.name}`, icon: d.icon }); } else if (n >= d.n) this.dareWon(q); else if (d.n < 10) this.ev.push({ e: 'toast', text: `${d.name}: ${n} of ${d.n}`, icon: d.icon }); }
+  }
+  private dareWon(q: Dare) { const r = this.run, d = DARES[q.id], g = 25 + r.area * 15; q.end = 'done'; r.gold += g; this.c.meta.ecos += DARE_ECHOES; this.ev.push({ e: 'toast', text: `${this.c.players[q.to]!.name} did it: ${d.name}. +${g} gold and ${DARE_ECHOES} echoes`, icon: d.icon, keep: 'dare' }); this.count(q.to, 'dare', 1); }
+  /** The things they had to avoid count once the road is behind them. */
+  private settleDares() { for (const q of this.run.dares || []) if (!q.end && DARES[q.id] && !DARES[q.id].n) this.dareWon(q); }
   private clampUnit(u: Unit) { u.hp = Math.min(u.hp, maxHp(u)); u.mp = Math.min(u.mp, maxMp(u)); }
   // ───────── places ─────────
   private place(sc: Scene) {
@@ -201,8 +229,8 @@ export class Session {
     r.units.forEach(u => { const o = sc.exits[0]; if (o) u.f = dirTo(u, sc.map ? { x: Math.floor(sc.map.w / 2), y: Math.floor(sc.map.h / 2) } : o); });
   }
   enterRefuge(i: number) {
-    const r = this.run; r.area = i; r.place = 'refuge'; r.floor = null; r.room = 'refuge' + i; r.battle = null; r.prompt = null; r.scene = refugeScene(i);
-    const ref = (story.refuges as any[])[i]; const npcs: Npc[] = ref.npcs.map((n: any) => ({ ...n }));
+    this.settleDares(); const r = this.run; r.area = i; r.place = 'refuge'; r.floor = null; r.room = 'refuge' + i; r.battle = null; r.prompt = null; r.scene = refugeScene(i);
+    const ref = (story.refuges as any[])[i]; const npcs: Npc[] = ref.npcs.filter((n: any) => !r.units.some(u => u.comp && COMPS[u.comp]?.npc === n.id)).map((n: any) => ({ ...n }));
     for (const [f, n] of Object.entries(ref.extra || {})) if (r.flags[f]) npcs.push({ ...(n as any) });
     r.scene.npcs = npcs.map(n => ({ id: n.id, name: n.name, x: n.x, y: n.y, f: n.f, look: n.look, prof: n.prof, sprite: n.sprite, role: n.role }));
     r.units = r.units.filter(u => u.team === 0); r.units.forEach(u => { u.down = false; u.hp = maxHp(u); u.mp = maxMp(u); });
@@ -211,7 +239,7 @@ export class Session {
     const gear: string[] = []; for (let k = 0; k < 4; k++) gear.push(this.rollGear(undefined, gear)); if (i === 0) gear.push(...this.rng.shuffle(['gorro', 'casco', 'cuero', 'tunica', 'anillo', 'pendiente', 'bufanda']).slice(0, 4));
     r.shop.shop = [...gear, ...goods].map(id => ({ item: { uid: this.uid('i'), id }, price: Math.round(ITEMS[id].price) })) as any; if (i) r.shop.shop.push(...this.upgrades(), ...this.toOrder());
     this.ev.push({ e: 'scene' }); this.ev.push({ e: 'banner', text: r.scene.name, sub: 'A safe place. Time stands still here.', kind: 'place' });
-    if (i > 0) r.journal.push(`You reached ${r.scene.name}.`);
+    if (i > 0) r.journal.push(`You reached ${r.scene.name}.`); if (i > 0 || this.c.meta.runs > 1) this.askDares(); else r.dares = [];
   }
   /** From the second refuge on, there is a better weapon for everybody who still carries the one they left home with. */
   private upgrades() {
@@ -238,7 +266,7 @@ export class Session {
   }
   private gain(fx: any[]) { const n = (id: string) => fx.filter(f => f.id === id).length; return [...new Set(fx.map(f => f.k === 'item' ? `${ITEMS[f.id].name}${n(f.id) > 1 ? ' ×' + n(f.id) : ''}` : f.k === 'gear' ? 'A piece of gear' : f.k === 'gold' ? `+${f.v} gold` : f.k === 'maxhp' ? `+${f.v} max health` : f.k === 'stat' ? `Heroes: +${f.v} ${STATN[f.id]}` : ''))].filter(Boolean).join(', '); }
   startArea() {
-    const r = this.run, m = this.c.meta; r.place = 'dungeon'; r.floor = genFloor((r.seed + r.area * 9973 + 5) >>> 0, r.area, m.runs > 1 || r.area > 0); if (m.unlocks.includes('mapa')) r.floor.rooms.forEach(n => { n.seen = true; }); r.cast = this.casting(r.area); m.met = [...(m.met || []).filter(id => ENEMIES[id]?.area !== r.area), ...r.cast];
+    const r = this.run, m = this.c.meta; r.place = 'dungeon'; r.units.forEach(u => { delete u.boot; }); delete r.lines; r.floor = genFloor((r.seed + r.area * 9973 + 5) >>> 0, r.area, m.runs > 1 || r.area > 0); if (m.unlocks.includes('mapa')) r.floor.rooms.forEach(n => { n.seen = true; }); r.cast = this.casting(r.area); m.met = [...(m.met || []).filter(id => ENEMIES[id]?.area !== r.area), ...r.cast];
     this.enterRoom('r0', null); this.ev.push({ e: 'cine', lines: (story.areaIntro as any)[r.area] }); r.journal.push(`You entered ${story.areas[r.area]}.`);
   }
   node(id = this.run.room) { return this.run.floor?.rooms.find(n => n.id === id); }
@@ -249,12 +277,21 @@ export class Session {
     r.room = id; const sc = n.scene ? { ...n.scene } : buildRoom(r.seed + r.area, r.floor!, n, from); n.scene = undefined;
     if (from && !first) { const e = sc.exits.find(q => q.to === from); if (e) sc.starts = [...flood(sc.map, e, { mov: 4, jump: 3 }).values()].filter(p => p.x !== e.x || p.y !== e.y).sort((a, b) => a.cost - b.cost).slice(0, 8).map(p => ({ x: p.x, y: p.y })); }
     r.scene = sc; sc.cleared = n.cleared; this.place(sc); this.ev.push({ e: 'scene' });
-    if (first) { r.stats.rooms++; if (['start', 'camp', 'treasure'].includes(n.kind)) { n.cleared = sc.cleared = true; } }
+    if (first) { r.stats.rooms++; if (['start', 'camp', 'treasure'].includes(n.kind)) { n.cleared = sc.cleared = true; } if (n.kind === 'camp' && r.area === 2) this.peddler(sc); }
     if (n.kind === 'boss' && !n.cleared) return this.bossIntro();
     this.ev.push({ e: 'banner', text: sc.name, kind: 'place' });
     if (!n.cleared && (n.kind === 'fight' || n.kind === 'elite')) this.startBattle(n.kind);
     if (!n.cleared && n.kind === 'event') this.startEvent();
   }
+  /** Coins are no good to anybody after the last fight, so somebody waits at the last fire with things to spend them on. */
+  private peddler(sc: Scene) {
+    const r = this.run, P = story.peddler, m = sc.map, i = m.tiles.findIndex(t => t.o === 'fire'), f = { x: i % m.w, y: Math.floor(i / m.w) }, taken = [...sc.exits, ...r.units];
+    const from = r.units[0], all = flood(m, from, { mov: 99, jump: 3 }).size, open = (q: Pt) => flood(m, from, { mov: 99, jump: 3, blocked: (x, y) => x === q.x && y === q.y }).size >= all - 1; // must never stand in anybody's way
+    const at0 = m.tiles.map((_, k) => ({ x: k % m.w, y: Math.floor(k / m.w) })).filter(q => walkable(at(m, q.x, q.y)) && !at(m, q.x, q.y)!.o && dist(q, f) > 1 && !taken.some(z => dist(z, q) < 2) && open(q)).sort((a, b) => dist(a, f) - dist(b, f))[0]; if (!at0) return;
+    sc.npcs.push({ id: 'peddler', name: P.name, ...at0, f: dirTo(at0, f), look: P.look, prof: P.prof, role: 'shop' }); const own = [this.rollGear()]; own.push(this.rollGear(undefined, own));
+    r.shop = { shop: [] }; r.shop.shop = [...own, 'pocion_g', 'pocion_g', 'pocion_g', 'eter', 'eter', 'pluma', 'pluma', 'petardo', 'petardo'].map(id => ({ item: { uid: this.uid('i'), id }, price: ITEMS[id].price })); r.shop.shop.push(...this.toOrder());
+  }
+  private get market() { const r = this.run; return r.place === 'refuge' || r.scene.npcs.some(n => n.role === 'shop'); }
   // ───────── events and votes ─────────
   private reqOk(o: any, p: number): string | null {
     const q = o.req, r = this.run; if (!q) return null; if (q.gold && r.gold < q.gold) return `Needs ${q.gold} gold`; if (q.item && !r.bag.some(i => i.id === q.item)) return `Needs: ${ITEMS[q.item].name}`;
@@ -368,7 +405,7 @@ export class Session {
     if (o.k === 'reaction') { u.knownReactions.push(o.v); u.reaction = o.v; }
     if (o.k === 'stat') { const [k, n] = o.v.split(':'); (u.base as any)[k] += +n; if (k === 'hp') u.hp += +n; }
     if (o.k === 'gear') { this.give(o.v); this.ev.push({ e: 'toast', text: `${ITEMS[o.v].name} goes in the bag`, icon: ITEMS[o.v].icon }); }
-    if (o.k === 'camp') this.campPick(p, q, o.v);
+    if (o.k === 'camp') this.campPick(p, q, o.v); if (o.k === 'dare') this.dare(q.player, o.v);
     this.clampUnit(u); return null;
   }
   private campPick(_p: number, q: Pending, v: string) {
@@ -402,7 +439,7 @@ export class Session {
       }
       case 'use': {
         const t = at(sc.map, a.x, a.y); if (!t?.o || dist(h, a) > 2) return 'Get closer'; if (t.o === 'chestOpen') return null;
-        if (t.o === 'chest') { setTile(this.ctx(), a.x, a.y, { o: 'chestOpen' }, 'open'); if (sc.kind === 'treasure') { this.c.players.forEach((s, i) => s && this.relic(i, 'A hidden treasure')); r.gold += 20; this.ev.push({ e: 'toast', text: '+20 gold' }); } else this.openChest(h); return null; }
+        if (t.o === 'chest') { setTile(this.ctx(), a.x, a.y, { o: 'chestOpen' }, 'open'); if (sc.kind === 'treasure') { this.c.players.forEach((s, i) => s && this.relic(i, 'A hidden treasure')); r.gold += 20; this.ev.push({ e: 'toast', text: '+20 gold' }); } else this.openChest(h); this.count(p, 'chest', 1); return null; }
         if (t.o === 'fire' && sc.kind === 'camp') { const k = 'camp_' + r.area + '_' + r.room; if (r.flags[k]) return 'The campfire has given all it had. Stay as long as you like'; r.flags[k] = 1;
           this.c.players.forEach((s, i) => { if (!s) return; const cp = r.units.find(z => z.owner === i && z.kind === 'comp'); r.pending.push({ id: this.uid('p'), player: i, unit: this.hero(i).id, kind: 'camp', title: 'By the campfire', options: [{ id: 'descansar', k: 'camp', v: 'descansar', name: 'Rest', desc: 'You and your companion recover 60% health and all your mana. There’s a dawn feather under the blanket.', icon: 'heal' }, { id: 'entrenar', k: 'camp', v: 'entrenar', name: 'Train', desc: 'Every equipped skill of yours and your companion’s gets five uses’ worth of practice. Rank 2 takes five, rank 3 takes fourteen.', icon: 'sword' }, { id: 'forjar', k: 'camp', v: 'forjar', name: 'Sharpen', desc: 'Your weapons improve by +1.', icon: 'anvil' }, { id: 'historia', k: 'camp', v: 'historia', name: 'Listen to a story', desc: `${cp?.name || 'Someone'} has something to tell you. +4 max health.`, icon: 'hymn' }] }); }); return null; }
         if (TOYS.includes(t.o)) return this.toy(p, h, t.o, a.x, a.y);
@@ -412,7 +449,7 @@ export class Session {
       case 'talk': {
         if (a.npc.startsWith('comp:')) { const m = r.units.find(q => q.id === a.npc.slice(5) && q.kind === 'comp'); if (!m) return 'They’re not here'; const L = COMPS[m.comp!].talk; const k = 'talk_' + m.id + r.area; if (!r.flags[k]) { r.flags[k] = 1; m.trust = (m.trust || 0) + 1; } this.ev.push({ e: 'say', u: m.id, text: L[Math.min(L.length - 1, r.area)] }); return null; }
         const n = sc.npcs.find(q => q.id === a.npc); if (!n) return 'They’re not here'; if (dist(n, h) > 3) return 'Get closer';
-        const ref = (story.refuges as any[])[r.area], d = ref.npcs.find((q: any) => q.id === n.id) || Object.values(ref.extra || {}).find((q: any) => q.id === n.id) as any;
+        const ref = (story.refuges as any[])[r.area], d = ref.npcs.find((q: any) => q.id === n.id) || Object.values(ref.extra || {}).find((q: any) => q.id === n.id) || story.peddler as any;
         const i = r.talk[n.id] || 0; r.talk[n.id] = i + 1; n.f = dirTo(n, h); this.ev.push({ e: 'face', u: n.id, f: n.f }); this.ev.push({ e: 'say', u: n.id, text: gender(d.lines[i % d.lines.length], h.pronoun) });
         if (n.role === 'gift' && i === 0) { this.give(d.item); this.ev.push({ e: 'toast', text: `You received: ${ITEMS[d.item].name}`, icon: ITEMS[d.item].icon }); } return null;
       }
@@ -429,9 +466,11 @@ export class Session {
         const sc2 = setCounts(u); if (d.set && sc2[d.set] === 3 && !b3) { this.ev.push({ e: 'banner', text: SETS[d.set].name, sub: SETS[d.set].b3.text, kind: 'set' }); this.ev.push({ e: 'fx', k: 'set:' + d.set, x: u.x, y: u.y }); } return null;
       }
       case 'unequip': { if (!u || !this.controls(p, u)) return 'That’s not your unit'; const it = u.gear[a.slot]; if (!it || a.slot === 'weapon') return 'That can’t be taken off'; delete u.gear[a.slot]; r.bag.push(it); this.clampUnit(u); return null; }
-      case 'buy': { if (r.place !== 'refuge') return 'There’s no shop here'; const g = r.shop[a.shop]?.find(q => q.item.uid === a.uid); if (!g || g.sold) return 'It’s already sold'; if (r.gold < g.price) return 'Not enough gold'; r.gold -= g.price; g.sold = true; if (g.order) r.shop[a.shop].forEach(q => { if (q.order) q.sold = true; }); r.bag.push(g.item); this.ev.push({ e: 'toast', text: `${this.c.players[p]!.name} bought ${ITEMS[g.item.id].name}`, icon: ITEMS[g.item.id].icon }); return null; }
-      case 'sell': { if (r.place !== 'refuge') return 'There’s no shop here'; const i = r.bag.findIndex(q => q.uid === a.uid); if (i < 0) return 'It’s gone'; const it = r.bag[i]; r.bag.splice(i, 1); r.gold += Math.floor(ITEMS[it.id].price * 0.5); return null; }
+      case 'buy': { if (!this.market) return 'There’s no shop here'; const g = r.shop[a.shop]?.find(q => q.item.uid === a.uid); if (!g || g.sold) return 'It’s already sold'; if (r.gold < g.price) return 'Not enough gold'; r.gold -= g.price; g.sold = true; if (g.order) r.shop[a.shop].forEach(q => { if (q.order) q.sold = true; }); r.bag.push(g.item); this.ev.push({ e: 'toast', text: `${this.c.players[p]!.name} bought ${ITEMS[g.item.id].name}`, icon: ITEMS[g.item.id].icon }); return null; }
+      case 'sell': { if (!this.market) return 'There’s no shop here'; const i = r.bag.findIndex(q => q.uid === a.uid); if (i < 0) return 'It’s gone'; const it = r.bag[i]; r.bag.splice(i, 1); r.gold += Math.floor(ITEMS[it.id].price * 0.5); return null; }
       case 'upgrade': { if (r.place !== 'refuge') return 'You need a forge'; const it = [...r.bag, ...r.units.flatMap(q => Object.values(q.gear))].find(q => q && q.uid === a.uid); if (!it || ITEMS[it.id].kind === 'use') return 'That can’t be upgraded'; const n = it.up || 0; if (n >= 5) return 'It’s already at its best'; const cost = upgradeCost(it); if (r.gold < cost) return 'Not enough gold'; r.gold -= cost; it.up = n + 1; return null; }
+      case 'parcel': { const to = 1 - p, T = this.c.players[to], cost = parcelCost(r.area); if (this.c.solo || !T) return 'There’s nobody to give it to'; if (!this.market) return 'There’s no shop here'; if (r.gifts?.some(g => g.from === p)) return `${T.name} hasn’t opened the last one yet`; if (r.gold < cost) return 'Not enough gold'; r.gold -= cost; (r.gifts ??= []).push({ id: this.uid('g'), from: p, to, at: this.spot, item: { uid: this.uid('i'), id: this.rollGear(to), up: r.area }, blind: true }); this.count(p, 'gift', 1); this.ev.push({ e: 'toast', text: `${this.c.players[p]!.name} bought a mystery parcel for ${T.name}`, icon: 'gift' }); return null; }
+      case 'dinner': { const D = story.together.dinner[r.area]; if (r.place !== 'refuge') return 'Nobody is cooking here'; if (r.ate === r.area) return 'Nobody could eat another bite'; if (r.gold < D.price) return 'Not enough gold'; r.gold -= D.price; r.ate = r.area; const us = r.units.filter(q => q.team === 0); us.forEach(q => { q.base.hp += D.hp; q.hp += D.hp; }); this.ev.push({ e: 'fx', k: 'dinner', x: h.x, y: h.y }, { e: 'toast', text: `${D.name}. +${D.hp} max health for everyone`, icon: 'cookie' }, { e: 'say', u: this.rng.pick(us).id, text: D.line }); r.journal.push(`${this.c.players[p]!.name} paid for dinner: ${D.name[0].toLowerCase() + D.name.slice(1)}.`); return null; }
       case 'wrap': return this.wrap(p, a.uid, a.note);
       case 'unwrap': return this.unwrap(p, a.id);
       case 'bagUse': { if (!u || u.team) return 'Pick someone'; const i = r.bag.findIndex(q => q.uid === a.uid), it = r.bag[i]; if (!it) return 'It’s gone'; const d = ITEMS[it.id].use; if (!d || d.throwDmg) return 'It’s no use here'; const c = this.ctx(); if (d.revive) { if (!u.down) return 'They’re on their feet'; revive(c, u, 0.5); } else { if (u.down) return 'They’re down'; if (d.heal && !d.mp && u.hp >= maxHp(u)) return 'They’re already healthy'; if (d.heal) heal(c, u, d.heal); if (d.mp) u.mp = Math.min(maxMp(u), u.mp + d.mp); } r.bag.splice(i, 1); return null; }
@@ -441,19 +480,25 @@ export class Session {
   /** Fishing, for the quiet places. The first call casts the line and says when something will bite; the second says how fast the player pulled. */
   private fish(p: number, ms?: number): string | null {
     const r = this.c.run; if (!r || r.battle || r.place !== 'refuge') return 'Not now'; const h = this.hero(p), m = r.scene.map, F = story.fish, i = m.tiles.findIndex((t, k) => t.o === 'hole' && dist(h, { x: k % m.w, y: Math.floor(k / m.w) }) <= 2), R = this.rng; if (i < 0) return 'Get closer to the water';
-    const x = i % m.w, y = Math.floor(i / m.w), say = (text: string) => this.ev.push({ e: 'say', u: h.id, text }); if (ms === undefined) { h.f = dirTo(h, { x, y }); this.ev.push({ e: 'face', u: h.id, f: h.f }, { e: 'cast', u: h.id, ms: R.int(1800, 7000), x, y }); return null; }
-    if (!(ms >= 0)) { say(R.pick(F.early)); return null; } if (ms > BITE) { say(R.pick(F.late)); return null; }
-    const all = (this.c.meta.fish ??= {}), me = (all[p] ??= { n: 0, best: 0, name: '' }); if (R.chance(0.09)) { const n = (me.boots = (me.boots || 0) + 1), b = Object.values(all).reduce((s, q) => s + (q.boots || 0), 0); say(F.boots[Math.min(b, F.boots.length) - 1]); if (b >= 2) this.keep('boots'); void n; return null; }
+    const x = i % m.w, y = Math.floor(i / m.w), say = (text: string) => this.ev.push({ e: 'say', u: h.id, text }); if (ms === undefined) { h.f = dirTo(h, { x, y }); (r.lines ??= {})[p] = { from: Date.now() }; this.ev.push({ e: 'face', u: h.id, f: h.f }, { e: 'cast', u: h.id, ms: R.int(1800, 7000), x, y }); return null; }
+    if (!(ms >= 0)) { say(R.pick(F.early)); this.haul(p, 0); return null; } if (ms > BITE) { say(R.pick(F.late)); this.haul(p, 0); return null; }
+    const all = (this.c.meta.fish ??= {}), me = (all[p] ??= { n: 0, best: 0, name: '' }); if (R.chance(0.09)) { const n = (me.boots = (me.boots || 0) + 1), b = Object.values(all).reduce((s, q) => s + (q.boots || 0), 0); say(F.boots[Math.min(b, F.boots.length) - 1]); if (b >= 2) this.keep('boots'); void n; this.haul(p, 0); return null; }
     const q = 1 - Math.max(0, ms - 180) / (BITE - 180), pool = F.places[r.area].filter(f => f.w > 1 || q > 0.45), f = R.weighted(pool.map(v => ({ w: v.w, v }))), cm = Math.round(f.min + (f.max - f.min) * (q * 0.6 + R.next() * 0.4)), top = Object.values(all).reduce((s, z) => Math.max(s, z.best), 0);
     const k = `fish_${r.area}_${p}`, paid = (r.flags[k] || 0) < 3, gold = paid ? Math.min(14, 4 + Math.round(cm / 12)) : 0; r.flags[k] = (r.flags[k] || 0) + 1; r.gold += gold; me.n++; if (r.flags[k] === 3) this.ev.push({ e: 'toast', text: 'This water is out of gold, but not out of fish', icon: 'hook' }); if (cm > me.best) { me.best = cm; me.name = f.name; }
     this.ev.push({ e: 'catch', u: h.id, x, y, cm, name: f.name, line: f.line, gold: gold || undefined }); say(`${f.name}, ${cm} cm!`); if (top && cm > top) this.ev.push({ e: 'toast', text: `${this.c.players[p]!.name} has the biggest catch so far: ${cm} cm`, icon: 'hook' });
-    this.count(p, 'fish', 1); if (cm >= 90) this.keep('bigfish'); return null;
+    this.count(p, 'fish', 1); if (cm >= 90) this.keep('bigfish'); this.haul(p, cm); return null;
+  }
+  /** Two lines in the water at the same time make a contest. The loser wears an old boot for a hat. */
+  private haul(p: number, cm: number) {
+    const r = this.run, L = r.lines, a = L?.[p], b = L?.[1 - p]; if (!L || !a) return; a.cm = cm; if (!b || Math.abs(a.from - b.from) > CONTEST) { if (b?.cm !== undefined) delete L[1 - p]; return; } if (b.cm === undefined) return; delete r.lines;
+    const T = story.together.boot, n = (i: number) => this.c.players[i]!.name, cms = (i: number) => (i === p ? cm : b.cm!), win = cms(0) === cms(1) ? -1 : cms(0) > cms(1) ? 0 : 1; if (win < 0) { this.ev.push({ e: 'toast', text: cm ? `${cm} cm each! It’s a tie.` : T.none, icon: 'hook' }); return; }
+    const lose = this.hero(1 - win); delete this.hero(win).boot; lose.boot = true; this.count(win, 'angler', 1); this.ev.push({ e: 'banner', text: T.title, sub: `${n(win)} ${cms(win)} cm, ${n(1 - win)} ${cms(1 - win) ? cms(1 - win) + ' cm' : 'nothing'}. ${T.end.replace('{who}', n(1 - win))}`, kind: 'level' });
   }
   private thrown = [0, 0]; private snow(p: number, id?: string): string | null {
     const r = this.c.run; if (!r) return null; const now = Date.now(), h = this.hero(p); if (!h || now - (this.thrown[p] || 0) < 450) return null; this.thrown[p] = now;
     const people = [...r.units.filter(u => u.team === 0 && !u.down && u !== h), ...r.scene.npcs], to = people.find(u => u.id === id) || r.units.find(u => u.kind === 'hero' && u.owner !== p && !u.down) || people[0]; if (!to) return 'Nobody to throw it at';
     const T = (story as any).together?.snow, hit = Math.random() < 0.78; h.f = dirTo(h, to); this.ev.push({ e: 'snow', u: h.id, to: to.id, hit }); if (!hit) { if (T && Math.random() < 0.5) this.ev.push({ e: 'say', u: to.id, text: T.miss[Math.floor(Math.random() * T.miss.length)] }); return null; }
-    this.count(p, 'snow', 1); if (T && Math.random() < 0.45) this.ev.push({ e: 'say', u: to.id, text: T.hit[Math.floor(Math.random() * T.hit.length)] }); return null;
+    this.count(p, 'snow', 1); if (r.battle) this.count(p, 'snowfight', 1); if (T && Math.random() < 0.45) this.ev.push({ e: 'say', u: to.id, text: T.hit[Math.floor(Math.random() * T.hit.length)] }); return null;
   }
   /** Where a present was wrapped, so it cannot be opened on the spot. */
   private get spot() { const r = this.run; return r.place === 'refuge' ? 'refuge' + r.area : r.area + '/' + r.room; }
@@ -461,6 +506,11 @@ export class Session {
     const r = this.run, to = 1 - p, T = this.c.players[to]; if (this.c.solo || !T) return 'There’s nobody to give it to'; if (r.place !== 'refuge') return 'You can only wrap things in a refuge'; const l = (r.gifts ??= []); if (l.some(g => g.from === p)) return `${T.name} hasn’t opened the last one yet`;
     const i = r.bag.findIndex(q => q.uid === uid); if (i < 0) return 'It’s not in the bag anymore'; const item = r.bag.splice(i, 1)[0]; l.push({ id: this.uid('g'), from: p, to, at: this.spot, item, note: String(note || '').trim().slice(0, 90) || undefined });
     this.count(p, 'gift', 1); this.ev.push({ e: 'toast', text: `${this.c.players[p]!.name} wrapped a present for ${T.name}`, icon: 'gift' }); return null;
+  }
+  /** Shaking a present says something about it, and then nothing at all. */
+  private shake(p: number, id: string): string | null {
+    const r = this.c.run, g = r?.gifts?.find(q => q.id === id), h = r && this.hero(p); if (!r || !g || !h || g.to !== p) return 'That isn’t for you'; const S = story.together.shake as unknown as Record<string, string> & { first: string[]; more: string[] }, n = (g.shakes = (g.shakes || 0) + 1);
+    this.ev.push({ e: 'fx', k: 'shake', x: h.x, y: h.y }, { e: 'say', u: h.id, text: (n === 1 ? S.first[r.uid % S.first.length] : n === 2 ? S[ITEMS[g.item!.id].kind] : S.more[(n - 3) % S.more.length]).replace('{who}', this.c.players[g.from]!.name) }); return null;
   }
   /** Presents wait for the next fire. Being wrapped with care leaves things better than they were. */
   private unwrap(p: number, id: string): string | null {
@@ -472,7 +522,7 @@ export class Session {
   /** Things that are only there to be touched. They answer in turn, and some of them hide something the first time. */
   private toy(p: number, h: Unit, o: string, x: number, y: number): string | null {
     const r = this.run, T = (story as any).toys?.[o]; if (!T) return 'Nothing to do here'; const k = `toy_${r.area}_${o}`, n = r.flags[k] || 0; r.flags[k] = n + 1; h.f = dirTo(h, { x, y }); this.ev.push({ e: 'face', u: h.id, f: h.f });
-    this.ev.push({ e: 'fx', k: 'toy:' + o, x, y }); this.ev.push({ e: 'say', u: h.id, text: T.lines[n % T.lines.length] });
+    this.ev.push({ e: 'fx', k: 'toy:' + o, x, y }); this.ev.push({ e: 'say', u: h.id, text: r.units.map(u => u.comp && COMPS[u.comp]?.near?.[o]).find(Boolean) || T.lines[n % T.lines.length] });
     if (T.cost) { if (r.gold < T.cost) return null; r.gold -= T.cost; }
     if (T.item) { const q = `${k}_${p}`; if (!r.flags[q]) { r.flags[q] = 1; this.give(T.item); this.ev.push({ e: 'toast', text: `${T.found}: ${ITEMS[T.item].name}`, icon: ITEMS[T.item].icon }); } }
     return null;
@@ -526,10 +576,10 @@ export class Session {
       case 'undo': { if (!u.prev || u.acted) return 'That can’t be undone anymore'; if (r.units.some(o => o !== u && o.x === u.prev!.x && o.y === u.prev!.y)) return 'Someone took that tile'; const v = u.prev; u.x = v.x; u.y = v.y; u.f = v.f; u.prev = null; u.moved = false; if (u.flags) u.flags.walked = 0; this.ev.push({ e: 'move', u: u.id, path: [{ x: u.x, y: u.y }], f: u.f }); break; }
       case 'act': e = validAct(c, u, a.skill, a.x, a.y); if (!e) { act(c, u, a.skill, a.x, a.y); if (DUOS[a.skill]) { r.spark = 0; this.count(u.owner, 'duo', 1); this.hang(); r.five = { at: Date.now(), by: this.c.players.map(() => false) }; } } break;
       case 'toss': { const w = r.units.find(q => q.id === a.who); if (!w) return 'They’re not here'; e = validToss(c, u, w, a.x | 0, a.y | 0); if (!e) { toss(c, u, w, a.x | 0, a.y | 0); { const k = `toss${u.owner}`, f = (r.battle!.once ??= {}); this.count(u.owner, 'toss', 1, false, f[k] === r.battle!.turn); f[k] = r.battle!.turn; } } break; }
-      case 'item': { if (u.acted) return 'Already acted'; const i = r.bag.findIndex(q => q.uid === a.uid); if (i < 0) return 'None left'; const id = r.bag[i].id; e = useItem(c, u, id, a.x, a.y); if (!e) r.bag.splice(i, 1); break; }
+      case 'item': { if (u.acted) return 'Already acted'; const i = r.bag.findIndex(q => q.uid === a.uid); if (i < 0) return 'None left'; const id = r.bag[i].id; e = useItem(c, u, id, a.x, a.y); if (!e) { r.bag.splice(i, 1); this.count(u.owner, 'snack', 1); } break; }
       case 'interact': {
         if (u.acted) return 'Already acted'; if (dist(u, a) !== 1) return 'Get closer'; const t = at(c.map, a.x, a.y), d = r.units.find(q => q.team === 0 && q.down && q.x === a.x && q.y === a.y); u.f = dirTo(u, a);
-        if (d && (d.flags?.ups || 0) >= 3) return `${d.name} can’t take any more. Only a feather would help`; if (d) { revive(c, d, pickUp(d)); (d.flags ??= {}).ups = (d.flags.ups || 0) + 1; this.count(u.owner, 'up', 1); this.ev.push({ e: 'float', u: d.id, text: 'Up you get!', color: '#9fe8c0' }); } else if (t?.o === 'seal') { setTile(c, a.x, a.y, { o: 'sealOff' }, 'seal'); } else if (t?.o === 'chest') { setTile(c, a.x, a.y, { o: 'chestOpen' }, 'open'); this.openChest(u); } else return 'Nothing to do there'; u.acted = u.moved = true; u.prev = null; break;
+        if (d && (d.flags?.ups || 0) >= 3) return `${d.name} can’t take any more. Only a feather would help`; if (d) { revive(c, d, pickUp(d)); (d.flags ??= {}).ups = (d.flags.ups || 0) + 1; this.count(u.owner, 'up', 1); this.ev.push({ e: 'float', u: d.id, text: 'Up you get!', color: '#9fe8c0' }); } else if (t?.o === 'seal') { setTile(c, a.x, a.y, { o: 'sealOff' }, 'seal'); } else if (t?.o === 'chest') { setTile(c, a.x, a.y, { o: 'chestOpen' }, 'open'); this.openChest(u); this.count(u.owner, 'chest', 1); } else return 'Nothing to do there'; u.acted = u.moved = true; u.prev = null; break;
       }
       case 'wait': if (u.acted) return 'Already acted'; u.f = Math.max(0, Math.min(3, a.f | 0)); u.acted = u.moved = true; u.prev = null; this.ev.push({ e: 'face', u: u.id, f: u.f }); break;
       default: return 'Not now';
@@ -580,7 +630,7 @@ export class Session {
   private storyPrompt(E: any, when: string): Prompt { const r = this.run; return { id: this.uid('v'), kind: 'final', title: E.title, text: E.text, art: 'lantern', votes: this.c.players.map(() => null), data: { final: when }, options: E.options.map((o: any) => ({ id: o.id, text: o.text, locked: o.need && Object.entries(o.need).some(([k, v]) => (r.flags[k] || 0) < (k === 'hermandad' && this.c.solo ? 2 : (v as number))) ? o.hint || 'There’s something you don’t understand yet' : undefined })) }; }
   private bossIntro() { const r = this.run, id = BOSS_IDS[r.area]; this.ev.push({ e: 'cine', lines: (story.bosses as any)[id].intro }); if (r.area === 2) r.prompt = this.storyPrompt(story.final, 'pre'); else this.startBattle('boss'); }
   finish(win: boolean, ending?: string) {
-    this.hang(); const r = this.run, m = this.c.meta, st = { ...r.stats, time: r.stats.played ?? Date.now() - r.stats.time }, ecos = Math.max(m.runs <= 1 ? 25 : 0, Math.round((r.stats.rooms * 1.5 + r.stats.kills * 0.6 + r.area * 10 + (win ? 45 : 0)) * ECHO[r.diff] + r.gold / 25)), how = win || !r.battle ? undefined : this.lastBlows(), awards = this.awards(); m.ecos += ecos; const E = ending && (story.endings as any)[ending]; if (win) { m.wins++; if (ending && !m.endings.includes(ending)) m.endings.push(ending); this.keep('dawn'); if (r.diff > 0) this.keep('normal'); if (r.diff > 1) this.keep('hard'); if (m.endings.length >= Object.keys(story.endings).length) this.keep('endings'); }
+    this.hang(); if (win) this.settleDares(); const r = this.run, m = this.c.meta, st = { ...r.stats, time: r.stats.played ?? Date.now() - r.stats.time }, ecos = Math.max(m.runs <= 1 ? 25 : 0, Math.round((r.stats.rooms * 1.5 + r.stats.kills * 0.6 + r.area * 10 + (win ? 45 : 0)) * ECHO[r.diff] + r.gold / 25)), how = win || !r.battle ? undefined : this.lastBlows(), awards = this.awards(); m.ecos += ecos; const E = ending && (story.endings as any)[ending]; if (win) { m.wins++; if (ending && !m.endings.includes(ending)) m.endings.push(ending); this.keep('dawn'); if (r.diff > 0) this.keep('normal'); if (r.diff > 1) this.keep('hard'); if (m.endings.length >= Object.keys(story.endings).length) this.keep('endings'); }
     this.c.end = { win, ending, title: E?.title || story.texts.lost, text: E?.text || story.defeat[(m.runs - 1) % story.defeat.length], ecos, stats: st, area: r.area, how, awards, keeps: r.kept, ...(r.gifts?.length ? { gifts: r.gifts } : {}) } as EndInfo; r.battle = null; r.prompt = null; r.pending = []; this.c.stage = 'end'; this.c.run = null; this.c.players.forEach(q => { if (q) { delete q.quit; delete q.again; } });
   }
   /** The last blows of a lost fight, so the ending explains itself. */
@@ -595,13 +645,13 @@ export class Session {
   /** One or two titles for each player: what they did most of, compared with the other. */
   private awards(): EndInfo['awards'] {
     const by = this.run.stats.by || {}, ps = this.c.players.map((_, i) => i).filter(i => by[i]), out: NonNullable<EndInfo['awards']> = [], n = (p: number, k: string) => by[p]?.[k] || 0;
-    const T: [string, string, (v: number) => string, number][] = [['pinz', 'Better together', v => `${v} ${v === 1 ? 'pincer' : 'pincers'} with the other’s attacks`, 2], ['push', 'Gravity’s best friend', v => `${v} ${v === 1 ? 'enemy' : 'enemies'} sent over an edge`, 2], ['up', 'On your feet!', v => `picked someone up ${v} ${v === 1 ? 'time' : 'times'}`, 1], ['light', story.together.lights.award[0]!, v => `${story.together.lights.award[1]} ${v} ${v === 1 ? 'time' : 'times'}`, 2], ['duo', 'Finishes your sentences', v => `called ${v} ${v === 1 ? 'move' : 'moves'} for two`, 1], ['toss', 'Air traffic control', v => `threw a friend ${v} ${v === 1 ? 'time' : 'times'}`, 2], ['snow', 'Snowball champion', v => `${v} direct hits`, 5], ['duel', 'Fastest finger', v => `won ${v} ${v === 1 ? 'argument' : 'arguments'} by lantern`, 1], ['hang', 'Left hanging', v => `${v} ${v === 1 ? 'high five' : 'high fives'} that nobody answered`, 1], ['heal', 'Warm hands', v => `${v} health given back`, 20], ['oops', 'Sorry about that', v => `${v} damage to their own side`, 5], ['falls', 'Loves the floor', v => `fell ${v} ${v === 1 ? 'time' : 'times'}`, 2], ['broke', 'Demolition expert', v => `${v} things broken`, 4], ['taken', 'Human shield', v => `took ${v} damage and kept going`, 30], ['best', 'Big hit', v => `${v} damage in one blow`, 12], ['kills', 'Last word', v => `${v} enemies finished off`, 4], ['dmg', 'Sharp end', v => `${v} damage dealt`, 1]];
+    const T: [string, string, (v: number) => string, number][] = [['pinz', 'Better together', v => `${v} ${v === 1 ? 'pincer' : 'pincers'} with the other’s attacks`, 2], ['push', 'Gravity’s best friend', v => `${v} ${v === 1 ? 'enemy' : 'enemies'} sent over an edge`, 2], ['up', 'On your feet!', v => `picked someone up ${v} ${v === 1 ? 'time' : 'times'}`, 1], ['light', story.together.lights.award[0]!, v => `${story.together.lights.award[1]} ${v} ${v === 1 ? 'time' : 'times'}`, 2], ['duo', 'Finishes your sentences', v => `called ${v} ${v === 1 ? 'move' : 'moves'} for two`, 1], ['toss', 'Air traffic control', v => `threw a friend ${v} ${v === 1 ? 'time' : 'times'}`, 2], ['snow', 'Snowball champion', v => `${v} direct hits`, 5], ['duel', 'Fastest finger', v => `won ${v} ${v === 1 ? 'argument' : 'arguments'} by lantern`, 1], ['dare', 'Never backs down', v => `${v} ${v === 1 ? 'dare' : 'dares'} done`, 1], ['angler', 'Gone fishing', v => `won ${v} fishing ${v === 1 ? 'contest' : 'contests'}`, 1], ['hang', 'Left hanging', v => `${v} ${v === 1 ? 'high five' : 'high fives'} that nobody answered`, 1], ['heal', 'Warm hands', v => `${v} health given back`, 20], ['oops', 'Sorry about that', v => `${v} damage to their own side`, 5], ['falls', 'Loves the floor', v => `fell ${v} ${v === 1 ? 'time' : 'times'}`, 2], ['broke', 'Demolition expert', v => `${v} things broken`, 4], ['taken', 'Human shield', v => `took ${v} damage and kept going`, 30], ['best', 'Big hit', v => `${v} damage in one blow`, 12], ['kills', 'Last word', v => `${v} enemies finished off`, 4], ['dmg', 'Sharp end', v => `${v} damage dealt`, 1]];
     for (const [k, name, why, min] of T) { const best = [...ps].sort((a, b) => n(b, k) - n(a, k))[0]; if (best === undefined || n(best, k) < min || (ps.length > 1 && ps.some(p => p !== best && n(p, k) === n(best, k)))) continue; if (out.filter(q => q.p === best).length < 2) out.push({ p: best, name, why: why(n(best, k)) }); }
     return out;
   }
   /** What a client is allowed to see. */
   view(): any {
-    const c = this.c, r = c.run; return { ...c, players: c.players.map(p => p && { ...p, token: undefined }), run: r && { ...r, rng: undefined, seed: undefined, flags: undefined, seenEvents: undefined, talk: undefined, units: r.units.map(u => ({ ...u, lp: undefined })), floor: r.floor && { area: r.floor.area, rooms: r.floor.rooms.filter(n => n.seen).map(n => ({ ...n, scene: undefined, links: n.visited || c.meta.unlocks.includes('mapa') ? n.links : n.links.filter(l => r.floor!.rooms.find(z => z.id === l)!.visited) })) }, gifts: r.gifts?.map(g => ({ id: g.id, from: g.from, to: g.to, at: g.at })), prompt: r.prompt && { ...r.prompt, data: undefined, duel: r.prompt.duel && { ...r.prompt.duel, taps: r.prompt.duel.taps.map(t => (t === null ? null : 0)) }, votes: r.prompt.duel || r.prompt.kind === 'travel' || r.prompt.kind === 'depart' ? r.prompt.votes : r.prompt.votes.map(v => v && '?') } } };
+    const c = this.c, r = c.run; return { ...c, players: c.players.map(p => p && { ...p, token: undefined }), run: r && { ...r, rng: undefined, seed: undefined, flags: undefined, seenEvents: undefined, talk: undefined, units: r.units.map(u => ({ ...u, lp: undefined })), floor: r.floor && { area: r.floor.area, rooms: r.floor.rooms.filter(n => n.seen).map(n => ({ ...n, scene: undefined, links: n.visited || c.meta.unlocks.includes('mapa') ? n.links : n.links.filter(l => r.floor!.rooms.find(z => z.id === l)!.visited) })) }, gifts: r.gifts?.map(g => ({ id: g.id, from: g.from, to: g.to, at: g.at, blind: g.blind })), prompt: r.prompt && { ...r.prompt, data: undefined, duel: r.prompt.duel && { ...r.prompt.duel, taps: r.prompt.duel.taps.map(t => (t === null ? null : 0)) }, votes: r.prompt.duel || r.prompt.kind === 'travel' || r.prompt.kind === 'depart' ? r.prompt.votes : r.prompt.votes.map(v => v && '?') } } };
   }
 }
 /** Getting someone up is worth less each time in the same fight, so falling still matters. */
@@ -612,6 +662,10 @@ export const turnKey = (r: Run) => `${r.n}/${r.area}/${r.room}/${r.battle?.turn 
 export const grudge = (wins: number) => 1 + 0.1 * Math.min(4, wins);
 /** Echoes that each keepsake leaves. */
 export const KEEP_ECHOES = 5;
+/** What a mystery parcel costs, what a dare leaves, and how far apart two casts can be and still be a contest, in milliseconds. */
+export const parcelCost = (area: number) => 70 + area * 30, DARE_ECHOES = 5, CONTEST = 12000;
+/** Two companions only come once somebody has paid for their trip. */
+export const compOpen = (m: Campaign['meta'], id: string) => { const u = Object.values(UNLOCKS).find(q => q.comp === id); return !u || m.unlocks.includes(u.id); };
 /** What counts as no tap at all, how long the slower one has once the lantern is lit, and how long a hand stays up. All in milliseconds. */
 export const LATE = 9999, DUEL_WAIT = 6000, FIVE_WAIT = 15000;
 /** How long a fish waits before it lets go, in milliseconds. */

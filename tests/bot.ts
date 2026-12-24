@@ -8,7 +8,7 @@ import { Rng } from '../src/shared/rng';
 import type { Campaign, Ev, Unit } from '../src/shared/types';
 void ATTACK;
 import story from '../src/shared/content/story.json';
-const COMPS = story.companions.map(c => c.id);
+const COMPS = story.companions.slice(0, 4).map(c => c.id);
 export interface BotResult { win: boolean; area: number; battles: { area: number; kind: string; obj: string; turns: number; acts: number; downs: number; hp: number }[]; errors: string[]; ecos: number; lvl: number; steps: number; endings: string[] }
 export function playRun(seed: number, o: { solo?: boolean; diff?: number; profs?: string[]; log?: boolean; onStep?: (s: Session) => void } = {}): BotResult {
   const r = new Rng(seed), camp: Campaign = newCampaign('BOT' + seed, !!o.solo), errors: string[] = []; let last: Ev[] = [];
