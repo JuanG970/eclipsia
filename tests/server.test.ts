@@ -67,6 +67,10 @@ describe('rooms', () => {
     const x = await Phone.open(true, '9.9.9.9'), now = Date.now(), made = (rooms as any).made; for (let i = 0; i < 61; i++) made.push({ at: now, from: '9.9.9.9' }); x.send({ t: 'create', name: 'Curious' }); await x.until(p => p.got.find(q => q.t === 'err' && /Too many/.test(q.msg)));
     const y = await Phone.open(true, '8.8.8.8'); y.send({ t: 'create', name: 'One' }); await y.until(p => p.state); (rooms as any).made = [];
   });
+  it('rooms that nobody is in make room for a new one', async () => {
+    const map = rooms.rooms as Map<string, any>, { a } = await pair(); for (let i = 0; i < 1001; i++) map.set('F' + i, { clients: new Set(), touched: 0, dirty: false, flush() {}, c: { stage: 'lobby', players: [] } });
+    const y = await Phone.open(); y.send({ t: 'create', name: 'One' }); await y.until(p => p.state); expect(map.has('F0')).toBe(false); expect(map.has(a.code)).toBe(true);
+  });
   it('a clock that is set back doesn’t leave anybody mute', async () => {
     const { a, b } = await play(), real = Date.now; try { Date.now = () => real() - 600_000; a.a({ a: 'chat', text: 'still here' }); await b.until(p => p.state.chat.some((m: any) => m.text === 'still here')); } finally { Date.now = real; }
   });

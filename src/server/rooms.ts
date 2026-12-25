@@ -86,8 +86,10 @@ export class Rooms {
   rooms = new Map<string, Room>(); store: Store; /** the rooms of the last hour, and the address that asked for each: one visitor can't use up the turn of everybody else */ made: { at: number; from: string }[] = [];
   constructor(dir: string, private graceMs = GRACE, private beatMs = BEAT) {
     this.store = new Store(join(dir, 'campaigns'));
-    setInterval(() => { for (const [k, r] of this.rooms) if (!r.clients.size && Date.now() - r.touched > IDLE) { r.flush(); if (!r.dirty) this.rooms.delete(k); } }, 60_000).unref();
+    setInterval(() => this.tidy(IDLE), 60_000).unref();
   }
+  /** Rooms with nobody in them stay on the disk only. */
+  private tidy(idle: number) { for (const [k, r] of this.rooms) if (!r.clients.size && Date.now() - r.touched > idle) { r.flush(); if (!r.dirty) this.rooms.delete(k); } }
   flush() { this.rooms.forEach(r => r.flush()); }
   private get(code: string): Room | null { let r = this.rooms.get(code); if (!r) { const c = this.store.read(code); if (!c) return null; r = new Room(c, this.store, this.graceMs); this.rooms.set(code, r); } return r; }
   /** Two people at home often open a room each at the same moment. This says whether a room with a free seat was opened from the same address a moment ago, or before `mine`.
@@ -130,7 +132,7 @@ export class Rooms {
       cl.ws.send(JSON.stringify({ t: 'daily', day, you: i, names: r.c.players.map(p => p?.name || ''), l: d.l, won: d.won, ...(d.last ? { last: d.last } : {}) })); return;
     }
     if (m.t === 'create') {
-      if (!name) return err('Type your name'); const now = Date.now(); this.made = this.made.filter(t => Math.abs(now - t.at) < 3600e3); if (this.made.filter(t => t.from === cl.from).length > 60 || this.rooms.size > MAX_ROOMS) return err('Too many rooms right now');
+      if (!name) return err('Type your name'); const now = Date.now(); this.made = this.made.filter(t => Math.abs(now - t.at) < 3600e3); if (this.rooms.size > MAX_ROOMS) this.tidy(60_000); if (this.made.filter(t => t.from === cl.from).length > 60 || this.rooms.size > MAX_ROOMS) return err('Too many rooms right now');
       let code = ''; do code = Array.from({ length: 5 }, () => ALPHA[randomInt(ALPHA.length)]).join(''); while (this.store.exists(code) || this.rooms.has(code)); this.made.push({ at: now, from: cl.from });
       const c = newCampaign(code, false); c.players[0] = { name, token: tok(), hero: null, comp: null, ready: false }; const r = new Room(c, this.store, this.graceMs); this.rooms.set(code, r); r.born = now; r.from = cl.from; if (cl.room) cl.room.leave(cl); cl.own = undefined; r.enter(cl, 0); return;
     }

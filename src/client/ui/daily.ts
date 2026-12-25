@@ -36,7 +36,7 @@ const played = (t?: Try | null) => !!t, moves = (t?: Try | null): Moves | null =
 function book(p: Page, go: Go): HTMLElement | null {
   if (!p.l || p.you === undefined) return null; const me = p.you, him = 1 - me, name = p.names![him], level = !!p.l[0]?.t && !!p.l[1]?.t && !ahead(p.l[0], p.l[1]) && !ahead(p.l[1], p.l[0]);
   const row = (l: (Try | null)[], i: number) => h('li' + (ahead(l[i], l[1 - i]) ? '.gana' : ''), null, h('b', null, i === me ? 'You' : p.names![i]), h('span', null, l[i] ? done(l[i]!) : T.yet)), [a, b] = [p.won![me], p.won![him]];
-  const watch = (day: string, t: Try | null | undefined, text: string) => { const m = moves(t); return m ? h('button.liberar', { onclick: () => { sfx('elige'); close(); go.watch(day, name, m); } }, text) : null; };
+  const watch = (day: string, t: Try | null | undefined, text: string) => { const m = moves(t); return m ? h('button.liberar', { onclick: () => { sfx('elige'); close(); setTimeout(() => go.watch(day, name, m)); /* the window that closes also puts away the fight behind it, so that goes first */ } }, text) : null; };
   return h('div.dia', null, h('ul', null, row(p.l, me), name ? row(p.l, him) : null), level ? h('small', null, T.level) : null,
     // seeing how it is done comes after having done it
     name && p.l[me]?.t && p.l[him]?.t ? watch(p.day, p.l[him], fill(T.watch, { b: name })) : null,

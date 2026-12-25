@@ -46,7 +46,7 @@ export function updateTags(dt: number) {
   const J = says.size ? document.getElementById('jefe')!.getBoundingClientRect() : null;
   const put: { l: number; r: number; t: number; b: number }[] = [];
   for (const [k, s] of says) { s.t -= dt; const who = w.units.get(k), p = w.unitScreen(k, who && who.big > 1.3 && !who.nap ? who.big * 1.6 : 2.05); if (s.t <= 0 || !p) { s.el.remove(); says.delete(k); continue; } const bw = s.el.offsetWidth / 2 + (W < 700 ? 66 : w.el.clientHeight < 500 ? 118 : 6),  x = Math.max(bw, Math.min(W - bw, p.x)); const w2 = s.el.offsetWidth / 2, hh = s.el.offsetHeight, top = hh + (J?.height && x + w2 > J.left && x - w2 < J.right ? J.bottom + 12 : 58); let y = Math.max(top, p.y);
-    for (const q of put) if (x - w2 < q.r && x + w2 > q.l && y - hh < q.b && y > q.t) y = q.t - 12 >= top ? q.t - 12 : q.b + hh + 12; /* nobody talks over anybody else */
+    for (let k = 0; k < 2; k++) for (const q of put) if (x - w2 < q.r && x + w2 > q.l && y - hh < q.b && y > q.t) y = q.t - 12 >= top ? q.t - 12 : q.b + hh + 12; /* nobody talks over anybody else */
     put.push({ l: x - w2, r: x + w2, t: y - hh, b: y }); s.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`; s.el.style.setProperty('--px', (p.x - x).toFixed(0) + 'px'); }
 }
 export function floatText(id: string, text: string, cls = '', color?: string) {
