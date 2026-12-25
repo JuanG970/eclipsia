@@ -26,6 +26,15 @@ export function cutin(a: Partial<Unit>, b: Partial<Unit>, name: string): number 
   bn?.remove(); const d = cfg.calm ? 0.9 : 1.25, side = (u: Partial<Unit>, c: string) => h('div.' + c, null, h('i'), portrait(u, 6)), e = h('div.corte' + (cfg.calm ? '.quieto' : ''), { role: 'status', 'aria-label': `${a.name} and ${b.name}: ${name}` }, side(a, 'uno'), side(b, 'dos'), h('b', null, h('small', null, `${a.name} & ${b.name}`), name));
   bn = e; top().append(e); const ms = (d * 1000) / Math.max(1, cfg.speed * 0.8); setTimeout(() => e.classList.add('fuera'), ms); setTimeout(() => e.remove(), ms + 260); return d;
 }
+/** A set has come together: the two phones stop for a moment to look at what it does. A tap is enough to go on. */
+export function gleam(u: Partial<Unit>, e: { text: string; sub?: string; say?: string; up?: [string, number, number][] }, color: string): Promise<void> {
+  bn?.remove(); recall(); return new Promise(ok => {
+    const ups = (e.up || []).map(([k, a, b]) => ({ a, b, k, n: h('b', null, String(cfg.calm ? b : a)) })), el = h('div.momento' + (cfg.calm ? '.quieto' : ''), { role: 'status', 'aria-label': `${u.name}: ${e.text}`, style: `--c:${color}` }, h('i'), portrait(u, 7), h('small', null, u.name || ''), h('h2', null, e.text), e.say || e.sub ? h('p', null, e.say || e.sub!) : null, ups.length ? h('div.subidas', null, ups.map(q => h('div', null, h('span', null, q.k), h('em', null, String(q.a)), h('i', null, '→'), q.n))) : null);
+    bn = el; document.getElementById('toasts')!.parentElement!.append(el); const t0 = Date.now(), speed = Math.max(1, cfg.speed * 0.8); let gone = false;
+    const count = cfg.calm ? 0 : window.setInterval(() => { const f = Math.min(1, Math.max(0, (Date.now() - t0 - 450) / 900)); for (const q of ups) q.n.textContent = String(Math.round(q.a + (q.b - q.a) * f)); if (f >= 1) { clearInterval(count); if (ups.length) sfx('confirma'); } }, 60);
+    const end = () => { if (gone) return; gone = true; clearInterval(count); el.classList.add('fuera'); setTimeout(() => el.remove(), 260); ok(); }; el.onclick = () => { if (Date.now() - t0 > 600) end(); }; setTimeout(end, (3000 + Math.max(0, (e.say || e.sub || '').length - 40) * 25) / speed);
+  });
+}
 function faceOf(who: string): HTMLCanvasElement | null { const r = run(); const u = r?.units.find(q => q.name === who || q.name.startsWith(who)) || r?.scene.npcs.find(n => n.name.startsWith(who)); if (u) return portrait(u, 4); const all = Object.values(ENEMIES), e = all.find(q => q.name.startsWith(who + ',')) || all.find(q => q.name.startsWith(who)); return e ? portrait({ sprite: e.sprite } as Partial<Unit>, 4) : null; }
 let closeNow: (() => void) | null = null;
 /** Story text. Tap to complete the line, tap again for the next one. */

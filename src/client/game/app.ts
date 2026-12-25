@@ -9,7 +9,7 @@ export const saveCfg = () => { try { localStorage.setItem('eclipsia', JSON.strin
 /** Shared by every part of the client. `s` is what is on screen; the server may already be ahead of it. */
 export const G = {
   s: null as View | null, you: 0, code: '', solo: false, world: null as unknown as World, net: 'off' as 'off' | 'on' | 'lost',
-  send: (_a: Action) => {}, free: () => {}, /** nobody answered: is the line still there? */ poke: () => {}, /** the sign this player has hung up before leaving the phone on the table */ sign: '', hang: (_k: string) => {}, leave: () => {}, waiting: 0, /** when the last snowball landed on this player */ hit: 0, /** something is still being shown */ busy: () => false,
+  send: (_a: Action) => {}, free: () => {}, /** nobody answered: is the line still there? */ poke: () => {}, /** the sign this player has hung up before leaving the phone on the table */ sign: '', hang: (_k: string) => {}, /** and takes it down again */ unhang: undefined as (() => void) | undefined, leave: () => {}, waiting: 0, /** when the last snowball landed on this player */ hit: 0, /** something is still being shown */ busy: () => false,
   /** what the other player is looking at right now */ mate: null as { u?: string; x?: number; y?: number; /** the window they have open */ w?: string; at?: number } | null, sel: (_u?: string, _x?: number, _y?: number, _w?: string) => {},
   /** the last time a finger landed on this phone */ touched: Date.now(),
   /** something this player may answer to, for a while */ ask: null as { k: string; at: number; until?: number; text?: string; no?: number } | null,
@@ -17,6 +17,8 @@ export const G = {
 export const run = () => G.s?.run || null;
 export const online = (p: number) => !!G.s?.players[p]?.online;
 /** Still counts for choices and votes, even if their phone is locked for a while. */
+/** Have they hung up a sign? */
+export const signed = (p: number) => G.s?.players[p]?.brb;
 export const present = (p: number) => online(p) || (!!G.s?.players[p] && !G.s.players[p]!.gone);
 /** Units you may give orders to: yours, and those of a partner who is away. */
 export const mine = (u: Unit) => u.team === 0 && (u.owner === G.you || G.solo || !online(u.owner));

@@ -22,7 +22,7 @@ const T: [string, () => boolean, string | (() => string)][] = [
   ['bola', () => begin() && G.you === 0 && !cfg.seen.nieve, () => `${who(other())} isn’t looking, and there’s plenty of snow. The button is up on the right.`],
   ['revancha', () => begin() && Date.now() - G.hit < 30_000, () => `${who(other())} started it. The snow is up on the right.`],
   ['partir', () => run()!.place === 'refuge' && !run()!.battle && !run()!.prompt && free(), () => `Tap people and things. ${G.solo ? 'Set out when you’re ready.' : 'Set out when you’re both ready.'}`],
-  ['puertas', () => run()!.battle?.obj.k === 'survive' && !!run()!.battle!.coming && !!B.me && !B.aim, 'Enemies come in through the lights. End the turn standing on one and nobody comes in there.'],
+  ['puertas', () => run()!.battle?.obj.k === 'survive' && !!run()!.battle!.coming && !!B.me && !B.aim, 'Enemies come in at the glowing tiles. End the turn standing on one to block it.'],
   ['cruzar', () => run()!.battle?.obj.k === 'escape' && !!B.me && !B.aim, () => `${G.solo ? 'Get your hero' : 'Get both heroes'} onto the glowing tiles and you all escape. You don’t have to beat anyone, and more of them keep coming from behind.`],
   ['sellos', () => run()!.battle?.obj.k === 'seals' && !!B.me, 'The glowing crystals are the seals. Tap one: your character walks over and spends their turn closing it. As long as one is open, more of them climb out.'],
   ['tictac', () => !!run()!.battle?.hot?.u && run()!.battle!.phase === 0 && !B.aim, story.together.hot.tip],
@@ -45,7 +45,7 @@ const T: [string, () => boolean, string | (() => string)][] = [
   ['pesca', () => run()!.place === 'refuge' && !run()!.battle && (run()!.area > 0 || G.s!.meta.runs > 1), () => `There’s a fishing rod by the water in every refuge. Tap it${G.solo ? '.' : ' and see which of you lands the biggest one.'}`],
   ['regalo', () => !G.solo && run()!.place === 'refuge' && run()!.area > 0, 'You can wrap something from the bag as a present for the other player. It comes out better than it went in.'],
   ['retrato', () => !G.solo && !run()!.battle && !run()!.prompt && run()!.scene.cleared && free() && !!sight(), () => `${sight()?.owner === G.you ? 'You' : who(other())} won’t look like this for long. The camera is up on the right.`],
-  ['salidas', () => run()!.place === 'dungeon' && run()!.scene.exits.some(e => { const n = run()!.floor?.rooms.find(z => z.id === e.to); return !!n && !n.visited && detour(n); }) && run()!.scene.cleared && !['camp', 'treasure'].includes(run()!.scene.kind) && !run()!.battle && !run()!.prompt && free(), 'Gold is the way on. Detours are side rooms with a bit more loot.'],
+  ['salidas', () => run()!.place === 'dungeon' && run()!.scene.exits.some(e => { const n = run()!.floor?.rooms.find(z => z.id === e.to); return !!n && !n.visited && detour(n); }) && run()!.scene.cleared && !['camp', 'treasure'].includes(run()!.scene.kind) && !run()!.battle && !run()!.prompt && free(), '“Onward” leads to the guardian. Detours are side rooms with a bit more loot.'],
   ['conjunto', () => run()!.bag.filter(i => ITEMS[i.id]?.kind !== 'use').length > 1 && !run()!.battle && !run()!.prompt && run()!.scene.cleared, 'Check the bag. Glowing pieces are an upgrade for that character, and sets are worth far more together.'],
 ];
 /** Two tips in a row are one too many. */

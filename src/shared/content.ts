@@ -56,7 +56,7 @@ export const ODDS = idx<{ id: string; name: string; desc: string; icon: string; 
 export const VOWS = idx<{ id: string; name: string; desc: string; icon: string; /** pays in echoes only: nobody gives a present for it */ soft?: number }>(vows);
 export const CHALLENGES = idx<{ id: string; name: string; desc: string }>(challenges);
 export const PERSONALITIES: Record<string, { name: string; desc: string }> = {
-  valiente: { name: 'Brave', desc: '+1 strength. You jump in first and ask later.' },
+  valiente: { name: 'Brave', desc: '+1 strength. You jump in first and ask questions later.' },
   prudente: { name: 'Careful', desc: '+1 defense. You see traps coming.' },
   compasivo: { name: 'Kind', desc: '+1 resistance. People trust you.' },
   ambicioso: { name: 'Ambitious', desc: '+1 aim. There’s always a better deal.' },

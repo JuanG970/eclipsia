@@ -1169,6 +1169,30 @@
             ]
           }
         ]
+      },
+      "dinner": {
+        "title": "Sample question",
+        "options": [
+          {
+            "text": "Answer 1",
+            "plate": 5,
+            "say": [
+              "Sample answer."
+            ],
+            "back": [
+              "Sample comeback."
+            ]
+          },
+          {
+            "text": "Answer 2",
+            "say": [
+              "Sample answer."
+            ],
+            "back": [
+              "Sample comeback."
+            ]
+          }
+        ]
       }
     },
     "brace": {
@@ -1706,7 +1730,7 @@
       ],
       "signs": [
         {
-          "k": "one",
+          "k": "dinner",
           "icon": "star",
           "text": "Sample",
           "sign": "Sample sign",
@@ -1721,7 +1745,16 @@
       "safe": "Sample text",
       "road": "Sample text",
       "before": "Sample text",
-      "go": "Sample"
+      "go": "Sample",
+      "health": "{a} of {b} left",
+      "choose": "Still open: {x}",
+      "move": "Still to go: {l}",
+      "theirs": "Now it's {b}",
+      "out": "Go on"
+    },
+    "quote": {
+      "title": "Sample title",
+      "by": "{a}, to {foe}"
     }
   },
   "toys": {
@@ -2074,6 +2107,9 @@
       "log": [
         "Sample log.",
         "Sample log."
+      ],
+      "cry": [
+        "Sample comeback."
       ]
     },
     "stray": "{x}: placeholder",

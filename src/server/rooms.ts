@@ -42,10 +42,10 @@ class Room {
   save() { this.dirty = true; this.touched = Date.now(); this.timer ??= setTimeout(() => { this.timer = null; this.flush(); }, 250); }
   flush() { if (!this.dirty) return; try { this.store.write(this.c); this.dirty = false; } catch (e) { console.error('save failed', this.c.code, e); this.timer ??= setTimeout(() => { this.timer = null; this.flush(); }, AGAIN).unref(); } } // a full disk may have room again in a moment
   broadcast(ev: Ev[]) { const m = JSON.stringify({ t: 'state', ev, state: this.s.view() }); for (const c of this.clients) if (c.ws.readyState === 1) c.ws.send(m); }
-  enter(cl: Client, slot: number, sign = false) {
+  enter(cl: Client, slot: number, /** what their phone says is written on their sign */ sign?: unknown) {
     this.calm(slot); this.letGo(slot);
     for (const o of this.clients) if (o.slot === slot && o !== cl) { o.ws.send(JSON.stringify({ t: 'kicked' })); o.room = undefined; this.clients.delete(o); o.ws.close(4001); }
-    if (sign && this.c.players[slot]!.brb && !this.c.players[slot]!.online) { const q = this.c.players[slot]!; cl.room = this; cl.slot = slot; cl.out = true; this.clients.add(cl); this.touched = Date.now(); cl.ws.send(JSON.stringify({ t: 'joined', code: this.c.code, token: q.token, you: slot, b: typeof __BUILD__ === 'undefined' ? '' : __BUILD__ })); cl.ws.send(JSON.stringify({ t: 'state', ev: [], state: this.s.view() })); return; } // the phone has found the line again, but the sign is still up
+    if (sign && this.c.players[slot]!.brb?.k === sign && !this.c.players[slot]!.online) { const q = this.c.players[slot]!; cl.room = this; cl.slot = slot; cl.out = true; this.clients.add(cl); this.touched = Date.now(); cl.ws.send(JSON.stringify({ t: 'joined', code: this.c.code, token: q.token, you: slot, b: typeof __BUILD__ === 'undefined' ? '' : __BUILD__ })); cl.ws.send(JSON.stringify({ t: 'state', ev: [], state: this.s.view() })); return; } // the phone has found the line again, but the sign is still up
     const p = this.c.players[slot]!, was = p.online; delete p.dozing; p.online = true; p.gone = false; p.resting = false; cl.room = this; cl.slot = slot; this.clients.add(cl); this.touched = Date.now();
     cl.ws.send(JSON.stringify({ t: 'joined', code: this.c.code, token: p.token, you: slot, b: typeof __BUILD__ === 'undefined' ? '' : __BUILD__ })); const l = this.s.missed(slot); if (l.length) cl.ws.send(JSON.stringify({ t: 'state', ev: l, state: this.s.view() }));
     const up = this.s.thaw(slot); this.broadcast(was ? up : [{ e: 'toast', text: `${p.name} is here`, own: this.c.stage === 'lobby' || p.brb ? { 0: '', 1: '' } /* their seat says it better, or their sign */ : { [slot]: '' } }, ...this.s.back(slot), ...this.s.welcome(slot), ...up]); this.save();
@@ -138,7 +138,7 @@ export class Rooms {
       // maybe it is the same person and their old phone has not hung up yet: ask that phone for a sign of life, so the seat is free on the next try
       if (i < 0) for (const q of r.clients) if (name && ps[q.slot]?.name.toLowerCase() === name.toLowerCase()) { let ok = false; q.ws.once('pong', () => { ok = true; }); q.ws.ping(); setTimeout(() => { if (!ok) q.ws.terminate(); }, 2500); }
       if (i < 0) { cl.ws.send(JSON.stringify({ t: 'full', code, slots: ps.map((p, k) => ({ i: k, name: p!.name, online: here(p) })) })); return; }
-      if (cl.room && cl.room !== r) cl.room.leave(cl); r.enter(cl, i, !!m.sign && i >= 0 && ps[i]!.token === m.token); return;
+      if (cl.room && cl.room !== r) cl.room.leave(cl); r.enter(cl, i, i >= 0 && ps[i]!.token === m.token ? m.sign : undefined); return;
     }
     if (m.t === 'free') { const r = cl.room, k = 1 - cl.slot, p = r?.c.players[k]; if (r && r.c.stage === 'lobby' && p && !p.online) { r.c.players[k] = null; r.broadcast([{ e: 'toast', text: `${p.name}’s seat is free` }]); r.save(); } return; }
     if (m.t === 'a') { if (!cl.room || typeof m.a !== 'object' || !m.a) return err('Join a room first'); cl.room.here(cl); const e = cl.room.s.handle(cl.slot, m.a); if (e) err(e); return; }

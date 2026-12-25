@@ -6,7 +6,7 @@ import { DIRS, at, dirTo, haven } from '../../shared/grid';
 import type { Ev, Pt, Telegraph, Tile, Unit } from '../../shared/types';
 import story from '../../shared/content/story.json';
 import { buzz, duck, music, sfx } from '../audio';
-import { bite, caught } from '../ui/fish';
+import { bite, caught, fishingOpen } from '../ui/fish';
 import { pointed, posers, rattled } from '../ui/panels';
 import { prank, shoot, snap, together } from '../ui/photo';
 import { vignette } from '../art/vignette';
@@ -15,8 +15,8 @@ import { verdict } from '../ui/duel';
 import { highFive, slap } from '../ui/five';
 import { moveName } from '../ui/bits';
 import { struck } from '../ui/naming';
-import { jolt } from '../ui/treat';
-import { banner, cine, cineOpen, curtain, cutin, splat, toast, wave } from '../ui/show';
+import { jolt, treatOpen } from '../ui/treat';
+import { banner, cine, cineOpen, curtain, cutin, gleam, splat, toast, wave } from '../ui/show';
 import { arc, freeze, hop, lunge, pace, pose, slide, tween, wait, walk } from './anim';
 import { cfg, G, online, run, View } from './app';
 import * as brace from './brace';
@@ -131,7 +131,7 @@ export class Director {
       case 'say': if (e.late) setTimeout(() => { if (G.world.units.has(e.u)) { say(e.u, e.text); sfx('voz'); } }, e.late); else { say(e.u, e.text); sfx('voz'); } return;
       case 'reply': if (e.p === G.you) G.ask = { k: e.k, at: Date.now(), text: e.text, no: e.no }; return;
       case 'phase': { if (e.p === 0) { const r = s.run, o = r?.battle?.obj; if (r && !w.byHand) w.fit([...r.units.filter(u => !u.down), ...(o?.k === 'escape' ? [o] : [])]); banner(e.turn === 1 ? 'Your turn' : `Turn ${e.turn}`, undefined, 'turn'); sfx('turno'); await wait(e.turn === 1 ? 0.2 : 0.4); } else { w.clearOverlays(['move', 'attack', 'area', 'path', 'select', 'cursor', 'dim', 'heal', 'areaheal']); if (!w.byHand && w.el.clientWidth < 900) w.fit((s.run && run() ? run()!.units : []).filter(u => !u.down), true); banner('Enemy turn', undefined, 'turnE'); sfx('turnoE'); await wait(0.5); } return; }
-      case 'banner': { const goal = s.run?.battle?.obj; if (e.kind === 'battle' && goal?.k === 'escape') { w.lookAt(goal.x, goal.y, 1); setTimeout(() => { if (!w.byHand && s.run) w.fit([...s.run.units.filter(q => !q.down), goal]); }, 2200); } /* first, where to */ sfx(e.kind === 'win' ? 'victoria' : e.kind === 'boss' ? 'jefe' : e.kind === 'set' ? 'set' : e.kind === 'level' || e.kind === 'secret' ? 'nivel' : e.kind === 'strike' ? 'bolos' : e.kind === 'battle' ? 'batalla' : 'cinta'); if (e.kind === 'win' || e.kind === 'set' || e.kind === 'level') duck(0.15, e.kind === 'win' ? 2.2 : 1.6); if (e.kind === 'win') { for (const q of [...wins]) q.close(); document.body.classList.add('ganado'); w.clearOverlays(['move', 'attack', 'area', 'path', 'select', 'cursor', 'dim', 'heal', 'areaheal']); if (!w.byHand) w.fit(s.run?.units.filter(q => q.team === 0) || [], innerHeight >= 520 || innerHeight > innerWidth); const f = w.facing(); let i = 0; for (const q of w.units.values()) if (q.team === 0 && !q.npc && !(q.u as Unit).down) { q.f = f; q.hold = null; q.tint.setScalar(1); setTimeout(() => void hop(q, 3), 140 * i++); } } const d = banner(e.text, e.sub, e.kind || 'small'); if (e.kind === 'win' && !G.solo && s.run?.five && !s.run.five.by.some(Boolean) && online(1 - G.you)) highFive(4200); await wait(d); return; }
+      case 'banner': { const goal = s.run?.battle?.obj; if (e.kind === 'battle' && goal?.k === 'escape') { w.lookAt(goal.x, goal.y, 1); setTimeout(() => { if (!w.byHand && s.run) w.fit([...s.run.units.filter(q => !q.down), goal]); }, 2200); } /* first, where to */ sfx(e.kind === 'win' ? 'victoria' : e.kind === 'boss' ? 'jefe' : e.kind === 'set' ? 'set' : e.kind === 'level' || e.kind === 'secret' ? 'nivel' : e.kind === 'strike' ? 'bolos' : e.kind === 'battle' ? 'batalla' : 'cinta'); if (e.kind === 'win' || e.kind === 'set' || e.kind === 'level') duck(0.15, e.kind === 'win' ? 2.2 : 1.6); if (e.kind === 'win') { for (const q of [...wins]) q.close(); document.body.classList.add('ganado'); w.clearOverlays(['move', 'attack', 'area', 'path', 'select', 'cursor', 'dim', 'heal', 'areaheal']); if (!w.byHand) w.fit(s.run?.units.filter(q => q.team === 0) || [], innerHeight >= 520 || innerHeight > innerWidth); const f = w.facing(); let i = 0; for (const q of w.units.values()) if (q.team === 0 && !q.npc && !(q.u as Unit).down) { q.f = f; q.hold = null; q.tint.setScalar(1); setTimeout(() => void hop(q, 3), 140 * i++); } } if (e.kind === 'set' && e.u && e.set && !fishingOpen() && !treatOpen() && !document.querySelector('.duelo')) { const who = s.run?.units.find(q => q.id === e.u); if (who) { await gleam(who, e, SETS[e.set].color); return; } } const d = banner(e.text, e.sub, e.kind || 'small'); if (e.kind === 'win' && !G.solo && s.run?.five && !s.run.five.by.some(Boolean) && online(1 - G.you)) highFive(4200); await wait(d); return; }
       case 'spawn': { if (w.units.has(e.unit.id)) return; this.follow(e.unit); fx.beam(w, e.unit, 0xa070ff, 0.6); sfx('aparece'); await wait(0.2); const q = w.addUnit(e.unit); q.maxShown = Math.max(e.unit.base.hp, e.unit.hp); await wait(0.25); return; }
       case 'nap': if (v) { v.hold = e.deep ? 'sit' : 'down'; v.nap = true; fx.puff(w, v, 0xc8d8ff, 14, { speed: 0.6, up: 1.6, grav: -0.3 }); sfx('caida', 0.5); } await wait(0.6); return;
       case 'tele': this.warn(e.list); if (e.soft) return; if (e.list.length) { sfx('amenaza'); e.list.forEach(t => floatText(t.by, t.name, 'nombre')); await wait(0.5); } return;

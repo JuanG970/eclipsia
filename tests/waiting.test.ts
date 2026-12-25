@@ -59,6 +59,13 @@ describe('waiting for the other player', () => {
     session(code).c.players[1]!.brb!.at -= 7 * 60_000; c.send({ t: 'hi' }); await a.until(s => s.players[1].online); expect(a.state.players[1].brb).toBeUndefined(); expect(toasts(a)).toContain(k.back.replace('{a}', him).replace('{t}', '7 minutes')); expect(session(code).run.stats.by![1].brb).toBe(7);
     for (const odd of ['x', 3, {}, null]) { c.send({ t: 'away', sign: odd }); await nap(20); expect(session(code).c.players[1]!.brb).toBeUndefined(); c.send({ t: 'hi' }); await nap(20); }
   });
+  it('a word that nobody has written on their sign doesn’t count as one', async () => {
+    const { a, b, code } = await asked('depart'); b.send({ t: 'away', sign: 'eyes' }); await a.until(away); b.ws.terminate(); await nap(30); const c = await Phone.open(H.port); open.push(c); c.send({ t: 'join', code, token: b.token, sign: 'dinner' }); await a.until(s => s.players[1].online); expect(a.state.players[1].brb).toBeUndefined();
+  });
+  it('after a long dinner there is something to explain', async () => {
+    const { a, b, code } = await asked('depart'), S = session(code); b.send({ t: 'away', sign: 'dinner' }); await a.until(away); S.c.players[1]!.brb!.at -= 9 * 60_000; b.send({ t: 'hi' }); await a.until(s => s.players[1].online); const got = b.got.flatMap(m => (m.t === 'state' ? m.ev : [])); expect(got.some((e: any) => e.e === 'reply' && e.p === 1 && e.k === 'dinner')).toBe(true);
+    const h = S.run.units.find(u => u.kind === 'hero' && u.owner === 0)!; h.hp = 3; b.a({ a: 'reply', v: 0 }); await a.until(s => s.run.units.find((u: any) => u.id === h.id).hp === 8); b.a({ a: 'reply', v: 0 }); await nap(40); expect(h.hp).toBe(8); expect(S.run.stats.by![1].brb).toBeGreaterThanOrEqual(9);
+  });
   it('whoever opens the game again without the sign is simply back', async () => {
     const { a, b, code } = await asked('depart'); b.send({ t: 'away', sign: 'eyes' }); await a.until(away); b.ws.terminate(); const c = await H.back(code, b.token); open.push(c); await a.until(s => s.players[1].online); expect(a.state.players[1].brb).toBeUndefined();
   });
