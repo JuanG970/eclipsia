@@ -29,7 +29,7 @@ describe('the server never trusts a client', () => {
 });
 describe('gear and gold', () => {
   it('buying pays once and gives one item', () => {
-    const { s, c } = started(), r = c.run!; r.gold = 500; const g = r.shop.shop[0], n = r.bag.length; expect(s.handle(0, { a: 'buy', shop: 'shop', uid: g.item.uid })).toBeNull(); expect(r.gold).toBe(500 - g.price); expect(r.bag.length).toBe(n + 1); expect(s.handle(1, { a: 'buy', shop: 'shop', uid: g.item.uid })).toBeTruthy(); expect(r.bag.length).toBe(n + 1);
+    const { s, c, ev } = started(), r = c.run!; r.gold = 500; const g = r.shop.shop[0], n = r.bag.length; expect(s.handle(0, { a: 'buy', shop: 'shop', uid: g.item.uid })).toBeNull(); expect(ev[ev.length - 1].find(e => e.e === 'toast')).toMatchObject({ own: { 0: expect.stringMatching(/in the bag/) } }); expect(r.gold).toBe(500 - g.price); expect(r.bag.length).toBe(n + 1); expect(s.handle(1, { a: 'buy', shop: 'shop', uid: g.item.uid })).toBeTruthy(); expect(r.bag.length).toBe(n + 1);
     r.gold = 0; expect(s.handle(0, { a: 'buy', shop: 'shop', uid: r.shop.shop[1].item.uid })).toBeTruthy();
   });
   it('equipping back and forth never copies or loses anything', () => {

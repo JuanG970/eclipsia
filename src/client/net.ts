@@ -11,7 +11,7 @@ export interface Link { a(a: Action): void; close(): void; free?(): void; poke?(
 function fresh(b: string): boolean { try { if (sessionStorage.getItem('build') === b) return false; sessionStorage.setItem('build', b); } catch { return false; } location.reload(); return true; }
 
 /** What somebody has decided or written: it's sent again if the line was dead. */
-const KEPT = ['vote', 'pick', 'chat', 'pin', 'post', 'wish'];
+const KEPT = ['vote', 'pick', 'tear', 'chat', 'pin', 'post', 'wish'];
 export const tokenOf = (code: string) => { try { return localStorage.getItem('eclipsia:' + code) || undefined; } catch { return undefined; } };
 /** The last other room where this phone has had a seat, and the key to it. If somebody is waiting there, the server can bring the two together. */
 const ownRoom = (code: string) => { const c = cfg.codes.find(q => q.code !== code && Date.now() - q.at < 3 * 3600_000), token = c && tokenOf(c.code); return token ? { code: c.code, token } : undefined; };
