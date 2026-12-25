@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CHALLENGES, CONDS, ENEMIES, ITEMS, KEEPS, PERSONALITIES, PROFS, REACTIONS, SETS, SKILLS, SPECIES, STATUS, TRAITS } from '../src/shared/content';
 import events from '../src/shared/content/events.json';
@@ -12,6 +12,9 @@ const STATS = ['hp', 'mp', 'str', 'mag', 'def', 'res', 'spd', 'skl', 'mov', 'jum
 const mods = (m: object | undefined, who: string) => Object.keys(m || {}).forEach(k => need([...STATS, 'crit', 'eva'].includes(k), `${who}: unknown stat ${k}`));
 
 describe('content', () => {
+  it('a name that comes up twice in a sentence is filled in twice', () => {
+    for (const f of readdirSync('src', { recursive: true, encoding: 'utf8' }).filter(f => f.endsWith('.ts'))) need(!/\.replace\(['"`]\{/.test(readFileSync('src/' + f, 'utf8')), `${f}: replace() only fills in the first one, use replaceAll()`); done();
+  });
   it('professions, companions and unlocks point at things that exist', () => {
     for (const p of Object.values(PROFS)) { const w = `profession ${p.id}`; need(ITEMS[p.weapon]?.kind === 'weapon', `${w}: weapon ${p.weapon}`); need(TRAITS[p.passive], `${w}: passive ${p.passive}`); need(REACTIONS[p.reaction], `${w}: reaction ${p.reaction}`); p.skills.forEach(s => need(SKILLS[s], `${w}: skill ${s}`)); p.start.forEach(s => need(p.skills.includes(s), `${w}: starts with ${s}, which it can't learn`)); mods(p.base, w); mods(p.grow, w); need(!p.unlock || Object.values(UNLOCKS).some(u => u.prof === p.id), `${w}: locked, but nothing in unlocks.json opens it`); }
     for (const u of Object.values(UNLOCKS)) need(!u.prof || PROFS[u.prof], `unlock ${u.id}: profession ${u.prof}`);

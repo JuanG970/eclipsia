@@ -29,6 +29,6 @@ export function drift(w: World) {
     const sig = open && h ? `${r!.scene.id}/${b!.turn}/${l.map(u => `${u.x},${u.y},${u.f},${u.acted ? 1 : 0}`).join(';')}` : ''; if (sig !== was[p]) { was[p] = sig; since[p] = now; if (caps[p]) { caps[p]!.on = false; caps[p] = null; } }
     if (!sig) continue; const n = STEPS.filter(s => now - since[p] > s).length; if (!n) continue;
     const c = (caps[p] ??= heap(w, h!.id)); if (!c.on) { caps[p] = null; continue; } c.n = n;
-    const o = r!.units.find(u => u.team === 0 && u.kind === 'hero' && u.owner !== p && alive(u)), k = `${r!.scene.id}/${b!.turn}`; if (n === STEPS.length && o && told[p] !== k) { told[p] = k; const T = story.together.drift; say(o.id, T[(b!.turn + r!.scene.map.w) % T.length].replace('{who}', h!.name)); }
+    const o = r!.units.find(u => u.team === 0 && u.kind === 'hero' && u.owner !== p && alive(u)), k = `${r!.scene.id}/${b!.turn}`; if (n === STEPS.length && o && told[p] !== k) { told[p] = k; const T = story.together.drift; say(o.id, T[(b!.turn + r!.scene.map.w) % T.length].replaceAll('{who}', h!.name)); }
   }
 }
