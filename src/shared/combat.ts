@@ -327,7 +327,7 @@ export function addStatus(c: Ctx, u: Unit, id: StatusId, n: number, p?: number) 
   if (id === 'burn' && at(c.map, u.x, u.y)?.t === 'water') return;
   const e = has(u, id); if (e) { e.n = Math.max(e.n, n); if (p) e.p = Math.max(e.p || 0, p); } else u.st.push({ id, n, p });
   if (id === 'wet') u.st = u.st.filter(s => s.id !== 'burn'); if (id === 'burn') u.st = u.st.filter(s => s.id !== 'wet');
-  c.ev.push({ e: 'st', u: u.id, id, on: true, n });
+  c.ev.push({ e: 'st', u: u.id, id, on: true, n, p: has(u, id)?.p });
 }
 export function dropStatus(c: Ctx, u: Unit, id: StatusId) { if (has(u, id)) { u.st = u.st.filter(s => s.id !== id); c.ev.push({ e: 'st', u: u.id, id, on: false }); } }
 export function heal(c: Ctx, u: Unit, n: number, by?: Unit) {

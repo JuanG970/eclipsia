@@ -84,7 +84,7 @@ w.renderer.domElement.addEventListener('webglcontextlost', e => {
   let n = 0; const t = setInterval(() => { if (!w.paused) clearInterval(t); else if (!document.hidden && ++n > 5) location.reload(); }, 1000);
 });
 w.renderer.domElement.addEventListener('webglcontextrestored', () => { w.paused = false; w.setQuality(w.quality); });
-w.onQuality = q => toast(q ? 'Quality adjusted to run smoother' : 'Light quality mode');
+w.onQuality = q => { if (run()) toast(q ? 'Quality adjusted to run smoother' : 'Light quality mode'); };
 // turning the phone changes which part of the screen is free
 // tips sit right above whatever is at the bottom
 new ResizeObserver(() => { const R = $i('jefe').getBoundingClientRect(); document.body.style.setProperty('--je', Math.round(R.bottom) + 'px'); }).observe($i('jefe'));
@@ -95,7 +95,7 @@ document.addEventListener('focusout', () => setTimeout(() => { if (!(document.ac
 // on an iPhone, an icon on the home screen should open this very room, not the manifest's start page
 if (/iPhone|iPad|iPod/.test(navigator.userAgent)) document.querySelector('link[rel=manifest]')?.remove();
 const code = (new URLSearchParams(location.search).get('room') || '').toUpperCase().replace(/[^A-Z]/g, '');
-document.fonts.ready.then(() => { $i('carga').classList.add('fuera'); setTimeout(() => $i('carga').remove(), 700); });
+Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 4000))]).then(() => { $i('carga').classList.add('fuera'); setTimeout(() => $i('carga').remove(), 700); });
 backdrop(); const known = code.length === 5 && cfg.codes.find(c => c.code === code); if (known && cfg.name) go.join(code, cfg.name); else void title(go, code.length === 5 ? code : '');
 if (import.meta.env.DEV) Object.assign(window as any, { G, B, D, X, w, go, act, splat, loadRun: (c: View) => start(() => new Local(c, c.players[0]!.name, hs), true) });
 export type { View };

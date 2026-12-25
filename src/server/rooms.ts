@@ -65,7 +65,7 @@ class Room {
   /** The phone is locked or showing another app: the socket may stay open for a good while. */
   away(cl: Client) { cl.out = true; this.absent(cl.slot, this.graceMs * 2, 'stepped away'); }
   /** Nothing comes back from that phone, although nobody has hung up. */
-  quiet(cl: Client) { if (![...this.clients].some(o => o !== cl && o.slot === cl.slot)) this.absent(cl.slot, this.graceMs, 'lost connection'); }
+  quiet(cl: Client) { if (![...this.clients].some(o => o !== cl && o.slot === cl.slot)) this.absent(cl.slot, this.graceMs * 2, 'lost connection'); }
   /** Any sign of life brings the player back. */
   here(cl: Client) {
     cl.out = false;
@@ -107,14 +107,15 @@ export class Rooms {
     if (m.t === 'join') {
       const code = String(m.code || '').toUpperCase().replace(/[^A-Z]/g, ''); if (code.length !== 5) return err('The code is 5 letters'); const r = this.get(code); if (!r) return err('That room doesn’t exist');
       const ps = r.c.players; let i = m.token ? ps.findIndex(p => p && p.token === m.token) : -1;
+      const here = (p: Campaign['players'][0]) => !!p?.online && !p.dozing; // a page that nobody is looking at doesn't keep a seat from whoever is asking for it
       const seat = (k: number) => { i = k; ps[k]!.token = tok(); if (name) ps[k]!.name = name; };
-      if (i < 0 && Number.isInteger(m.claim) && ps[m.claim] && !ps[m.claim]!.online) seat(m.claim);
+      if (i < 0 && Number.isInteger(m.claim) && ps[m.claim] && !here(ps[m.claim])) seat(m.claim);
       // the same person opening the link from another app or browser goes back to their own seat instead of taking the free one
-      if (i < 0 && name) { const k = ps.findIndex(p => p && !p.online && p.name.toLowerCase() === name.toLowerCase()); if (k >= 0) seat(k); }
+      if (i < 0 && name) { const k = ps.findIndex(p => p && !here(p) && p.name.toLowerCase() === name.toLowerCase()); if (k >= 0) seat(k); }
       if (i < 0) { i = ps.findIndex(p => !p); if (i >= 0) { if (!name) return err('Type your name'); if (r.c.stage !== 'lobby') return err('That game already started'); ps[i] = { name, token: tok(), hero: null, comp: null, ready: false }; } }
       // maybe it is the same person and their old phone has not hung up yet: ask that phone for a sign of life, so the seat is free on the next try
       if (i < 0) for (const q of r.clients) if (name && ps[q.slot]?.name.toLowerCase() === name.toLowerCase()) { let ok = false; q.ws.once('pong', () => { ok = true; }); q.ws.ping(); setTimeout(() => { if (!ok) q.ws.terminate(); }, 2500); }
-      if (i < 0) { cl.ws.send(JSON.stringify({ t: 'full', code, slots: ps.map((p, k) => ({ i: k, name: p!.name, online: !!p!.online })) })); return; }
+      if (i < 0) { cl.ws.send(JSON.stringify({ t: 'full', code, slots: ps.map((p, k) => ({ i: k, name: p!.name, online: here(p) })) })); return; }
       if (cl.room && cl.room !== r) cl.room.leave(cl); r.enter(cl, i); return;
     }
     if (m.t === 'free') { const r = cl.room, k = 1 - cl.slot, p = r?.c.players[k]; if (r && r.c.stage === 'lobby' && p && !p.online) { r.c.players[k] = null; r.broadcast([{ e: 'toast', text: `${p.name}’s seat is free` }]); r.save(); } return; }

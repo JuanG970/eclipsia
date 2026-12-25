@@ -143,7 +143,7 @@ export function enemyPhase(c: Ctx, over: () => boolean) {
     if (!alive(u) || !c.units.includes(u)) continue;
     if (u.flags?.idle) { const heroes = c.units.filter(o => o.team === 0 && alive(o)); if (b.turn < 3 && !heroes.some(h => dist(h, u) <= stats(u, c).mov + weapon(u).max)) { u.moved = u.acted = true; continue; } u.flags.idle = 0; }
     if (u.flags?.late) { u.flags.late = 0; u.moved = u.acted = true; continue; }
-    if (u.flags?.dazed) { u.flags.dazed = 0; u.moved = u.acted = true; c.ev.push({ e: 'float', u: u.id, text: 'Dazzled', color: '#ffe08a' }); continue; }
+    if (u.flags?.dazed) { u.flags.dazed = 0; u.moved = u.acted = true; c.ev.push({ e: 'float', u: u.id, text: 'Blinded', color: '#ffe08a' }); continue; }
     if (u.boss) bossTurn(c, u); if (ownTurn(c, u)) { if (over()) return; continue; }
     const seen = c.ev.length; runUnit(c, u); if (over()) return;
     if (alive(u)) unstick(c, u, c.ev.slice(seen).some(e => e.e === 'act'));

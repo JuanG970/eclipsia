@@ -59,12 +59,12 @@ export const PERSONALITIES: Record<string, { name: string; desc: string }> = {
   valiente: { name: 'Brave', desc: '+1 strength. You jump in first and ask later.' },
   prudente: { name: 'Careful', desc: '+1 defense. You see traps coming.' },
   compasivo: { name: 'Kind', desc: '+1 resistance. People trust you.' },
-  ambicioso: { name: 'Ambitious', desc: '+1 skill. There’s always a better deal.' },
+  ambicioso: { name: 'Ambitious', desc: '+1 aim. There’s always a better deal.' },
   curioso: { name: 'Curious', desc: '+1 magic. What if we touch it?' },
 };
 export const BACKGROUNDS: Record<string, { name: string; desc: string }> = {
   aldea: { name: 'Village child', desc: 'You start with two honey potions.' },
-  caravana: { name: 'Raised in a caravan', desc: 'You start with 40 gold.' },
+  caravana: { name: 'Raised in a caravan', desc: 'You start with 40 more gold.' },
   templo: { name: 'Runaway novice', desc: 'You start with a dawn feather.' },
   feria: { name: 'Fairground folk', desc: 'You start with two firecrackers and a cookie.' },
 };
