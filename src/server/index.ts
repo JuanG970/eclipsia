@@ -34,7 +34,7 @@ const http = createServer((req, res) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); res.end(); return; }
   if (path === '/api/estado') { res.writeHead(200, { 'content-type': MIME['.json'], 'cache-control': 'no-store' }); res.end(JSON.stringify({ now: Date.now(), unlock: UNLOCK, open: open(), teasers: TEASERS.filter(t => Date.now() >= Date.parse(t.at)), next: TEASERS.find(t => Date.now() < Date.parse(t.at))?.at })); return; }
   if (path.startsWith('/espera/')) { if (!sendFile(req, res, TEASER, path.slice(8), false)) { res.writeHead(404); res.end(); } return; }
-  if (path === '/api/cerca' && open() && rooms) { res.writeHead(200, { 'content-type': MIME['.json'], 'cache-control': 'no-store' }); res.end(JSON.stringify(rooms.near(home(req), new URL(req.url!, 'http://x').searchParams.get('mine') || ''))); return; }
+  if (path === '/api/cerca' && open() && rooms) { res.writeHead(200, { 'content-type': MIME['.json'], 'cache-control': 'no-store' }); res.end(JSON.stringify({ waiting: rooms.near(home(req), new URL(req.url!, 'http://x').searchParams.get('mine') || '') })); return; }
   if (!open()) { // nothing of the game leaves the server before the hour
     if (path === '/' || path === '/index.html') { sendFile(req, res, TEASER, 'index.html', false); return; }
     res.writeHead(path.startsWith('/assets') ? 403 : 404, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }); res.end('Not yet.'); return;
@@ -59,7 +59,7 @@ function echo(ws: WebSocket) {
   ws.on('message', d => { if (++n > 2000) return ws.close(); ws.send(JSON.stringify({ t: 'e', d: String(d).slice(0, 64) })); }); ws.on('close', () => { clearTimeout(kill); testers.delete(ws); tell(); }); ws.on('error', () => {});
 }
 // The game's own server code is only part of releases that include the game.
-let rooms: { connect(ws: WebSocket, from?: string): void; near(from: string, mine?: string): { code: string; name: string } | null; flush(): void } | null = null;
+let rooms: { connect(ws: WebSocket, from?: string): void; near(from: string, mine?: string): boolean; flush(): void } | null = null;
 declare const __GAME__: boolean;
 if (__GAME__) { const m = await import('./rooms'); rooms = new m.Rooms(DATA); }
 http.listen(PORT, HOST, () => console.log(`Eclipsia at http://${HOST}:${PORT} · opens ${new Date(UNLOCK).toISOString()} · ${open() ? 'open' : 'locked'}${rooms ? '' : ' · countdown only'}`));

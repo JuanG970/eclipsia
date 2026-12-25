@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, copyFil
 import { join } from 'node:path';
 import type { WebSocket } from 'ws';
 import { mend } from '../shared/mend';
-import { newCampaign, SAVE_VERSION, Session, short } from '../shared/session';
+import { ahead, dailyPage, newCampaign, SAVE_VERSION, Session, short } from '../shared/session';
 import type { Campaign, Ev } from '../shared/types';
 
 /** How long an empty seat is offered to whoever is under the same roof. */
@@ -85,11 +85,11 @@ export class Rooms {
   }
   flush() { this.rooms.forEach(r => r.flush()); }
   private get(code: string): Room | null { let r = this.rooms.get(code); if (!r) { const c = this.store.read(code); if (!c) return null; r = new Room(c, this.store, this.graceMs); this.rooms.set(code, r); } return r; }
-  /** Two people at home often open a room each at the same moment. This is a room with a free seat that was opened from the same address a moment ago, or before `mine`. */
-  near(from: string, mine = ''): { code: string; name: string } | null {
-    const now = Date.now(), me = this.rooms.get(mine)?.born || Infinity; if (!from) return null;
-    const r = [...this.rooms.values()].filter(q => q.from === from && now - q.born < NEAR && q.born < me && q.c.stage === 'lobby' && !q.c.players[1] && !q.c.meta.runs && q.c.players[0]?.online && !q.c.players[0].dozing).sort((a, b) => a.born - b.born)[0];
-    return r ? { code: r.c.code, name: r.c.players[0]!.name } : null;
+  /** Two people at home often open a room each at the same moment. This says whether a room with a free seat was opened from the same address a moment ago, or before `mine`.
+   * Never which one, nor whose: on mobile data half a city can share an address, so the code has to come from the person who has it. */
+  near(from: string, mine = ''): boolean {
+    const now = Date.now(), me = this.rooms.get(mine)?.born || Infinity; if (!from) return false;
+    return [...this.rooms.values()].some(q => q.from === from && now - q.born < NEAR && q.born < me && q.c.stage === 'lobby' && !q.c.players[1] && !q.c.meta.runs && q.c.players[0]?.online && !q.c.players[0].dozing);
   }
   connect(ws: WebSocket, from = '') {
     const cl: Client = { ws, slot: -1, budget: 60, alive: true, last: Date.now(), miss: 0, from };
@@ -108,6 +108,12 @@ export class Rooms {
       cl.ws.send(JSON.stringify({ t: 'hi' })); return; }
     if (m.t === 'away') { cl.room?.away(cl); return; }
     if (m.t === 'sel') { const n = (v: unknown) => (Number.isInteger(v) ? v : undefined), t = JSON.stringify({ t: 'sel', p: cl.slot, u: typeof m.u === 'string' ? m.u.slice(0, 12) : undefined, x: n(m.x), y: n(m.y), w: ['bag', 'coin', 'map', 'star', 'chat', 'book', 'hymn', 'treat'].includes(m.w) ? m.w : undefined }); cl.room?.clients.forEach(o => { if (o !== cl && o.ws.readyState === 1) o.ws.send(t); }); return; } // who the other one has in hand and what they are aiming at: only worth something right now, so it is never saved
+    if (m.t === 'daily') { // the fight of the day doesn't need anybody to sit down: a key is enough to write in the book of their room
+      const day = today(), r = /^[A-Z]{5}$/.test(m.code) ? this.get(m.code) : null, i = r && typeof m.token === 'string' ? r.c.players.findIndex(p => p?.token === m.token) : -1; if (!r || i < 0) { cl.ws.send(JSON.stringify({ t: 'daily', day })); return; }
+      const whole = (v: unknown, max: number) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= max, s = m.s && m.day === day && whole(m.s.t, 99) && whole(m.s.h, 100) ? { t: m.s.t, h: m.s.h } : undefined, was = r.c.meta.daily?.day === day ? r.c.meta.daily.l[i] : null, d = dailyPage(r.c.meta, day, i, s);
+      if (s) { r.save(); if (ahead(d.l[i], was)) r.broadcast([{ e: 'toast', text: `${r.c.players[i]!.name} did today’s fight in ${s.t} ${s.t === 1 ? 'turn' : 'turns'}`, icon: 'flag', own: { [i]: '' } }]); }
+      cl.ws.send(JSON.stringify({ t: 'daily', day, you: i, names: r.c.players.map(p => p?.name || ''), l: d.l, won: d.won })); return;
+    }
     if (m.t === 'create') {
       if (!name) return err('Type your name'); const now = Date.now(); this.made = this.made.filter(t => now - t < 3600e3); if (this.made.length > 60 || this.rooms.size > MAX_ROOMS) return err('Too many rooms right now');
       let code = ''; do code = Array.from({ length: 5 }, () => ALPHA[randomInt(ALPHA.length)]).join(''); while (this.store.exists(code) || this.rooms.has(code)); this.made.push(now);
@@ -137,4 +143,6 @@ export class Rooms {
 declare const __BUILD__: string; // lets a page that is older than the server refresh itself
 /** What is kept of a key that somebody else has replaced: enough to know it again, and no use to anybody who reads it. */
 const mark = (t: string) => createHash('sha256').update(String(t)).digest('base64url').slice(0, 22);
+/** A day in the village begins at six in the morning, Mexico City time: the night before still counts as the same evening. */
+const today = () => new Date(Date.now() - 12 * 3600e3).toISOString().slice(0, 10);
 const tok = () => randomBytes(12).toString('base64url');

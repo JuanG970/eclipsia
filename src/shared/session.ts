@@ -10,7 +10,7 @@ import { at, BREAKABLE, dirTo, DIRS, dist, flood, haven, key, pathOf, walkable }
 import { buildRoom, closeSpots, detour, enemySpots, farSide, genFloor, refugeScene } from './mapgen';
 import { dropPrompt } from './mend';
 import { hashStr, Rng } from './rng';
-import type { Action, Battle, Card, ItemDef, Campaign, Dare, EndInfo, Ev, HeroDef, Item, Npc, Pending, PlayerSlot, Prompt, Pt, Run, Scene, Slot, Stat, Stats, Unit } from './types';
+import type { Action, Battle, Card, ItemDef, Campaign, Dare, EndInfo, Ev, HeroDef, Item, Npc, Pending, PlayerSlot, Prompt, Pt, Run, Scene, Slot, Stat, Stats, Unit, Try, DailyBook } from './types';
 
 export const SAVE_VERSION = 1;
 export const UNLOCKS: Record<string, { id: string; name: string; desc: string; cost: number; prof?: string; comp?: string; /** something for the village instead of the road */ home?: boolean; /** nobody pays for it: it comes by itself after the first night that goes wrong */ gift?: boolean }> = Object.fromEntries((unlocks as any[]).map(u => [u.id, u]));
@@ -279,6 +279,20 @@ export class Session {
     const pm: Record<string, Stat> = { valiente: 'str', prudente: 'def', compasivo: 'res', ambicioso: 'skl', curioso: 'mag' }; if (h.personality) base[pm[h.personality]]++;
     const u: Unit = { id: this.uid(kind === 'hero' ? 'h' : 'c'), name: h.name, team: 0, owner, kind, prof: h.prof, species: h.look.species, aspect: d.aspect, look: h.look, pronoun: h.pronoun, personality: h.personality, comp, lvl: 1, xp: 0, base, hp: 1, mp: 1, x: 0, y: 0, f: 0, gear: { weapon: { uid: this.uid('i'), id: d.weapon } }, skills: [...st], known: [...st], ...(early ? { reaction: d.reaction } : {}), uses: {}, passives: [], knownReactions: early ? [d.reaction] : [], st: [], moved: false, acted: false, down: false, trust: 0, flags: {} };
     u.hp = maxHp(u); u.mp = maxMp(u); return u;
+  }
+  /** One fight a day, the same for whoever asks: who goes, what they carry and who is waiting for them only depend on the date. Nothing of it touches the game that they share. */
+  static daily(day: string, name: string, hooks: Hooks): Session {
+    const seed = hashStr('the fight of ' + day), kind = (['fight', 'elite', 'fight'] as const)[seed % 3], goal = kind === 'elite' ? 'rout' : seed % 3 ? 'seals' : 'rout';
+    for (let go = 0; ; go++) {
+      const c = newCampaign('DAILY', true), s = new Session(c, { ...hooks, salt: seed + go }), R = new Rng(seed + go), us = R.shuffle(Object.keys(COMPS)).slice(0, 3), [a, done] = R.pick([[0, 2], [0, 3], [1, 1], [1, 2], [2, 0], [2, 1]]);
+      c.diff = 1; c.meta.runs = 6; c.players[0] = { name, token: '', hero: { ...COMPS[us[0]] }, comp: us[1], ready: true, online: true }; s.startRun(); const r = s.run; r.vows = undefined; delete r.odd; r.bag = []; r.flags = { road: 1 };
+      r.units = us.map((id, i) => s.heroUnit({ ...COMPS[id] }, 0, i ? 'comp' : 'hero', id)); r.area = a; const settle = () => { for (let i = 0; r.pending.length && i < 99; i++) { const q = r.pending[0]; if (s.pick(0, q.id, R.pick(q.options).id)) r.pending.shift(); } }; r.pending = [];
+      for (let i = [1, 7, 13][a] + done; i > 1; i--) { r.units.forEach(u => s.levelUp(u)); settle(); }
+      const sets = R.shuffle(Object.keys(SETS)); r.units.forEach((u, i) => Object.values(ITEMS).filter(d => d.set === sets[i] && d.kind !== 'weapon').slice(0, i ? a : 3).forEach(d => { const it = { uid: s.uid('i'), id: d.id }; r.bag.push(it); s.equip(u, it); }));
+      r.bag = []; for (const id of ['pocion', 'eter', R.pick(['petardo', 'galleta', 'antidoto'])]) s.give(id); s.startArea(); r.pending = []; r.prompt = null; r.spark = SPARK / 2; r.units.forEach(u => { u.hp = maxHp(u); u.mp = maxMp(u); });
+      const rooms = r.floor!.rooms, there = rooms.find(q => q.kind === kind); rooms.filter(q => q !== there && ['fight', 'elite'].includes(q.kind)).slice(0, done).forEach(q => { q.cleared = q.visited = true; }); s.ev = []; if (there) s.enterRoom(there.id, null);
+      if (go > 40 ? r.battle : r.battle?.obj.k === goal && !r.battle.coming) { c.daily = { day }; delete r.battle!.secret; delete r.battle!.challenge; s.rng = new Rng(seed); s.run.rng = s.rng.s; s.ev = s.ev.filter(e => e.e !== 'cine' && e.e !== 'toast'); return s; }
+    }
   }
   private startRun() {
     const c = this.c; delete c.more; const seed = (hashStr(c.code) ^ (c.meta.runs * 7349 + 11) ^ (this.hooks.salt ?? Date.now() & 0xffffff)) >>> 0; c.meta.runs++;
@@ -1128,6 +1142,7 @@ export class Session {
     const w = k[0] > k[1] ? 0 : 1, best = this.hero(w), lost = this.hero(1 - w), g = this.found(15); if (best.silly === 'ears') delete best.silly; delete lost.boot; lost.silly = 'ears'; ribbon.sub += '\n' + T.won.replace(/\{a\}/g, n[w]).replace(/\{b\}/g, n[1 - w]).replace('{x}', String(k[w])).replace('{y}', String(k[1 - w])).replace('{g}', String(g));
   }
   private endBattle(v: 'win' | 'lose') {
+    if (this.c.daily) { const us = this.run.units.filter(u => u.team === 0), sum = (f: (u: Unit) => number) => us.reduce((n, u) => n + f(u), 0); this.c.daily.over ??= { win: v === 'win', t: this.run.battle!.turn, h: Math.round((sum(u => (u.down ? 0 : u.hp)) / sum(maxHp)) * 100) }; return; }
     const r = this.run, b = r.battle!, from = this.ev.length, over = b.kind === 'boss' && r.area === 2 && !r.deep; /* nothing they could still find would be of any use */ if (v === 'lose') { this.finish(false); return; }
     const flat = r.units.filter(u => u.team === 0 && u.kind === 'hero').every(u => u.down); if (flat) this.count(0, 'flat', 1);
     const n = this.node(); if (n) n.cleared = true; r.scene.cleared = true; r.scene.map.tiles.forEach(t => { if (t.o === 'seal') t.o = 'sealOff'; if (t.s) { delete t.s; delete t.st; } if (t.o === 'trap') delete t.o; if (t.br) { t.t = 'bridge'; delete t.br; } });
@@ -1165,6 +1180,7 @@ export class Session {
   private told_(l: { who?: string; text: string }[][]) { return l[this.c.meta.runs % l.length].map(x => ({ ...x, text: this.named(x.text) })); }
   private bossIntro() { const r = this.run, id = this.guard(); const T = (story.bosses as any)[id], was = this.met(id), L = was && T.again[was]; this.ev.push({ e: 'cine', lines: r.deep && r.area === 2 ? this.told_(story.more.boss) : L ? this.told_(L) : T.intro }); if (r.area === 2 && !r.deep) r.prompt = this.storyPrompt(story.final, 'pre'); else this.startBattle('boss'); }
   finish(win: boolean, ending?: string, home = false) {
+    if (this.c.daily) return this.endBattle('lose');
     const pot = potOf(this.run); if (home) this.run.deep!--; this.hang(); if (win || home) this.settleDares(); const r = this.run, m = this.c.meta, st = { ...r.stats, time: r.stats.played ?? Date.now() - r.stats.time }, walked = (r.stats.rooms * 1.5 + r.stats.kills * 0.6 + (r.deep ? 0 : r.area * 10) + (win ? 45 : 0)) * ECHO[r.diff] * (1 + vowed(r.vows)), ecos = r.deep ? (home ? pot : Math.max(Math.round(walked * 0.4), Math.floor(pot / 2))) : Math.max(m.runs <= 1 ? 25 : 0, Math.round(walked * (r.odd === 'loud' ? 1.5 : 1) + r.gold / 25)), how = win || !r.battle ? undefined : this.lastBlows(), awards = this.awards(), foe = win ? undefined : this.slayer(), felled = win ? undefined : this.lastBlow(), news = this.news(win, ending, home); if (!win && !r.deep && !m.unlocks.includes('farol')) { m.unlocks.push('farol'); news.push(`New: ${UNLOCKS.farol.name}. ${UNLOCKS.farol.desc}`); } m.ecos += ecos; if (foe) m.foe = foe; if (win) for (const v of r.vows || []) (m.kept ??= {})[v] = Math.max(m.kept[v] || 0, r.diff + 1); const E = ending && (story.endings as any)[ending]; if (win) { m.wins++; if (ending && !m.endings.includes(ending)) m.endings.push(ending); this.keep('dawn'); if (r.diff > 0) this.keep('normal'); if (r.diff > 1) this.keep('hard'); if (m.endings.length >= Object.keys(story.endings).length) this.keep('endings'); }
     m.past = this.c.players.flatMap((_, i) => { const u = this.run.units.find(q => q.kind === 'hero' && q.owner === i); return u?.look ? [{ name: u.name, look: { ...u.look }, prof: u.prof, award: awards?.find(a => a.p === i)?.name, area: r.deep ? 2 : r.area, win: win || !!r.deep, kit: Object.values(u.gear).filter(i => i && !Object.values(PROFS).some(d => d.weapon === i.id)).map(i => i!.id), skills: u.skills.filter(s => KNOWS.includes(s)).slice(0, 2), ...(felled ? { by: felled } : {}) }] : []; });
     if (win) this.paid(3); const haul = (r.haul || []).filter(k => PRIZES[k] && !m.prizes?.includes(k)); if (home) for (const k of haul) (m.prizes ??= []).push(k); else if (haul.length) news.push(story.more.home.left.replace('{x}', haul.map(k => PRIZES[k].name).join(' and '))); if (m.runs >= NOTES_FROM - 1) this.pin(r.card && !r.card.done ? r.card : undefined, home ? undefined : haul[0]); const bet = this.settled();
@@ -1244,6 +1260,13 @@ export const finery = (u: Unit): string | undefined => blendOf(u)?.name || Objec
 export const vowed = (l?: string[]) => (l || []).reduce((a, v) => a + (!VOWS[v] ? 0 : VOWS[v].soft ? SOFT_ECHOES : VOW_ECHOES), 0);
 /** Who has to reach the light for everybody to get away: the heroes, while the others keep them busy. */
 export const runners = (us: Unit[]) => { const l = us.filter(alive), h = l.filter(u => u.kind === 'hero'); return h.length ? h : l; };
+/** Whether one try at the fight of the day is better than another. */
+export const ahead = (a?: Try | null, b?: Try | null) => !!a?.t && (!b?.t || a.t < b.t || (a.t === b.t && a.h > b.h));
+/** The page of a day: a new day settles the one before, and a try (`t` is 0 when they lost) only counts if it beats their best. */
+export function dailyPage(m: Campaign['meta'], day: string, i?: number, s?: { t: number; h: number }): DailyBook {
+  let d = m.daily; if (d?.day !== day) { const won = d?.won || [0, 0]; if (d) for (const k of [0, 1]) if (d.l[1 - k]?.t && ahead(d.l[k], d.l[1 - k])) won[k]++; d = m.daily = { day, l: [null, null], won }; }
+  if (i !== undefined && s) { const was = d.l[i], n = (was?.n || 0) + 1; d.l[i] = ahead({ ...s, n }, was) ? { ...s, n } : { t: was?.t || 0, h: was?.h || 0, n }; } return d;
+}
 /** What the hours past the end of the road are worth by now. All of it if they walk home, half of it if they have to be carried. */
 export const potOf = (r: Pick<Run, 'deep' | 'diff' | 'vows'>) => { const n = Math.max(0, (r.deep || 1) - 1); return Math.round((20 * n + 5 * n * n) * ECHO[r.diff] * (1 + vowed(r.vows))); };
 const hours = (n: number) => (n === 1 ? 'One hour' : `${n} hours`);

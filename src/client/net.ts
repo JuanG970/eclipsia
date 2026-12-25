@@ -60,7 +60,20 @@ export class Online implements Link {
 }
 
 /** Somebody in the same house who has opened a room and is waiting in it, or who opened theirs before this one. */
-export async function nearby(mine = ''): Promise<{ code: string; name: string } | null> { try { const r = await Promise.race([fetch('/api/cerca' + (mine ? '?mine=' + mine : ''), { cache: 'no-store' }), new Promise<null>(ok => setTimeout(() => ok(null), 1500))]); return r?.ok ? await r.json() : null; } catch { return null; } }
+export async function nearby(mine = ''): Promise<boolean> { try { const r = await Promise.race([fetch('/api/cerca' + (mine ? '?mine=' + mine : ''), { cache: 'no-store' }), new Promise<null>(ok => setTimeout(() => ok(null), 1500))]); return !!r?.ok && !!(await r.json())?.waiting; } catch { return false; } }
+/** Reads the page of the day in the book of a room, and writes in it. Nobody has to sit down for that. */
+export const askDaily = (code: string, day?: string, s?: { t: number; h: number }): Promise<any | null> => new Promise(ok => {
+  let ws: WebSocket; const end = (v: any) => { clearTimeout(t); ok(v); try { ws?.close(); } catch { /* never opened */ } }, t = setTimeout(() => end(null), 5000);
+  try { ws = new WebSocket(address()); ws.onopen = () => ws.send(JSON.stringify({ t: 'daily', code, token: code ? tokenOf(code) : undefined, day, s })); ws.onmessage = e => { try { const m = JSON.parse(e.data); if (m.t === 'daily') end(m); } catch { end(null); } }; ws.onerror = () => end(null); } catch { end(null); }
+});
+/** The fight of the day runs on this phone and leaves nothing behind. */
+export class Drill implements Link {
+  private s: Session;
+  constructor(day: string, name: string, private on: Handlers) { this.s = Session.daily(day, name, { emit: ev => this.on.state(JSON.parse(JSON.stringify(ev)), this.view()), save() {} }); const ev = this.s.ev; this.s.ev = []; this.on.joined('SOLO', 0); this.on.net('on'); this.on.state(ev, this.view()); }
+  private view(): View { return JSON.parse(JSON.stringify(this.s.view())); }
+  a(a: Action) { const before = this.s.c.rev, e = this.s.handle(0, JSON.parse(JSON.stringify(a))); if (e) this.on.err(e); else if (this.s.c.rev === before) this.on.state([], this.view()); }
+  close() { /* nothing to keep */ }
+}
 /** Asks every few seconds who is sitting in a full room, without taking anybody's seat. `null`: there is a seat that nobody has ever used. Returns how to stop. */
 export function watchSeats(code: string, on: (slots: Seat[] | null) => void): () => void {
   let ws: WebSocket | null = null;

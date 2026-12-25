@@ -1,7 +1,7 @@
 import type { Action, Campaign, Unit } from '../../shared/types';
 import type { World } from '../render/world';
 export type View = Campaign;
-export interface Settings { name: string; music: number; sfx: number; quality: number; speed: number; tilt: boolean; hints: boolean; seen: Record<string, 1>; codes: { code: string; at: number; who: string }[]; scale: number; calm: boolean; crt: number }
+export interface Settings { name: string; music: number; sfx: number; quality: number; speed: number; tilt: boolean; hints: boolean; seen: Record<string, 1>; codes: { code: string; at: number; who: string }[]; scale: number; calm: boolean; crt: number; /** they have seen how a night ends, so they know their way around */ ended?: boolean }
 const DEF: Settings = { name: '', music: 0.6, sfx: 0.8, quality: -1, speed: 1, tilt: true, hints: true, seen: {}, codes: [], scale: 1, calm: false, crt: 0.6 };
 const read = (): Settings => { try { return { ...DEF, ...JSON.parse(localStorage.getItem('eclipsia') || '{}') }; } catch { return { ...DEF }; } };
 export const cfg: Settings = read();

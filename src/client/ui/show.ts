@@ -10,6 +10,8 @@ const waiting: HTMLElement[] = []; let due = 0, after = 0;
 export function toast(text: string, ic?: string, cls = '') {
   if ([...waiting, ...document.getElementById('toasts')!.children].some(e => e.textContent === text && !e.classList.contains('fuera'))) return; const e = h('div.aviso.' + (cls || 'n'), { role: 'status' }, ic ? icon(ic, 24) : null, h('span', null, text)); if (waiting.length > 7) waiting.shift(); waiting.push(e); clearTimeout(due); flow();
 }
+/** What was said over there has nothing to do with here. */
+export function hushToasts() { waiting.length = 0; document.getElementById('toasts')!.replaceChildren(); }
 function flow() {
   const box = document.getElementById('toasts')!, big = !!bn?.isConnected && (/win|set|level|boss/.test(bn.className) || !!bn.querySelector('span')); if (big) after = Date.now() + 500; const ribbon = big || Date.now() < after || document.body.classList.contains('posando'); /* nor over their faces while they pose */ while (!ribbon && waiting.length && box.children.length < (innerHeight < 620 ? 2 : 4)) { const e = waiting.shift()!; e.dataset.at = String(Date.now()); const ms = (2600 + e.textContent!.length * 30) * (waiting.length > 3 ? 0.6 : 1); box.append(e); setTimeout(() => e.classList.add('fuera'), ms); setTimeout(() => { e.remove(); flow(); }, ms + 400); }
   clearTimeout(due); if (ribbon && waiting.length) due = window.setTimeout(flow, 250);
