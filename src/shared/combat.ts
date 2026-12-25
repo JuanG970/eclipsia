@@ -1,4 +1,4 @@
-import { BEATS, BLENDS, CONDS, DUOS, ENEMIES, ITEMS, PROFS, SETS, SKILLS, SPECIES, TWISTS } from './content';
+import { BEATS, BLENDS, CONDS, DUOS, ENEMIES, ITEMS, ODDS, PROFS, SETS, SKILLS, SPECIES, TWISTS } from './content';
 import { at, BREAKABLE, dirTo, DIRS, dist, FLAMMABLE, flood, inside, key, los, Node, pathOf, SOFT, walkable } from './grid';
 import type { Rng } from './rng';
 import { fallNote, fell, harmless, leadGuard, leadHit, leadMove } from './content/tricks';
@@ -24,10 +24,10 @@ const burnt = (c: Ctx, n: number) => (cond(c, 'brasas') ? Math.round(n * 1.5) : 
 export function setCounts(u: Unit): Record<string, number> {
   const r: Record<string, number> = {};
   for (const g of Object.values(u.gear)) { const s = g && ITEMS[g.id].set; if (s) r[s] = (r[s] || 0) + 1; }
-  return r;
+  if (u.fuse && SETS[u.fuse]) r[u.fuse] = Math.max(2, r[u.fuse] || 0); return r;
 }
 /** What two halves of different sets add up to, if anything. */
-export function blendOf(u: Unit) { const l = Object.entries(setCounts(u)).filter(([, n]) => n >= 2).map(([k]) => k); return l.length < 2 ? undefined : Object.values(BLENDS).find(b => b.pair.every(k => l.includes(k))); }
+export function blendOf(u: Unit) { const l = Object.entries(setCounts(u)).filter(([, n]) => n >= 2).map(([k]) => k); if (l.length < 2) return undefined; const all = Object.values(BLENDS).filter(b => b.pair.every(k => l.includes(k))); return all.find(b => !b.pair.includes(u.fuse!)) || all[0]; }
 export function activeBonuses(u: Unit): SetBonus[] {
   const out: SetBonus[] = [];
   for (const [id, n] of Object.entries(setCounts(u))) { if (n >= 2) out.push(SETS[id].b2); if (n >= 3) out.push(SETS[id].b3); }
@@ -177,6 +177,8 @@ export function area(c: Ctx, sk: SkillDef, from: Pt, to: Pt): Pt[] {
   }
   return r;
 }
+/** What standing your ground is worth on a night when it matters, what a friend at your side saves you, and what a whole set of the coldest kind does to somebody frozen. */
+const PLANTED = 4, HUDDLE = 3, SHATTER = 12;
 export type Side = 'front' | 'side' | 'back';
 export function sideOf(att: Pt, def: Unit): Side {
   if (def.boss) return 'front';
@@ -200,6 +202,8 @@ export function forecast(c: Ctx, a: Unit, d: Unit, sk: SkillDef, from: Pt = a, i
   let side = sideOf(from, d);
   if (d.boss && !isCounter && dist(from, d) === 1 && c.units.some(u => u !== a && u.team === a.team && alive(u) && u.x === d.x * 2 - from.x && u.y === d.y * 2 - from.y)) side = 'back'; // a guardian only shows its back when it has someone on each side
   if (side === 'side') hit += 10; if (side === 'back') { const more = odd(c, 'backs') ? BACK * 2 : BACK; atk += more; hit += 25; crit += 10; notes.push(`From behind +${more}`); if (a.passives.includes('oportunista')) crit += 30; }
+  if (odd(c, 'planted') && !a.flags?.walked && !isCounter) { atk += PLANTED; notes.push(`${ODDS.planted.name} +${PLANTED}`); }
+  if (has(d, 'frozen') && a.team !== d.team && c.units.some(u => u.team === a.team && alive(u) && stats(u).flags.has('chill'))) { atk += SHATTER; notes.push(`Shatters +${SHATTER}`); }
   const dh = at(c.map, from.x, from.y)!.h - at(c.map, d.x, d.y)!.h;
   if (dh > 0) { atk += Math.min(3, dh); hit += Math.min(3, dh) * 4; notes.push(`High ground +${Math.min(3, dh)}`); } else if (dh < -1) { hit -= 8; notes.push('Uphill'); }
   const allies = c.units.filter(u => u !== a && u.team === a.team && alive(u) && dist(u, from) === 1).length;
@@ -224,6 +228,7 @@ export function forecast(c: Ctx, a: Unit, d: Unit, sk: SkillDef, from: Pt = a, i
   if (sk.special === 'backstab' && side === 'back') { mult *= 2; }
   if (sk.special === 'crescendo') atk += 3 * c.units.filter(u => u !== a && u.team === a.team && alive(u) && dist(u, from) <= 2).length;
   let guard = useMag ? D.res : D.def; if (sk.special === 'pierce' || sk.sure) guard = Math.floor(guard / 2); const wall = leadGuard(c, d); if (wall) { guard += wall; notes.push(`Shield-bearer −${wall}`); }
+  if (odd(c, 'huddle') && c.units.some(u => u !== d && u.team === d.team && alive(u) && dist(u, d) === 1)) { guard += HUDDLE; notes.push(`Huddled −${HUDDLE}`); }
   const dmg = Math.max(1, Math.round((atk - guard) * mult));
   let hits = sk.hits ?? 1;
   if (doubles(sk) && !isCounter) { const diff = A.spd - D.spd; if (diff >= (a.passives.includes('gemela') ? 2 : 4)) hits = 2; if (A.flags.has('triple') && diff >= 12) hits = 3; }

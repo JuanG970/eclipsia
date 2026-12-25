@@ -1,12 +1,15 @@
 [
 {"id": "gale", "name": "Night 1", "desc": "Sample rule “gale”.", "icon": "wind"},
-{"id": "coats", "name": "Night 2", "desc": "Sample rule “coats”.", "icon": "robe"},
+{"id": "coats", "name": "Night 2", "desc": "Sample rule “coats”.", "icon": "robe", "old": 1},
 {"id": "feet", "name": "Night 3", "desc": "Sample rule “feet”.", "icon": "boots"},
 {"id": "heads", "name": "Night 4", "desc": "Sample rule “heads”.", "icon": "smile"},
 {"id": "backs", "name": "Night 5", "desc": "Sample rule “backs”.", "icon": "dagger"},
 {"id": "step", "name": "Night 6", "desc": "Sample rule “step”.", "icon": "link"},
-{"id": "sale", "name": "Night 7", "desc": "Sample rule “sale”.", "icon": "coin"},
+{"id": "sale", "name": "Night 7", "desc": "Sample rule “sale”.", "icon": "coin", "old": 1},
 {"id": "notes", "name": "Night 8", "desc": "Sample rule “notes”.", "icon": "book", "duo": 1},
 {"id": "packing", "name": "Night 9", "desc": "Sample rule “packing”.", "icon": "snow", "duo": 1},
-{"id": "loud", "name": "Night 10", "desc": "Sample rule “loud”.", "icon": "echo"}
+{"id": "loud", "name": "Night 10", "desc": "Sample rule “loud”.", "icon": "echo", "old": 1},
+{"id": "planted", "name": "Night 11", "desc": "Sample rule “planted”.", "icon": "boots"},
+{"id": "huddle", "name": "Night 12", "desc": "Sample rule “huddle”.", "icon": "shield"},
+{"id": "race", "name": "Night 13", "desc": "Sample rule “race”.", "icon": "smile", "duo": 1}
 ]

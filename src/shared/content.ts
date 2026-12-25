@@ -16,6 +16,7 @@ import duos from './content/duos.json';
 import dares from './content/dares.json';
 import vows from './content/vows.json';
 import odds from './content/odds.json';
+import prizes from './content/prizes.json';
 import twists from './content/twists.json';
 import type { SetBonus, ItemDef, ProfDef, SetDef, SkillDef, SpeciesDef, TraitDef, Stats, TwistDef } from './types';
 
@@ -48,8 +49,10 @@ export const DARES = idx<{ id: string; name: string; desc: string; k: string; n:
 /** Small changes to a skill that somebody already uses. `needs` says which skills they make sense for. */
 export const TWISTS = idx<TwistDef>(twists as TwistDef[]);
 /** What a group that has already won may promise before setting out. */
+/** What a night with a note on the door may bring home, and which guardian has to fall for it. */
+export const PRIZES = idx<{ id: string; name: string; desc: string; far: number; /** somebody wears it */ hat?: boolean; /** it goes to the village */ home?: boolean }>(prizes);
 /** One rule for a whole night, for both sides. */
-export const ODDS = idx<{ id: string; name: string; desc: string; icon: string; /** only means something with two players */ duo?: number }>(odds);
+export const ODDS = idx<{ id: string; name: string; desc: string; icon: string; /** only means something with two players */ duo?: number; /** it only changes numbers: nights that already have it keep it, and no new one gets it */ old?: number }>(odds);
 export const VOWS = idx<{ id: string; name: string; desc: string; icon: string; /** pays in echoes only: nobody gives a present for it */ soft?: number }>(vows);
 export const CHALLENGES = idx<{ id: string; name: string; desc: string }>(challenges);
 export const PERSONALITIES: Record<string, { name: string; desc: string }> = {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HATS, KEEPS } from '../src/shared/content';
+import { HATS, KEEPS, PRIZES } from '../src/shared/content';
 import { BITE, hatOpen, KEEP_ECHOES, newCampaign, Session } from '../src/shared/session';
 import story from '../src/shared/content/story.json';
 import { hero, started } from './helpers';
@@ -7,7 +7,7 @@ import { hero, started } from './helpers';
 const atWater = (s: Session, p = 0) => { const r = s.c.run!, m = r.scene.map, i = m.tiles.findIndex(t => t.o === 'hole'), h = r.units.find(u => u.kind === 'hero' && u.owner === p)!; h.x = i % m.w; h.y = Math.floor(i / m.w) + 1; return h; };
 describe('keepsakes and hats', () => {
   it('every hat can be found, and every keepsake that counts something says how much', () => {
-    const given = Object.values(KEEPS).map(k => k.hat).filter(Boolean); expect(new Set(given).size).toBe(given.length); for (const id of Object.keys(HATS)) expect(id === 'santa' || given.includes(id)).toBe(true); for (const h of given) expect(HATS[h!]).toBeTruthy(); for (const k of Object.values(KEEPS)) expect(!!k.k).toBe(!!k.n);
+    const given = Object.values(KEEPS).map(k => k.hat).filter(Boolean); expect(new Set(given).size).toBe(given.length); for (const id of Object.keys(HATS)) expect(id === 'santa' || given.includes(id) || !!PRIZES[id]?.hat).toBe(true); for (const h of given) expect(HATS[h!]).toBeTruthy(); for (const k of Object.values(KEEPS)) expect(!!k.k).toBe(!!k.n);
   });
   it('a hat has to be found before anyone wears it', () => {
     const { s } = started(), m = s.c.meta, h = s.c.run!.units[0], locked = Object.values(KEEPS).find(k => k.hat)!;

@@ -1,5 +1,5 @@
 import { dread, threat } from '../../shared/ai';
-import { alive, area, blinkSpot, conducts, DUO_REACH, duos, SPARK, canStop, Ctx, dashPath, Forecast, ROUGH, forecast, healAmount, inRange, bursts, itemPower, maxHp, maxMp, moveRange, skillOf, stats, targetsOf, tier, validAct, TOSS, tossHits, validToss, pushPath, rough, unpushable, weapon } from '../../shared/combat';
+import { alive, area, has, blinkSpot, conducts, DUO_REACH, duos, SPARK, canStop, Ctx, dashPath, Forecast, ROUGH, forecast, healAmount, inRange, bursts, itemPower, maxHp, maxMp, moveRange, skillOf, stats, targetsOf, tier, validAct, TOSS, tossHits, validToss, pushPath, rough, unpushable, weapon } from '../../shared/combat';
 import { ITEMS, STATUS } from '../../shared/content';
 import { beacons } from '../../shared/content/bosses';
 import { at, BREAKABLE, DIRS, dirTo, dist, key, los, Node, pathOf } from '../../shared/grid';
@@ -38,6 +38,12 @@ class BattleCtl {
   }
   private see_(p: Pt) { const w = G.world, q = w.screen(w.wx3(p.x, p.y)), W = w.el.clientWidth, H = w.el.clientHeight; if (q.x < (W >= 900 && H >= 560 ? 200 : H < 500 ? 118 : 84) || q.x > W * 0.9 || q.y < H * 0.14 || q.y > H * 0.67) w.lookAt(p.x, p.y); }
   private moves(u: Unit) { if (u.moved || u.acted) return new Map([[key(u.x, u.y), { x: u.x, y: u.y, cost: 0, prev: -1 }]]); return moveRange(this.ctx(), u); }
+  /** Where that one would be on the other side of an enemy from one of the other player's people. */
+  private duets(u: Unit): Pt[] {
+    const c = this.ctx(), out: Pt[] = []; if (G.solo || this.look || this.danger) return out; const l = [{ x: u.x, y: u.y }, ...(u.moved ? [] : this.stops(u))];
+    for (const e of c.units) if (e.team === 1 && alive(e)) for (const p of c.units) if (p.team === 0 && p.owner !== u.owner && alive(p) && !has(p, 'frozen') && !has(p, 'stun') && Math.abs(p.x - e.x) + Math.abs(p.y - e.y) === 1) { const t = { x: e.x * 2 - p.x, y: e.y * 2 - p.y }; if (l.some(q => same(q, t)) && !out.some(q => same(q, t))) out.push(t); }
+    return out;
+  }
   private stops(u: Unit): Node[] { const c = this.ctx(); return [...this.reach.values()].filter(n => canStop(c, u, n.x, n.y)); }
   next(back = false) { const l = this.todo(); if (!l.length) return; const i = l.findIndex(u => u.id === this.sel); this.select(l[(i + (back ? -1 : 1) + l.length) % l.length].id); sfx('elige'); }
   setMode(m: string, item: Item | null = null) {
@@ -145,6 +151,12 @@ class BattleCtl {
     const q = this.pressed, n = Date.now() - q.t; if (!this.aim || !this.open || Math.hypot(q.x - x, q.y - y) > 26 || n > 5000 || (n > 1200 && p && !same(p, this.aim) && this.targets.some(t => same(t, p)))) return false; this.confirm(); return true;
   }
   press(x: number, y: number) { this.pressed = { x, y, t: this.aim ? Date.now() : 0 }; }
+  /** Why an enemy that looks close enough can't be hit, when it isn't just far away. */
+  private why(u: Unit, t: Unit): string {
+    const w = weapon(u), c = this.ctx(), far = (p: Pt) => Math.abs(p.x - t.x) + Math.abs(p.y - t.y); if (far(u) < w.min) return `Too close for ${u.name}. Step back, or let somebody else in`;
+    if (w.max > 1 || u.acted) return ''; const by = DIRS.map(d => ({ x: t.x + d.x, y: t.y + d.y })).filter(p => at(c.map, p.x, p.y)), free = by.filter(p => canStop(c, u, p.x, p.y)); if (free.length) return ''; const f = by.map(p => c.units.find(q => q.team === 0 && alive(q) && same(q, p))).find(Boolean);
+    return f && f.id !== u.id ? `${f.name} has the only free spot next to it. Move them first` : '';
+  }
   tap(p: { x: number; y: number; unit?: string }, touch: boolean) {
     const u = this.me, t = p.unit ? unit(p.unit) : unitOn(p);
     if (!this.open || !u) { if (t && mine(t) && alive(t) && !t.acted && this.open) { this.select(t.id); sfx('elige'); } else this.inspect(t || null); return; }
@@ -154,7 +166,7 @@ class BattleCtl {
     if (this.targets.some(q => same(q, p)) && this.plan(p)) return;
     if (this.mode) { const d = this.item ? null : skillOf(u, this.mode); this.aim = null; if (same(p, u) || !d) { this.cancel(); return; } toast(d.target === 'ally' ? 'Pick someone from your group' : 'Out of range', 'aim'); this.draw(); return; }
     if (this.usable(p) && this.planUse(p)) return;
-    if (t) { if (t.id === u.id) { if (this.going || this.aim) { this.going = null; this.aim = null; this.draw(); } else this.inspect(t); return; } if (mine(t) && alive(t) && !t.acted) { this.select(t.id); sfx('elige'); return; } this.inspect(t); return; }
+    if (t) { if (t.id === u.id) { if (this.going || this.aim) { this.going = null; this.aim = null; this.draw(); } else this.inspect(t); return; } if (mine(t) && alive(t) && !t.acted) { this.select(t.id); sfx('elige'); return; } if (t.team === 1 && this.look !== t.id) { const y = this.why(u, t); if (y) toast(y, 'aim'); } this.inspect(t); return; }
     if (this.reach.has(key(p.x, p.y)) && !u.moved) { if (touch && !(this.going && same(this.going, p))) { this.going = { x: p.x, y: p.y }; this.aim = null; this.look = null; sfx('elige'); this.draw(); return; } this.move(p); return; }
     if (this.going || this.aim || this.look) { if (this.look) this.back(); this.going = null; this.aim = null; this.look = null; this.draw(); return; } this.select(null);
   }
@@ -180,7 +192,7 @@ class BattleCtl {
     let mv: Pt[] = [], at_: Pt[] = [], hl: Pt[] = [], path: Pt[] = [], ar: Pt[] = [], ah: Pt[] = [], se: Pt[] = [], dim: Pt[] = [], gold: Pt[] = [];
     if (u && this.open && !u.acted) {
       se = [u]; const sk = this.item ? null : skillOf(u, this.mode || 'attack'), good = this.mode === 'toss' || (this.item ? !ITEMS[this.item.id].use!.throwDmg : sk && sk.kind !== 'attack' && sk.target !== 'enemy' && sk.target !== 'tile');
-      if (!this.mode) { mv = this.stops(u).filter(s => !same(s, u)); if (u.moved) mv = []; } if (good) hl = this.targets; else at_ = this.targets; if (this.mode === 'toss' && !this.aim) { gold = this.lanes; hl = hl.filter(p => !gold.some(q => same(p, q))); }
+      if (!this.mode) { mv = this.stops(u).filter(s => !same(s, u)); if (u.moved) mv = []; } if (good) hl = this.targets; else at_ = this.targets; if (!this.mode && !this.going && weapon(u).min <= 1) { gold = this.duets(u); mv = mv.filter(p => !gold.some(q => same(p, q))); } if (this.mode === 'toss' && !this.aim) { gold = this.lanes; hl = hl.filter(p => !gold.some(q => same(p, q))); }
       const a = this.aim; if (a) { mv = []; dim = a.stands.filter(s => !same(s, a.stand)); if (!same(a.stand, u)) { path = pathOf(this.reach, a.stand.x, a.stand.y).slice(1); se = [u, a.stand]; } if (a.land) se = [...se, a.land]; const gd = a.kind === 'use' || a.kind === 'toss' || (a.kind === 'item' ? !ITEMS[a.item!.id].use!.throwDmg : a.skill!.kind !== 'attack' && a.skill!.target !== 'enemy'); if (gd) ah = a.cells; else ar = a.cells; hl = []; at_ = []; }
       if (this.going) path = pathOf(this.reach, this.going.x, this.going.y).slice(1);
       if (this.mode === 'face') { mv = []; at_ = []; }

@@ -5,7 +5,7 @@ import { beacons } from '../../shared/content/bosses';
 import { DIRS, at, dirTo, haven } from '../../shared/grid';
 import type { Ev, Pt, Tile, Unit } from '../../shared/types';
 import story from '../../shared/content/story.json';
-import { duck, music, sfx } from '../audio';
+import { buzz, duck, music, sfx } from '../audio';
 import { bite, caught } from '../ui/fish';
 import { pointed, posers, rattled } from '../ui/panels';
 import { prank, shoot, snap, together } from '../ui/photo';
@@ -51,7 +51,7 @@ export class Director {
   private roomKey(s: View) { const r = s.run; return r ? [r.n, r.area, r.room].join('/') : ''; }
   private async play(ev: Ev[], s: View) {
     const inBattle = !!run()?.battle || !!s.run?.battle, enemy = ev.some(e => e.e === 'phase' && e.p === 1); this.block = enemy || ev.some(e => e.e === 'cine' || e.e === 'scene' || (e.e === 'back' && e.p === G.you)); if (enemy) brace.phase(true); if (this.block) this.onState();
-    let scened = false; if (!this.loaded && s.run && ev.some(e => e.e === 'cine')) this.load(s); // whoever comes back in the middle of a story hears it in its place
+    let scened = false; if (!this.loaded && s.run && ev.some(e => e.e === 'cine' || (e.e === 'back' && e.p === G.you))) this.load(s); // whoever comes back in the middle of a story hears it in its place
     this.plan = ev; this.now = 0; this.end = this.closing(ev, s);
     for (const e of ev) { this.now++; if (e.e === 'scene') { if (!scened) { scened = true; if (this.roomKey(s) !== this.loaded) await curtain(() => this.load(s)); else this.syncUnits(s); } continue; } await this.one(e, s, inBattle); }
     if (enemy) brace.phase(false); this.leave(); document.body.classList.remove('caido', 'ganado');
@@ -130,6 +130,7 @@ export class Director {
       case 'float': floatText(e.u, e.text, 'texto', e.color); if (inBattle) await wait(0.15); return;
       case 'cast': { if (v) { v.sitting = true; v.rest = 9; } sfx('cinta'); if (v?.owner === G.you) bite(e.ms, e); return; }
       case 'catch': fx.puff(w, e, 0x9ad8ff, 18, { speed: 1, up: 3, grav: 6 }); sfx('objeto'); if (v?.owner === G.you) caught(e); return;
+      case 'lob': sfx('golpe', 0.6); if (e.p === G.you) { buzz(20); splat(); } return;
       case 'toast': if (!G.solo && e.own?.[G.you] === '') return; if (e.late) { setTimeout(() => void this.one({ ...e, late: 0 }, s, inBattle), e.late); return; } toast((!G.solo && e.own?.[G.you]) || e.text, e.icon, e.keep ? 'logro' : ''); if (e.keep) sfx('bien'); if (e.icon) sfx('objeto'); return;
       case 'shake': w.shakeAmt = cfg.calm ? 0 : Math.min(0.5, e.n / 20); return;
       case 'fx': return this.fx(e.k, e);

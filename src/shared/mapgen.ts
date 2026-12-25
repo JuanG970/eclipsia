@@ -118,7 +118,7 @@ export function closeSpots(s: Scene, r: Rng, n: number): Pt[] {
   for (const p of [...c].sort((a, b) => Math.abs(d(a) - 4.5) - Math.abs(d(b) - 4.5))) if (out.length < n && out.every(q => dist(p, q) >= 2)) out.push(p);
   return out.length >= n ? out : c.slice(0, n);
 }
-/** Main paths. The veteran is always on the way: its loot decides whether the guardian is beatable. A new group meets the first one. */
+/** Main paths. The veteran is always on the way: its loot decides whether the guardian is beatable. A new group meets the last one: two ordinary fights before anything tough. */
 const PATHS: RoomKind[][] = [['start', 'fight', 'event', 'elite', 'camp', 'fight', 'boss'], ['start', 'event', 'fight', 'camp', 'elite', 'fight', 'boss'], ['start', 'fight', 'camp', 'fight', 'event', 'elite', 'boss'], ['start', 'fight', 'elite', 'camp', 'event', 'fight', 'boss'], ['start', 'fight', 'event', 'fight', 'elite', 'camp', 'boss']];
 /** Past the end of the road an hour is shorter. */
 const HOURS: RoomKind[][] = [['start', 'fight', 'elite', 'camp', 'boss'], ['start', 'event', 'fight', 'elite', 'boss'], ['start', 'fight', 'camp', 'elite', 'boss']], ASIDE: RoomKind[][] = [['treasure', 'event'], ['fight', 'treasure'], ['event', 'treasure']];
@@ -128,7 +128,7 @@ export const detour = (n: RoomNode) => +n.id.slice(1) >= PATHS[0].length;
 const SIDES: RoomKind[][] = [['fight', 'treasure', 'event'], ['elite', 'treasure', 'event'], ['fight', 'treasure', 'event', 'event'], ['fight', 'fight', 'treasure']];
 /** Floor layout: a main path on a grid with optional side rooms. */
 export function genFloor(seed: number, area: number, familiar = true, hour = false): Floor {
-  const r = new Rng(seed), main = hour ? r.pick(HOURS) : familiar ? r.pick(PATHS) : PATHS[0], sides = hour ? r.pick(ASIDE) : familiar ? r.pick(SIDES) : SIDES[0];
+  const r = new Rng(seed), main = hour ? r.pick(HOURS) : familiar ? r.pick(PATHS) : PATHS[4], sides = hour ? r.pick(ASIDE) : familiar ? r.pick(SIDES) : SIDES[0];
   for (let tries = 0; ; tries++) {
     const pos: Pt[] = [{ x: 0, y: 0 }], used = new Set(['0,0']); let ok = true, last = -1;
     for (let i = 1; i < main.length; i++) {

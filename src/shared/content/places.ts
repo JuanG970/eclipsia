@@ -4,6 +4,8 @@ import type { Biome, Scene } from '../types';
 const area = (n: number): Record<string, string[]> => Object.fromEntries(['start', 'fight', 'elite', 'event', 'treasure', 'camp', 'boss'].map(k => [k, [`Area ${n} ${k}`]]));
 /** Room names per area and kind. */
 export const NAMES: Record<number, Record<string, string[]>> = { 0: area(1), 1: area(2), 2: area(3) };
+/** What a note can bring to the village. */
+export type Treat = 'rockets';
 const BIOMES: Biome[] = ['nieve', 'mercado', 'posada'];
 /** Placeholder refuges: a flat square with a fire. */
 export function refugeScene(i: number, home: string[] = []): Scene {

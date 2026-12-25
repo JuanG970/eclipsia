@@ -1,0 +1,5 @@
+[
+{"id": "tall", "name": "Sample prize 1", "desc": "Placeholder.", "far": 1, "hat": true},
+{"id": "plain", "name": "Sample prize 2", "desc": "Placeholder.", "far": 2, "hat": true},
+{"id": "rockets", "name": "Sample prize 3", "desc": "Placeholder.", "far": 3, "home": true}
+]

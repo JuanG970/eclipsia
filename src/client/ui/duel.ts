@@ -5,7 +5,7 @@ import { h, icon, wins } from './dom';
 
 /** Two people who want different things: whoever taps first when the lantern lights up gets their way. */
 type Phase = 'dark' | 'lit' | 'mine' | 'over';
-let el: HTMLElement | null = null, id = '', phase: Phase = 'dark', timers: number[] = [], since = 0, note = '';
+let el: HTMLElement | null = null, id = '', phase: Phase = 'dark', timers: number[] = [], since = 0, born = 0, note = '';
 const later = (f: () => void, ms: number) => { timers.push(window.setTimeout(f, ms)); }, calm = () => { timers.forEach(clearTimeout); timers = []; };
 export const dueling = () => !!el;
 const key = (e: KeyboardEvent) => { if ([' ', 'Enter'].includes(e.key)) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) tap(); } };
@@ -14,7 +14,7 @@ export function close() { calm(); el?.remove(); el = null; removeEventListener('
 /** Opens the lantern when a vote needs it, and puts it away if the vote went on without it. */
 export function duelTick() {
   const q = run()?.prompt, d = q?.duel; if (!q || !d) { if (el && phase !== 'over') close(); return; } if (el && id === q.id) { paint(); return; }
-  close(); wins.find(w => w.id === 'suceso')?.close(); id = q.id; note = ''; phase = d.taps[G.you] !== null ? 'mine' : 'dark'; const text = (p: number) => q.options.find(o => o.id === q.votes[p])?.text || '';
+  close(); wins.find(w => w.id === 'suceso')?.close(); id = q.id; note = ''; born = Date.now(); phase = d.taps[G.you] !== null ? 'mine' : 'dark'; const text = (p: number) => q.options.find(o => o.id === q.votes[p])?.text || '';
   const side = (p: number) => { const u = hero(p); return h('div.' + (p === G.you ? 'yo' : 'tu'), null, u ? face(u, 2) : null, h('div', null, h('small', null, p === G.you ? 'You want' : `${who(p)} wants`), h('b', null, text(p)))); };
   el = h('div.velo.duelo', { role: 'dialog', 'aria-label': 'The lantern decides', onpointerdown: (e: Event) => { e.preventDefault(); tap(); } }, h('div.ventana.media', null, h('h2', null, 'The lantern decides'), side(G.you), side(other()), h('div.farol', null, h('i'), icon('lantern', 108)), h('p', { 'aria-live': 'assertive' })));
   document.getElementById('ui')!.append(el); addEventListener('keydown', key, true); sfx('cinta'); paint();
@@ -28,7 +28,7 @@ function paint() {
   p.textContent = phase === 'dark' ? 'Tap as soon as it lights up. Not before!' : phase === 'lit' ? 'NOW!' : phase === 'mine' ? `${note}${d && d.taps[other()] === null ? ` Waiting for ${who(other())}…` : ''}`.trim() : note;
 }
 function tap() {
-  if (!el || (phase !== 'dark' && phase !== 'lit')) return; const ms = phase === 'lit' ? Math.round(performance.now() - since) : -1; if (ms < 0) calm(), later(ask, 9000);
+  if (!el || (phase !== 'dark' && phase !== 'lit') || Date.now() - born < 700 /* the second half of a double tap on the vote */) return; const ms = phase === 'lit' ? Math.round(performance.now() - since) : -1; if (ms < 0) calm(), later(ask, 9000);
   phase = 'mine'; note = ms < 0 ? 'Too soon! It hadn’t lit up yet.' : `${(ms / 1000).toFixed(2)} seconds.`; sfx(ms < 0 ? 'fallo' : 'elige'); G.send({ a: 'duel', ms }); paint();
 }
 /** The result, for as long as it takes to read. */
