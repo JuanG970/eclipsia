@@ -175,6 +175,7 @@ body.pescando #abajo{visibility:hidden}.aviso.logro{border-color:#ffd76a;backgro
 .velada{position:fixed;inset:auto 0 0;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:40px calc(var(--sr) + 18px) calc(var(--sb) + 20px) calc(var(--sl) + 18px);background:linear-gradient(#0b071800,#0b0718e0 34%);pointer-events:auto;animation:apar .8s both;z-index:22}.velada h2{font:400 34px/1 var(--tit);color:#ffe9b8;margin:0}.velada p{margin:0;max-width:430px;font-size:19px;line-height:1.25;color:var(--papel);text-wrap:balance}.velada .quien{font:400 23px/1.1 var(--tit);color:#ffe07a;min-height:26px}.velada .sin{min-height:44px}.velada.fuera{pointer-events:none}
 .vela{width:128px;height:128px;border-radius:50%;border:4px solid #6b5235;background:radial-gradient(#3a2a1c,#151028);display:grid;place-items:center;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:box-shadow .3s,border-color .3s,background .3s;animation:pulso 1.4s infinite alternate}.vela .ico{filter:grayscale(.8) brightness(.55);transition:filter .3s;pointer-events:none}.vela.mia,.vela.suya{animation:none;background:radial-gradient(#7a4d1c,#1d1436);box-shadow:0 0 34px #ffb44a66}.vela.mia{border-color:#ffd76a}.vela.suya{border-color:#6ac8f0}.vela.mia .ico,.vela.suya .ico{filter:none}
 @media (max-height:520px) and (orientation:landscape){.velada{inset:0 0 0 auto;width:min(340px,46vw);justify-content:center;background:linear-gradient(90deg,#0b071800,#0b0718e0 24%)}.velada h2{font-size:26px}.velada p{font-size:17px}.vela{width:104px;height:104px}}
+@media (max-height:700px) and (orientation:portrait){.velada{padding-top:30px;padding-bottom:calc(var(--sb) + 4px);gap:5px}.velada h2{font-size:26px}.velada p{font-size:17px}.velada .vela{width:104px;height:104px}.velada .sin{min-height:30px}}
 @media (prefers-reduced-motion:reduce){.vela,.choca,button.regalo .ico,.duelo[data-f=lit] .farol i{animation:none}}
 @media (max-height:640px) and (orientation:portrait){.choca{bottom:calc(var(--sb) + 64px);width:116px;height:116px}}
 .extras{display:grid;gap:5px;margin-bottom:8px}.articulo.extra{border-color:#a8792f;background:linear-gradient(100deg,#2f2216,#1a1330);grid-column:1/-1}.nombres{display:grid;gap:5px}
@@ -265,3 +266,8 @@ button.esta-noche{flex:0 0 auto;display:flex;gap:10px;align-items:center;width:1
 i.cosa,i.ecos-n{display:flex;align-items:center;justify-content:center;width:60px;height:56px;flex:0 0 60px;image-rendering:pixelated}i.cosa canvas{image-rendering:pixelated}
 .nota-fin{margin:6px 0}
 @media (max-height:700px){button.esta-noche{min-height:44px;padding:4px 10px}button.esta-noche:not(.on) small{display:none}}
+/* a name in the middle of a button can be any length */
+.boton.largo{white-space:normal;line-height:1;font-size:max(15px,.84em);gap:6px;padding-left:8px;padding-right:8px}
+/* a note from the other one can't be missed */
+.esta-noche.carta{border:2px solid var(--oro);background:linear-gradient(#4a3a78,#2a2050);animation:pulso 1.6s infinite}
+@media (max-height:700px){.notas .que{display:none}.notas .nota{padding-top:5px;padding-bottom:5px}.cuerpo:has(>.notas)>.desc{display:none}}

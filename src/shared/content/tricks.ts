@@ -27,3 +27,5 @@ export function fallWorth(_c: Ctx, _u: Unit, _t: Unit): number { return 0; }
 export function fell(_c: Ctx, _u: Unit, _by: Unit | null, _how: string) {}
 export function returning(_c: Ctx) {}
 export function ownTurn(_c: Ctx, _u: Unit): boolean { return false; }
+export const STANDIN: Record<string, string> = {}, KNOWS: string[] = [], SINCE: Record<string, number> = {};
+export const turnOf = (_runs: number) => 'sample';

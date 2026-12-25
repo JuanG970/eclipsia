@@ -9,6 +9,8 @@ export interface Link { a(a: Action): void; close(): void; free?(): void; poke?(
 /** The server was updated while this page was open: load the new one, once. The room and the seat are remembered. */
 function fresh(b: string): boolean { try { if (sessionStorage.getItem('build') === b) return false; sessionStorage.setItem('build', b); } catch { return false; } location.reload(); return true; }
 
+/** What somebody has decided or written: it's sent again if the line was dead. */
+const KEPT = ['vote', 'pick', 'chat', 'pin', 'post'];
 export const tokenOf = (code: string) => { try { return localStorage.getItem('eclipsia:' + code) || undefined; } catch { return undefined; } };
 /** Connection to the room. Reconnects by itself and gets its seat back with a private token. */
 export class Online implements Link {
@@ -50,7 +52,7 @@ export class Online implements Link {
   /** Every action gets an answer. Without one, the line may be dead and still look open; a choice made on a dead line is sent again on the next one. */
   a(a: Action) {
     if (a.a === 'chat') a = { ...a, k: Math.random().toString(36).slice(2, 12) }; const m = JSON.stringify({ t: 'a', a }), ws = this.ws, t = Date.now(); 
-    if (ws?.readyState === 1 && this.code) { if (a.a === 'vote' || a.a === 'pick' || a.a === 'chat') this.kept = [...this.kept.slice(-7), { m, at: t }]; ws.send(m); setTimeout(() => { if (ws === this.ws && this.last < t && !document.hidden && !this.dead) this.wake(null); }, 2500); } else if (a.a === 'chat') this.queue.push(m); else this.on.err('Reconnecting, one moment');
+    if (ws?.readyState === 1 && this.code) { if (KEPT.includes(a.a)) this.kept = [...this.kept.slice(-7), { m, at: t }]; ws.send(m); setTimeout(() => { if (ws === this.ws && this.last < t && !document.hidden && !this.dead) this.wake(null); }, 2500); } else if (a.a === 'chat') this.queue.push(m); else { if (KEPT.includes(a.a) && this.code) this.kept = [...this.kept.slice(-7), { m, at: t }]; this.on.err('Reconnecting, one moment'); }
   }
   close() { this.dead = true; clearInterval(this.beat); removeEventListener('online', this.wake); removeEventListener('pageshow', this.wake); document.removeEventListener('visibilitychange', this.wake); this.ws?.close(); }
 }

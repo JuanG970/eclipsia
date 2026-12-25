@@ -33,6 +33,17 @@ describe('presents', () => {
     s.give('pocion'); expect(s.handle(0, { a: 'wrap', uid: r.bag.at(-1)!.uid })).toBeTruthy(); expect(s.handle(1, { a: 'unwrap', id: v.id })).toBeTruthy(); out(s); expect(s.handle(1, { a: 'unwrap', id: v.id })).toBeTruthy(); goTo(s, 'camp'); expect(s.handle(0, { a: 'unwrap', id: v.id })).toBeTruthy(); expect(s.handle(1, { a: 'unwrap', id: v.id })).toBeNull(); expect(s.run.bag.find(q => q.uid === it.uid)!.up).toBe(1); expect(s.run.gifts).toEqual([]);
   });
 });
+describe('best of three', () => {
+  it('keeps the vote as it was, moves the ears around and ends after two wins', () => {
+    const { s, ev } = started(); out(s); goTo(s, 'event'); const r = s.run, q = r.prompt!, o = q.options.filter(z => !z.locked), tap = (win: number) => { s.handle(1 - win, { a: 'duel', ms: 900 }); s.handle(win, { a: 'duel', ms: 100 }); };
+    s.handle(0, { a: 'vote', id: q.id, opt: o[0].id }); s.handle(1, { a: 'vote', id: q.id, opt: o[1].id }); tap(0); r.battle = null; r.units = r.units.filter(u => u.team === 0); r.pending = []; r.prompt = null; r.scene.cleared = true;
+    const hat = () => r.units.filter(u => u.kind === 'hero').sort((a, b) => a.owner - b.owner).map(u => u.silly); expect(hat()).toEqual([undefined, 'ears']); const room = r.room; s.handle(1, { a: 'reply', v: 2 });
+    expect(r.prompt).toMatchObject({ art: 'bout', votes: ['0', '1'], data: { bout: [0, 0], by: 1 } }); const first = (r.prompt as any).id; tap(1); expect(r.prompt).toMatchObject({ data: { bout: [0, 1] } }); expect((r.prompt as any).id).not.toBe(first); tap(0); expect(r.prompt).toMatchObject({ data: { bout: [1, 1] } }); tap(1);
+    expect(r.prompt).toBeNull(); expect(hat()).toEqual(['ears', undefined]); expect(r.room).toBe(room); expect(last(ev).find(e => e.e === 'duel')).toMatchObject({ bout: [1, 2] }); s.handle(0, { a: 'reply', v: 0 }); expect(r.prompt).toBeNull(); expect((s as any).canBout()).toBe(false); r.area = 1; expect((s as any).canBout()).toBe(true); /* once in each area */
+  });
+  it('two people who both tap too soon both lose something', () => { const { s } = started(); out(s); goTo(s, 'event'); const r = s.run, q = r.prompt!, o = q.options.filter(z => !z.locked); [0, 1].forEach(p => s.handle(p, { a: 'vote', id: q.id, opt: o[p].id })); [0, 1].forEach(p => s.handle(p, { a: 'duel', ms: -1 })); expect(r.units.filter(u => u.kind === 'hero').map(u => u.silly)).toEqual(['ears', 'ears']); });
+  it('waits for a quiet moment', () => { const { s, S } = Object.assign(started(), {}) as any; out(s); goTo(s, 'event'); s.run.scene.cleared = false; expect((S || s as any).canBout()).toBe(false); });
+});
 describe('choosing together', () => {
   const event = () => { const g = started(); out(g.s); goTo(g.s, 'event'); return g; };
   it('hides what the other one picked, and rewards the same idea', () => {

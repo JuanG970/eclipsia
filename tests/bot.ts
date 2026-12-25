@@ -15,7 +15,7 @@ export function playRun(seed: number, o: { solo?: boolean; diff?: number; profs?
   const r = new Rng(seed), camp: Campaign = newCampaign('BOT' + seed, !!o.solo), errors: string[] = []; let last: Ev[] = [];
   const s = new Session(camp, { emit: e => { last = e; }, save: () => {}, salt: seed }); void last;
   const np = o.solo ? 1 : 2, base = Object.values(PROFS).filter(p => !p.unlock).map(p => p.id);
-  camp.diff = o.diff ?? 1; camp.meta.runs = o.first ? 0 : seed; if (!o.first) camp.meta.unlocks.push('callings', ...(seed % 2 ? ['cocina', 'ensenar', 'dudas'] : [])); if (o.vows?.length) camp.vows = o.vows; if (o.odd) camp.meta.odd = o.odd;
+  camp.diff = o.diff ?? 1; camp.meta.runs = o.first ? 0 : seed; if (!o.first) camp.meta.unlocks.push('callings', ...(seed % 2 ? ['cocina', 'ensenar', 'dudas'] : [])); if (o.vows?.length) camp.vows = o.vows; if (!o.first && seed % 2) camp.meta.past = Array.from({ length: o.solo ? 1 : 2 }, (_, i) => ({ name: 'H' + i, look: { species: 'virelio', skin: 1, hair: 1, hairColor: 1, c1: 1, c2: 1 }, prof: Object.keys(PROFS)[(seed + i * 4) % Object.keys(PROFS).length], area: seed % 3, win: seed % 5 === 0, kit: [Object.values(ITEMS).filter(d => d.set)[seed % 12].id] })); /* they left somebody behind */ if (o.odd) camp.meta.odd = o.odd;
   for (let i = 0; i < np; i++) camp.players[i] = { name: 'P' + i, token: 't' + i, hero: null, comp: null, ready: false, online: true };
   const profs = o.profs || r.shuffle(base), comps = r.shuffle(COMPS);
   const act = (p: number, a: any) => { const e = s.handle(p, a); if (e) errors.push(`${a.a}: ${e}`); return e; };

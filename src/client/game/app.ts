@@ -12,7 +12,7 @@ export const G = {
   send: (_a: Action) => {}, free: () => {}, /** nobody answered: is the line still there? */ poke: () => {}, leave: () => {}, waiting: 0, /** when the last snowball landed on this player */ hit: 0, /** something is still being shown */ busy: () => false,
   /** what the other player is looking at right now */ mate: null as { u?: string; x?: number; y?: number; /** the window they have open */ w?: string } | null, sel: (_u?: string, _x?: number, _y?: number, _w?: string) => {},
   /** the last time a finger landed on this phone */ touched: Date.now(),
-  /** something this player may answer to, for a while */ ask: null as { k: string; at: number; until?: number; text?: string } | null,
+  /** something this player may answer to, for a while */ ask: null as { k: string; at: number; until?: number; text?: string; no?: number } | null,
 };
 export const run = () => G.s?.run || null;
 export const online = (p: number) => !!G.s?.players[p]?.online;

@@ -55,7 +55,7 @@ let pendKey = '', asked = '', wake: any = null;
 function refresh() {
   const s = G.s; if (!s || quitting) return; const settled = !D.block && !cineOpen();
   if (s.stage !== stage) { stage = s.stage; closeAll(); closeDuel(); if (stage !== 'end') dusk(); if (stage === 'run') { $i('sala').hidden = $i('portada').hidden = $i('final').hidden = true; } else if (stage === 'lobby') { $i('final').hidden = true; backdrop(); } }
-  if (s.stage === 'lobby') { lobby(go); redrawAll(); $i('hud').hidden = true; return; } if (s.stage === 'end') { $i('hud').hidden = true; B.settle(false); if (dawn(refresh)) return; ending(go); redrawAll(); music(s.end!.win ? 'victoria' : 'derrota'); return; }
+  if (s.stage === 'lobby') { lobby(go); redrawAll(); $i('hud').hidden = true; return; } if (s.stage === 'end') { $i('hud').hidden = $i('portada').hidden = true; B.settle(false); if (dawn(refresh)) return; ending(go); redrawAll(); music(s.end!.win ? 'victoria' : 'derrota'); return; }
   { const q = s.run?.prompt; if (q && (q.kind === 'travel' || q.kind === 'depart') && !q.votes[G.you] && asked !== q.id && !document.body.classList.contains('hogar')) { asked = q.id; if (wins.length || fishingOpen()) toast(`${who(q.by ?? 1 - G.you)} wants to go on`, 'boots'); sfx('ping'); } }
   B.settle(settled); drawHud(); redrawAll(); watchChat(); hearthUpd?.(); if (settled) watchQuit(); if (!settled || D.busy) return;
   const r = s.run!; duelTick(); if (r.prompt && !r.prompt.duel && r.prompt.kind !== 'travel' && r.prompt.kind !== 'depart' && !winOpen('suceso')) eventPrompt();

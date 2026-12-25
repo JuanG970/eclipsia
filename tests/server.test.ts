@@ -8,11 +8,11 @@ import { Rooms } from '../src/server/rooms';
 import { COMPS, hero } from './helpers';
 
 let http: Server, port = 0, dir = '', rooms: Rooms; const all: WebSocket[] = [];
-beforeAll(async () => { dir = mkdtempSync(join(tmpdir(), 'rooms-')); rooms = new Rooms(dir, 150); http = createServer(); const w = new WebSocketServer({ server: http }); w.on('connection', s => rooms.connect(s)); await new Promise<void>(r => http.listen(0, '127.0.0.1', r)); port = (http.address() as any).port; });
+beforeAll(async () => { dir = mkdtempSync(join(tmpdir(), 'rooms-')); rooms = new Rooms(dir, 150, 70); http = createServer(); const w = new WebSocketServer({ server: http }); w.on('connection', s => rooms.connect(s)); await new Promise<void>(r => http.listen(0, '127.0.0.1', r)); port = (http.address() as any).port; });
 afterAll(() => { all.forEach(w => w.terminate()); http.close(); });
 class Phone {
   got: any[] = []; ws!: WebSocket; token = ''; code = ''; you = -1; state: any; private wait: (() => void)[] = [];
-  static async open() { const p = new Phone(); p.ws = new WebSocket(`ws://127.0.0.1:${port}`); all.push(p.ws); p.ws.on('message', d => { const m = JSON.parse(String(d)); p.got.push(m); if (m.t === 'joined') { p.token = m.token; p.code = m.code; p.you = m.you; } if (m.t === 'state') p.state = m.state; p.wait.splice(0).forEach(f => f()); }); await new Promise(r => p.ws.once('open', r)); return p; }
+  static async open(autoPong = true) { const p = new Phone(); p.ws = new WebSocket(`ws://127.0.0.1:${port}`, { autoPong }); all.push(p.ws); p.ws.on('message', d => { const m = JSON.parse(String(d)); p.got.push(m); if (m.t === 'joined') { p.token = m.token; p.code = m.code; p.you = m.you; } if (m.t === 'state') p.state = m.state; p.wait.splice(0).forEach(f => f()); }); await new Promise(r => p.ws.once('open', r)); return p; }
   send(m: any) { this.ws.send(JSON.stringify(m)); } a(a: any) { this.send({ t: 'a', a }); }
   async until(f: (p: Phone) => any, ms = 3000) { const end = Date.now() + ms; while (!f(this)) { if (Date.now() > end) throw new Error('timeout, last: ' + JSON.stringify(this.got.at(-1)).slice(0, 200)); await new Promise<void>(r => { this.wait.push(r); setTimeout(r, 50); }); } return f(this); }
 }
@@ -24,6 +24,10 @@ describe('rooms', () => {
   it('a dropped phone gets its own seat back, and nobody notices a short drop', async () => {
     const { a, b } = await play(); b.ws.terminate(); await new Promise(r => setTimeout(r, 60)); const c = await Phone.open(); c.send({ t: 'join', code: a.code, name: 'Two', token: b.token }); await c.until(p => p.state); expect(c.you).toBe(1); await new Promise(r => setTimeout(r, 200)); expect(a.state.players[1].online).toBe(true);
     c.ws.terminate(); await a.until(p => !p.state.players[1].online); const d = await Phone.open(); d.send({ t: 'join', code: a.code, token: b.token }); await d.until(p => p.state?.stage === 'run'); await a.until(p => p.state.players[1].online);
+  });
+  it('a line that has gone dead without hanging up is noticed at once, and forgiven when it comes back', async () => {
+    const { a, b } = await play(); b.ws.terminate(); const c = await Phone.open(false); let deaf = false; c.ws.on('ping', () => { if (!deaf) c.ws.pong(); }); c.send({ t: 'join', code: a.code, token: b.token }); await c.until(p => p.state); const slow = (rooms as any).get(a.code); slow.graceMs = 5000; await new Promise(r => setTimeout(r, 300)); expect(slow.c.players[1].dozing).toBeUndefined();
+    deaf = true; const t = Date.now(); while (!slow.c.players[1].dozing && Date.now() - t < 2000) await new Promise(r => setTimeout(r, 10)); expect(Date.now() - t).toBeLessThan(400); expect(slow.c.players[1].online).toBe(true); deaf = false; await new Promise(r => setTimeout(r, 200)); expect(slow.c.players[1].dozing).toBeUndefined(); expect(c.ws.readyState).toBe(1);
   });
   it('a locked phone hands over its units after a while, and gets them back when it wakes up', async () => {
     const { a, b } = await play(); b.send({ t: 'away' }); await new Promise(r => setTimeout(r, 80)); b.send({ t: 'hi' }); await new Promise(r => setTimeout(r, 400)); expect(a.state.players[1].online).toBe(true);

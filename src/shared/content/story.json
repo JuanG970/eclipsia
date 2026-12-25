@@ -1,1536 +1,1668 @@
 {
- "night": {
-  "plain": "Placeholder.",
-  "heard": {
-   "title": "Placeholder",
-   "sub": "Placeholder.",
-   "held": [
-    "Placeholder {a}."
-   ]
+  "night": {
+    "plain": "Placeholder.",
+    "heard": {
+      "title": "Placeholder",
+      "sub": "Placeholder.",
+      "held": [
+        "Placeholder {a}."
+      ]
+    },
+    "bet": {
+      "title": "Placeholder?",
+      "rules": "Placeholder.",
+      "opts": [
+        {
+          "name": "Placeholder 1",
+          "desc": "Placeholder."
+        },
+        {
+          "name": "Placeholder 2",
+          "desc": "Placeholder."
+        },
+        {
+          "name": "Placeholder 3",
+          "desc": "Placeholder."
+        }
+      ],
+      "said": [
+        "placeholder 1",
+        "placeholder 2",
+        "placeholder 3"
+      ],
+      "same": [
+        "Placeholder {x} {n}.",
+        "Placeholder {x} {n}."
+      ],
+      "loss": "Placeholder {a} {x} {b} {y} {n}.",
+      "tie": "Placeholder {a} {x} {b} {y} {n}.",
+      "worn": [
+        "Placeholder."
+      ]
+    },
+    "post": {
+      "go": "Placeholder",
+      "done": "Placeholder",
+      "how": "Placeholder {b}.",
+      "alone": "Placeholder.",
+      "hint": "Placeholder {b}",
+      "picks": [
+        "Placeholder."
+      ],
+      "who": "Placeholder",
+      "give": "Placeholder",
+      "brought": [
+        "Placeholder."
+      ],
+      "from": "To {b}, from {a}: “{t}”",
+      "self": "To {a}, from {a}: “{t}”"
+    },
+    "late": [
+      "Placeholder.",
+      "Placeholder."
+    ],
+    "card": {
+      "title": "Placeholder",
+      "offer": "Placeholder",
+      "how": "Placeholder.",
+      "none": "Placeholder",
+      "far": [
+        "Placeholder 1",
+        "Placeholder 2",
+        "Placeholder 3"
+      ],
+      "hat": "Placeholder.",
+      "home": "Placeholder.",
+      "echo": "Placeholder.",
+      "lost": "Placeholder.",
+      "other": "Placeholder",
+      "from": "Placeholder {a}",
+      "wears": {
+        "ears": "placeholder 1",
+        "moustache": "placeholder 2",
+        "beard": "placeholder 3",
+        "snowman": "placeholder 4"
+      },
+      "wear": "Placeholder {b} {x}.",
+      "write": "Placeholder {b}",
+      "written": "Placeholder",
+      "wrote": "Placeholder {a}",
+      "ask": "Placeholder {b}.",
+      "theirs": "Sample note {a}.",
+      "read": "Sample note."
+    },
+    "race": {
+      "won": "Placeholder {a} {x} {b} {y} {g}.",
+      "tie": "Placeholder {n}."
+    },
+    "doors": "Sample help."
   },
-  "bet": {
-   "title": "Placeholder?",
-   "rules": "Placeholder.",
-   "opts": [
-    {
-     "name": "Placeholder 1",
-     "desc": "Placeholder."
+  "more": {
+    "go": "Placeholder",
+    "how": "Placeholder.",
+    "told": "Placeholder.",
+    "intro": [
+      {
+        "text": "Placeholder {a} and {b}."
+      }
+    ],
+    "hour": [
+      "Placeholder one.",
+      "Placeholder two."
+    ],
+    "toll": {
+      "title": "Placeholder",
+      "text": [
+        "Placeholder one.",
+        "Placeholder two."
+      ],
+      "empty": "Placeholder.",
+      "free": "Placeholder.",
+      "stake": "Placeholder {n} {h}",
+      "lure": "Placeholder {x}."
     },
-    {
-     "name": "Placeholder 2",
-     "desc": "Placeholder."
-    },
-    {
-     "name": "Placeholder 3",
-     "desc": "Placeholder."
+    "boss": [
+      [
+        {
+          "text": "Placeholder."
+        }
+      ]
+    ],
+    "once": "Placeholder",
+    "many": "Placeholder {n}",
+    "ends": [
+      "Placeholder {n}."
+    ],
+    "home": {
+      "go": "Placeholder",
+      "tag": "+{n}",
+      "note": "Placeholder.",
+      "carry": "Placeholder.",
+      "left": "Placeholder {x}",
+      "owed": "Placeholder {n}.",
+      "title": "Placeholder",
+      "ends": [
+        "Placeholder {n}."
+      ]
     }
-   ],
-   "said": [
-    "placeholder 1",
-    "placeholder 2",
-    "placeholder 3"
-   ],
-   "same": [
-    "Placeholder {x} {n}.",
-    "Placeholder {x} {n}."
-   ],
-   "loss": "Placeholder {a} {x} {b} {y} {n}.",
-   "tie": "Placeholder {a} {x} {b} {y} {n}.",
-   "worn": [
-    "Placeholder."
-   ]
   },
-  "post": {
-   "go": "Placeholder",
-   "done": "Placeholder",
-   "how": "Placeholder {b}.",
-   "alone": "Placeholder.",
-   "hint": "Placeholder {b}",
-   "picks": [
-    "Placeholder."
-   ],
-   "who": "Placeholder",
-   "give": "Placeholder",
-   "brought": [
-    "Placeholder."
-   ],
-   "from": "To {b}, from {a}: “{t}”",
-   "self": "To {a}, from {a}: “{t}”"
-  },
-  "late": [
-   "Placeholder.",
-   "Placeholder."
+  "lostLine": [
+    "Placeholder line one.",
+    "Placeholder line two."
   ],
-  "card": {
-   "title": "Placeholder",
-   "offer": "Placeholder",
-   "how": "Placeholder.",
-   "none": "Placeholder",
-   "far": [
-    "Placeholder 1",
-    "Placeholder 2",
-    "Placeholder 3"
-   ],
-   "hat": "Placeholder.",
-   "home": "Placeholder.",
-   "echo": "Placeholder.",
-   "lost": "Placeholder.",
-   "other": "Placeholder",
-   "from": "Placeholder {a}",
-   "wears": {
-    "ears": "placeholder 1",
-    "moustache": "placeholder 2",
-    "beard": "placeholder 3",
-    "snowman": "placeholder 4"
-   },
-   "wear": "Placeholder {b} {x}.",
-   "write": "Placeholder {b}",
-   "written": "Placeholder",
-   "wrote": "Placeholder {a}",
-   "ask": "Placeholder {b}."
+  "texts": {
+    "start": "The run begins.",
+    "gift": "Starting gift",
+    "trunk": "Extra gear",
+    "lost": "The run is over",
+    "bossLoot": "Boss reward",
+    "detours": [
+      "Sample: two detours left (first area)",
+      "Sample: two detours left (second area)",
+      "Sample: two detours left (third area)"
+    ],
+    "shut": [
+      "Sample: detours closed (first area)",
+      "Sample: detours closed (second area)",
+      "Sample: detours closed (third area)"
+    ]
   },
-  "race": {
-   "won": "Placeholder {a} {x} {b} {y} {g}.",
-   "tie": "Placeholder {n}."
-  }
- },
- "more": {
-  "go": "Placeholder",
-  "how": "Placeholder.",
-  "told": "Placeholder.",
   "intro": [
-   {
-    "text": "Placeholder {a} and {b}."
-   }
-  ],
-  "hour": [
-   "Placeholder one.",
-   "Placeholder two."
-  ],
-  "toll": {
-   "title": "Placeholder",
-   "text": [
-    "Placeholder one.",
-    "Placeholder two."
-   ],
-   "empty": "Placeholder.",
-   "free": "Placeholder.",
-   "stake": "Placeholder {n} {h}",
-   "lure": "Placeholder {x}."
-  },
-  "boss": [
-   [
     {
-     "text": "Placeholder."
+      "text": "Placeholder introduction."
     }
-   ]
   ],
-  "once": "Placeholder",
-  "many": "Placeholder {n}",
-  "ends": [
-   "Placeholder {n}."
-  ],
-  "home": {
-   "go": "Placeholder",
-   "tag": "+{n}",
-   "note": "Placeholder.",
-   "carry": "Placeholder.",
-   "left": "Placeholder {x}",
-   "owed": "Placeholder {n}.",
-   "title": "Placeholder",
-   "ends": [
-    "Placeholder {n}."
-   ]
-  }
- },
- "lostLine": [
-  "Placeholder line one.",
-  "Placeholder line two."
- ],
- "texts": {
-  "start": "The run begins.",
-  "gift": "Starting gift",
-  "trunk": "Extra gear",
-  "lost": "The run is over",
-  "bossLoot": "Boss reward",
-  "detours": [
-   "Sample: two detours left (first area)",
-   "Sample: two detours left (second area)",
-   "Sample: two detours left (third area)"
-  ],
-  "shut": [
-   "Sample: detours closed (first area)",
-   "Sample: detours closed (second area)",
-   "Sample: detours closed (third area)"
-  ]
- },
- "intro": [
-  {
-   "text": "Placeholder introduction."
-  }
- ],
- "companions": [
-  {
-   "id": "comp_a",
-   "name": "Companion A",
-   "prof": "guardian",
-   "species": "ferrano",
-   "pronoun": "elle",
-   "tag": "Placeholder.",
-   "bio": "Placeholder.",
-   "look": {
-    "species": "ferrano",
-    "skin": 0,
-    "hair": 0,
-    "hairColor": 0,
-    "c1": 0,
-    "c2": 1
-   },
-   "talk": [
-    "Placeholder line."
-   ],
-   "camp": [
-    "Placeholder story, part 1.",
-    "Placeholder story, part 2."
-   ]
-  },
-  {
-   "id": "comp_b",
-   "name": "Companion B",
-   "prof": "arquero",
-   "species": "aeritho",
-   "pronoun": "elle",
-   "tag": "Placeholder.",
-   "bio": "Placeholder.",
-   "look": {
-    "species": "aeritho",
-    "skin": 1,
-    "hair": 1,
-    "hairColor": 1,
-    "c1": 1,
-    "c2": 2
-   },
-   "talk": [
-    "Placeholder line."
-   ],
-   "camp": [
-    "Placeholder story, part 1.",
-    "Placeholder story, part 2."
-   ]
-  },
-  {
-   "id": "comp_c",
-   "name": "Companion C",
-   "prof": "sanador",
-   "species": "virelio",
-   "pronoun": "elle",
-   "tag": "Placeholder.",
-   "bio": "Placeholder.",
-   "look": {
-    "species": "virelio",
-    "skin": 2,
-    "hair": 2,
-    "hairColor": 2,
-    "c1": 2,
-    "c2": 3
-   },
-   "talk": [
-    "Placeholder line."
-   ],
-   "camp": [
-    "Placeholder story, part 1.",
-    "Placeholder story, part 2."
-   ]
-  },
-  {
-   "id": "comp_d",
-   "name": "Companion D",
-   "prof": "alquimista",
-   "species": "nocthar",
-   "pronoun": "elle",
-   "tag": "Placeholder.",
-   "bio": "Placeholder.",
-   "look": {
-    "species": "nocthar",
-    "skin": 3,
-    "hair": 3,
-    "hairColor": 3,
-    "c1": 3,
-    "c2": 4
-   },
-   "talk": [
-    "Placeholder line."
-   ],
-   "camp": [
-    "Placeholder story, part 1.",
-    "Placeholder story, part 2."
-   ]
-  },
-  {
-   "id": "comp_e",
-   "name": "Companion E",
-   "prof": "hechicero",
-   "species": "silicario",
-   "pronoun": "elle",
-   "what": "Placeholder.",
-   "tag": "Placeholder.",
-   "bio": "Placeholder.",
-   "look": {
-    "species": "silicario",
-    "skin": 0,
-    "hair": 0,
-    "hairColor": 0,
-    "c1": 0,
-    "c2": 1
-   },
-   "talk": [
-    "Placeholder line."
-   ],
-   "camp": [
-    "Placeholder story, part 1.",
-    "Placeholder story, part 2."
-   ]
-  },
-  {
-   "id": "comp_f",
-   "name": "Companion F",
-   "prof": "picaro",
-   "species": "aeritho",
-   "pronoun": "elle",
-   "what": "Placeholder.",
-   "tag": "Placeholder.",
-   "bio": "Placeholder.",
-   "look": {
-    "species": "aeritho",
-    "skin": 0,
-    "hair": 0,
-    "hairColor": 0,
-    "c1": 0,
-    "c2": 1
-   },
-   "talk": [
-    "Placeholder line."
-   ],
-   "camp": [
-    "Placeholder story, part 1.",
-    "Placeholder story, part 2."
-   ]
-  }
- ],
- "refuges": [
-  {
-   "npcs": [
+  "companions": [
     {
-     "id": "shop0",
-     "name": "Shopkeeper",
-     "x": 2,
-     "y": 3,
-     "f": 1,
-     "role": "shop",
-     "sprite": "shopkeeper",
-     "lines": [
-      "Placeholder line."
-     ]
+      "id": "comp_a",
+      "name": "Companion A",
+      "prof": "guardian",
+      "species": "ferrano",
+      "pronoun": "elle",
+      "tag": "Placeholder.",
+      "bio": "Placeholder.",
+      "look": {
+        "species": "ferrano",
+        "skin": 0,
+        "hair": 0,
+        "hairColor": 0,
+        "c1": 0,
+        "c2": 1
+      },
+      "talk": [
+        "Placeholder line."
+      ],
+      "camp": [
+        "Placeholder story, part 1.",
+        "Placeholder story, part 2."
+      ]
     },
     {
-     "id": "smith0",
-     "name": "Smith",
-     "x": 6,
-     "y": 3,
-     "f": 1,
-     "role": "smith",
-     "sprite": "smith",
-     "lines": [
-      "Placeholder line."
-     ]
+      "id": "comp_b",
+      "name": "Companion B",
+      "prof": "arquero",
+      "species": "aeritho",
+      "pronoun": "elle",
+      "tag": "Placeholder.",
+      "bio": "Placeholder.",
+      "look": {
+        "species": "aeritho",
+        "skin": 1,
+        "hair": 1,
+        "hairColor": 1,
+        "c1": 1,
+        "c2": 2
+      },
+      "talk": [
+        "Placeholder line."
+      ],
+      "camp": [
+        "Placeholder story, part 1.",
+        "Placeholder story, part 2."
+      ]
     },
     {
-     "id": "talk0",
-     "name": "Villager",
-     "x": 2,
-     "y": 6,
-     "f": 0,
-     "role": "talk",
-     "sprite": "villager",
-     "lines": [
-      "First line.",
-      "Second line."
-     ]
+      "id": "comp_c",
+      "name": "Companion C",
+      "prof": "sanador",
+      "species": "virelio",
+      "pronoun": "elle",
+      "tag": "Placeholder.",
+      "bio": "Placeholder.",
+      "look": {
+        "species": "virelio",
+        "skin": 2,
+        "hair": 2,
+        "hairColor": 2,
+        "c1": 2,
+        "c2": 3
+      },
+      "talk": [
+        "Placeholder line."
+      ],
+      "camp": [
+        "Placeholder story, part 1.",
+        "Placeholder story, part 2."
+      ]
+    },
+    {
+      "id": "comp_d",
+      "name": "Companion D",
+      "prof": "alquimista",
+      "species": "nocthar",
+      "pronoun": "elle",
+      "tag": "Placeholder.",
+      "bio": "Placeholder.",
+      "look": {
+        "species": "nocthar",
+        "skin": 3,
+        "hair": 3,
+        "hairColor": 3,
+        "c1": 3,
+        "c2": 4
+      },
+      "talk": [
+        "Placeholder line."
+      ],
+      "camp": [
+        "Placeholder story, part 1.",
+        "Placeholder story, part 2."
+      ]
+    },
+    {
+      "id": "comp_e",
+      "name": "Companion E",
+      "prof": "hechicero",
+      "species": "silicario",
+      "pronoun": "elle",
+      "what": "Placeholder.",
+      "tag": "Placeholder.",
+      "bio": "Placeholder.",
+      "look": {
+        "species": "silicario",
+        "skin": 0,
+        "hair": 0,
+        "hairColor": 0,
+        "c1": 0,
+        "c2": 1
+      },
+      "talk": [
+        "Placeholder line."
+      ],
+      "camp": [
+        "Placeholder story, part 1.",
+        "Placeholder story, part 2."
+      ]
+    },
+    {
+      "id": "comp_f",
+      "name": "Companion F",
+      "prof": "picaro",
+      "species": "aeritho",
+      "pronoun": "elle",
+      "what": "Placeholder.",
+      "tag": "Placeholder.",
+      "bio": "Placeholder.",
+      "look": {
+        "species": "aeritho",
+        "skin": 0,
+        "hair": 0,
+        "hairColor": 0,
+        "c1": 0,
+        "c2": 1
+      },
+      "talk": [
+        "Placeholder line."
+      ],
+      "camp": [
+        "Placeholder story, part 1.",
+        "Placeholder story, part 2."
+      ]
     }
-   ]
-  },
-  {
-   "npcs": [
-    {
-     "id": "shop1",
-     "name": "Shopkeeper",
-     "x": 2,
-     "y": 3,
-     "f": 1,
-     "role": "shop",
-     "sprite": "shopkeeper",
-     "lines": [
-      "Placeholder line."
-     ]
-    },
-    {
-     "id": "smith1",
-     "name": "Smith",
-     "x": 6,
-     "y": 3,
-     "f": 1,
-     "role": "smith",
-     "sprite": "smith",
-     "lines": [
-      "Placeholder line."
-     ]
-    },
-    {
-     "id": "talk1",
-     "name": "Villager",
-     "x": 2,
-     "y": 6,
-     "f": 0,
-     "role": "talk",
-     "sprite": "villager",
-     "lines": [
-      "First line.",
-      "Second line."
-     ]
-    }
-   ],
-   "extra": {
-    "good": {
-     "id": "giver",
-     "name": "Grateful villager",
-     "x": 6,
-     "y": 6,
-     "f": 2,
-     "role": "gift",
-     "item": "pluma",
-     "sprite": "villager",
-     "lines": [
-      "Thank you."
-     ]
-    }
-   }
-  },
-  {
-   "npcs": [
-    {
-     "id": "shop2",
-     "name": "Shopkeeper",
-     "x": 2,
-     "y": 3,
-     "f": 1,
-     "role": "shop",
-     "sprite": "shopkeeper",
-     "lines": [
-      "Placeholder line."
-     ]
-    },
-    {
-     "id": "smith2",
-     "name": "Smith",
-     "x": 6,
-     "y": 3,
-     "f": 1,
-     "role": "smith",
-     "sprite": "smith",
-     "lines": [
-      "Placeholder line."
-     ]
-    },
-    {
-     "id": "talk2",
-     "name": "Villager",
-     "x": 2,
-     "y": 6,
-     "f": 0,
-     "role": "talk",
-     "sprite": "villager",
-     "lines": [
-      "First line.",
-      "Second line."
-     ]
-    }
-   ]
-  }
- ],
- "areas": [
-  "Area 1",
-  "Area 2",
-  "Area 3"
- ],
- "areaIntro": [
-  [
-   {
-    "text": "Placeholder introduction for area 1."
-   }
   ],
-  [
-   {
-    "text": "Placeholder introduction for area 2."
-   }
-  ],
-  [
-   {
-    "text": "Placeholder introduction for area 3."
-   }
-  ]
- ],
- "bosses": {
-  "boss_a": {
-   "intro": [
+  "refuges": [
     {
-     "text": "Placeholder boss introduction."
-    }
-   ],
-   "phase2": "The boss changes",
-   "win": [
+      "npcs": [
+        {
+          "id": "shop0",
+          "name": "Shopkeeper",
+          "x": 2,
+          "y": 3,
+          "f": 1,
+          "role": "shop",
+          "sprite": "shopkeeper",
+          "lines": [
+            "Placeholder line."
+          ]
+        },
+        {
+          "id": "smith0",
+          "name": "Smith",
+          "x": 6,
+          "y": 3,
+          "f": 1,
+          "role": "smith",
+          "sprite": "smith",
+          "lines": [
+            "Placeholder line."
+          ]
+        },
+        {
+          "id": "talk0",
+          "name": "Villager",
+          "x": 2,
+          "y": 6,
+          "f": 0,
+          "role": "talk",
+          "sprite": "villager",
+          "lines": [
+            "First line.",
+            "Second line."
+          ]
+        }
+      ]
+    },
     {
-     "text": "Placeholder victory."
-    }
-   ],
-   "last": "Sample: boss 1 is about to fall",
-   "again": {
-    "won": [
-     [
-      {
-       "text": "Placeholder: won, {a} and {b}."
+      "npcs": [
+        {
+          "id": "shop1",
+          "name": "Shopkeeper",
+          "x": 2,
+          "y": 3,
+          "f": 1,
+          "role": "shop",
+          "sprite": "shopkeeper",
+          "lines": [
+            "Placeholder line."
+          ]
+        },
+        {
+          "id": "smith1",
+          "name": "Smith",
+          "x": 6,
+          "y": 3,
+          "f": 1,
+          "role": "smith",
+          "sprite": "smith",
+          "lines": [
+            "Placeholder line."
+          ]
+        },
+        {
+          "id": "talk1",
+          "name": "Villager",
+          "x": 2,
+          "y": 6,
+          "f": 0,
+          "role": "talk",
+          "sprite": "villager",
+          "lines": [
+            "First line.",
+            "Second line."
+          ]
+        }
+      ],
+      "extra": {
+        "good": {
+          "id": "giver",
+          "name": "Grateful villager",
+          "x": 6,
+          "y": 6,
+          "f": 2,
+          "role": "gift",
+          "item": "pluma",
+          "sprite": "villager",
+          "lines": [
+            "Thank you."
+          ]
+        }
       }
-     ]
+    },
+    {
+      "npcs": [
+        {
+          "id": "shop2",
+          "name": "Shopkeeper",
+          "x": 2,
+          "y": 3,
+          "f": 1,
+          "role": "shop",
+          "sprite": "shopkeeper",
+          "lines": [
+            "Placeholder line."
+          ]
+        },
+        {
+          "id": "smith2",
+          "name": "Smith",
+          "x": 6,
+          "y": 3,
+          "f": 1,
+          "role": "smith",
+          "sprite": "smith",
+          "lines": [
+            "Placeholder line."
+          ]
+        },
+        {
+          "id": "talk2",
+          "name": "Villager",
+          "x": 2,
+          "y": 6,
+          "f": 0,
+          "role": "talk",
+          "sprite": "villager",
+          "lines": [
+            "First line.",
+            "Second line."
+          ]
+        }
+      ]
+    }
+  ],
+  "areas": [
+    "Area 1",
+    "Area 2",
+    "Area 3"
+  ],
+  "areaIntro": [
+    [
+      {
+        "text": "Placeholder introduction for area 1."
+      }
+    ],
+    [
+      {
+        "text": "Placeholder introduction for area 2."
+      }
+    ],
+    [
+      {
+        "text": "Placeholder introduction for area 3."
+      }
+    ]
+  ],
+  "bosses": {
+    "boss_a": {
+      "intro": [
+        {
+          "text": "Placeholder boss introduction."
+        }
+      ],
+      "phase2": "The boss changes",
+      "win": [
+        {
+          "text": "Placeholder victory."
+        }
+      ],
+      "last": "Sample: boss 1 is about to fall",
+      "again": {
+        "won": [
+          [
+            {
+              "text": "Placeholder: won, {a} and {b}."
+            }
+          ]
+        ],
+        "lost": [
+          [
+            {
+              "text": "Placeholder: lost, {a} and {b}."
+            }
+          ]
+        ],
+        "bye": [
+          [
+            {
+              "text": "Placeholder: bye, {a} and {b}."
+            }
+          ]
+        ]
+      }
+    },
+    "boss_b": {
+      "intro": [
+        {
+          "text": "Placeholder boss introduction."
+        }
+      ],
+      "phase2": "The boss changes",
+      "win": [
+        {
+          "text": "Placeholder victory."
+        }
+      ],
+      "last": "Sample: boss 2 is about to fall",
+      "again": {
+        "won": [
+          [
+            {
+              "text": "Placeholder: won, {a} and {b}."
+            }
+          ]
+        ],
+        "lost": [
+          [
+            {
+              "text": "Placeholder: lost, {a} and {b}."
+            }
+          ]
+        ],
+        "bye": [
+          [
+            {
+              "text": "Placeholder: bye, {a} and {b}."
+            }
+          ]
+        ]
+      }
+    },
+    "boss_c": {
+      "intro": [
+        {
+          "text": "Placeholder boss introduction."
+        }
+      ],
+      "phase2": "The boss changes",
+      "win": [
+        {
+          "text": "Placeholder victory."
+        }
+      ],
+      "last": "Sample: boss 3 is about to fall",
+      "again": {
+        "won": [
+          [
+            {
+              "text": "Placeholder: won, {a} and {b}."
+            }
+          ]
+        ],
+        "lost": [
+          [
+            {
+              "text": "Placeholder: lost, {a} and {b}."
+            }
+          ]
+        ],
+        "bye": [
+          [
+            {
+              "text": "Placeholder: bye, {a} and {b}."
+            }
+          ]
+        ]
+      }
+    }
+  },
+  "final": {
+    "title": "Before the last fight",
+    "text": "Placeholder.",
+    "options": [
+      {
+        "id": "fight",
+        "text": "Fight",
+        "res": "Placeholder."
+      },
+      {
+        "id": "talk",
+        "text": "Talk first",
+        "need": {
+          "good": 2
+        },
+        "res": "Placeholder."
+      }
+    ]
+  },
+  "ending": {
+    "title": "The end",
+    "text": "Placeholder.",
+    "options": [
+      {
+        "id": "one",
+        "text": "First ending"
+      },
+      {
+        "id": "two",
+        "text": "Second ending",
+        "need": {
+          "good": 2
+        }
+      }
+    ]
+  },
+  "endings": {
+    "one": {
+      "title": "Ending one",
+      "text": "Placeholder."
+    },
+    "two": {
+      "title": "Ending two",
+      "text": "Placeholder."
+    }
+  },
+  "defeat": [
+    "Placeholder defeat."
+  ],
+  "together": {
+    "snow": {
+      "hit": [
+        "Sample hit line."
+      ],
+      "miss": [
+        "Sample miss line."
+      ]
+    },
+    "lights": {
+      "award": [
+        "Sample award",
+        "did a sample thing"
+      ],
+      "label": "Spots",
+      "title": "Sample title",
+      "two": "Sample rule for two.",
+      "one": "Sample rule for one.",
+      "done": "Sample success",
+      "doneSub": "Sample effect."
+    },
+    "shake": {
+      "first": [
+        "Sample sound."
+      ],
+      "weapon": "A sample weapon sound.",
+      "head": "A sample head sound.",
+      "body": "A sample body sound.",
+      "charm": "A sample charm sound.",
+      "use": "A sample item sound.",
+      "more": [
+        "Sample line about {who}."
+      ]
+    },
+    "dinner": [
+      {
+        "name": "Sample dinner 1",
+        "price": 60,
+        "hp": 3,
+        "line": "Sample dinner line."
+      },
+      {
+        "name": "Sample dinner 2",
+        "price": 100,
+        "hp": 4,
+        "line": "Sample dinner line."
+      },
+      {
+        "name": "Sample dinner 3",
+        "price": 140,
+        "hp": 6,
+        "line": "Sample dinner line."
+      }
+    ],
+    "boot": {
+      "title": "Sample contest",
+      "end": "{who} lost.",
+      "none": "A tie."
+    },
+    "replies": {
+      "told": {
+        "title": "Sample question",
+        "options": [
+          {
+            "text": "Answer 1",
+            "say": [
+              "Sample answer."
+            ],
+            "back": [
+              "Sample comeback."
+            ]
+          },
+          {
+            "text": "Answer 2",
+            "say": [
+              "Sample answer."
+            ],
+            "back": [
+              "Sample comeback."
+            ]
+          },
+          {
+            "text": "Sample text.",
+            "bout": 1,
+            "say": [
+              "Sample say.",
+              "Sample say."
+            ],
+            "back": [
+              "Sample back.",
+              "Sample back."
+            ]
+          }
+        ]
+      },
+      "thanks": {
+        "title": "Sample question",
+        "options": [
+          {
+            "text": "Answer 1",
+            "say": [
+              "Sample answer."
+            ],
+            "back": [
+              "Sample comeback."
+            ]
+          },
+          {
+            "text": "Answer 2",
+            "say": [
+              "Sample answer."
+            ],
+            "back": [
+              "Sample comeback."
+            ]
+          },
+          {
+            "text": "Answer 3",
+            "say": [
+              "Sample answer."
+            ],
+            "back": [
+              "Sample comeback."
+            ]
+          }
+        ]
+      },
+      "up": {
+        "title": "Sample question",
+        "options": [
+          {
+            "text": "Answer 1",
+            "say": [
+              "Sample answer."
+            ],
+            "back": [
+              "Sample comeback."
+            ]
+          },
+          {
+            "text": "Answer 2",
+            "say": [
+              "Sample answer."
+            ],
+            "back": [
+              "Sample comeback."
+            ]
+          }
+        ]
+      },
+      "dare": {
+        "title": "Sample question",
+        "options": [
+          {
+            "text": "Answer 1",
+            "say": [
+              "Sample answer."
+            ],
+            "back": [
+              "Sample comeback."
+            ]
+          },
+          {
+            "text": "Answer 2",
+            "say": [
+              "Sample answer."
+            ],
+            "back": [
+              "Sample comeback."
+            ]
+          }
+        ]
+      },
+      "prank": {
+        "title": "Sample question",
+        "options": [
+          {
+            "text": "Answer 1",
+            "say": [
+              "Sample answer."
+            ],
+            "back": [
+              "Sample comeback."
+            ]
+          },
+          {
+            "text": "Answer 2",
+            "say": [
+              "Sample answer."
+            ],
+            "back": [
+              "Sample comeback."
+            ]
+          },
+          {
+            "text": "Answer 3",
+            "say": [
+              "Sample answer."
+            ],
+            "back": [
+              "Sample comeback."
+            ]
+          }
+        ]
+      },
+      "hurry": {
+        "title": "Sample question",
+        "options": [
+          {
+            "text": "Answer 1",
+            "say": [
+              "Sample answer."
+            ],
+            "back": [
+              "Sample comeback."
+            ]
+          },
+          {
+            "text": "Answer 2",
+            "say": [
+              "Sample answer."
+            ],
+            "back": [
+              "Sample comeback."
+            ]
+          },
+          {
+            "text": "Answer 3",
+            "say": [
+              "Sample answer."
+            ],
+            "back": [
+              "Sample comeback."
+            ]
+          }
+        ]
+      },
+      "bout": {
+        "title": "Sample title {who}.",
+        "options": [
+          {
+            "text": "Sample text.",
+            "say": [
+              "Sample say.",
+              "Sample say."
+            ],
+            "back": [
+              "Sample back.",
+              "Sample back."
+            ]
+          },
+          {
+            "text": "Sample text.",
+            "say": [
+              "Sample say.",
+              "Sample say."
+            ],
+            "back": [
+              "Sample back.",
+              "Sample back."
+            ]
+          },
+          {
+            "text": "Sample text.",
+            "say": [
+              "Sample say.",
+              "Sample say."
+            ],
+            "back": [
+              "Sample back.",
+              "Sample back."
+            ]
+          }
+        ]
+      }
+    },
+    "brace": {
+      "own": [
+        "Fine!"
+      ],
+      "friend": [
+        "Here!"
+      ]
+    },
+    "help": [
+      "Help!"
+    ],
+    "captions": [
+      [
+        "Sample caption about {b}.",
+        "Sample answer."
+      ],
+      [
+        "Another caption.",
+        "Another answer."
+      ],
+      [
+        "Third caption.",
+        "Third answer."
+      ]
+    ],
+    "trophies": [
+      [
+        [
+          "Sample caption, area 1.",
+          "Sample answer."
+        ],
+        [
+          "Second caption, area 1.",
+          "Second answer."
+        ]
+      ],
+      [
+        [
+          "Sample caption, area 2.",
+          "Sample answer."
+        ],
+        [
+          "Second caption, area 2.",
+          "Second answer."
+        ]
+      ],
+      [
+        [
+          "Sample caption, area 3.",
+          "Sample answer."
+        ],
+        [
+          "Second caption, area 3.",
+          "Second answer."
+        ]
+      ]
+    ],
+    "hold": {
+      "boss_a": "Sample: {who} is held",
+      "boss_b": "Sample: {who} is held",
+      "boss_c": "Sample: {who} is held",
+      "two": "Sample: the other player has to help {who}",
+      "one": "Sample: somebody has to help {who}",
+      "done": "Sample: free",
+      "label": "Held",
+      "thanks": [
+        "Sample thanks.",
+        "Another thanks."
+      ],
+      "loose": "Sample: let go",
+      "looseSub": "Sample effect.",
+      "wriggled": [
+        "Sample line.",
+        "Another line."
+      ]
+    },
+    "secrets": {
+      "one": "Sample: one kept",
+      "both": "Sample: both kept",
+      "none": "Sample: none kept",
+      "list": [
+        {
+          "id": "last",
+          "k": "",
+          "text": "do sample thing 1 with {b}.",
+          "after": "do sample thing 1"
+        },
+        {
+          "id": "gift",
+          "k": "",
+          "text": "do sample thing 2 with {b}.",
+          "after": "do sample thing 2"
+        },
+        {
+          "id": "near",
+          "k": "",
+          "text": "do sample thing 3 with {b}.",
+          "after": "do sample thing 3"
+        },
+        {
+          "id": "far",
+          "k": "",
+          "text": "do sample thing 4 with {b}.",
+          "after": "do sample thing 4"
+        },
+        {
+          "id": "snow",
+          "k": "snowfight",
+          "text": "do sample thing 5 with {b}.",
+          "after": "do sample thing 5"
+        },
+        {
+          "id": "toss",
+          "k": "toss",
+          "text": "do sample thing 6 with {b}.",
+          "after": "do sample thing 6"
+        },
+        {
+          "id": "soft",
+          "k": "dmg",
+          "text": "do sample thing 7 with {b}.",
+          "after": "do sample thing 7"
+        },
+        {
+          "id": "hard",
+          "k": "taken",
+          "text": "do sample thing 8 with {b}.",
+          "after": "do sample thing 8"
+        }
+      ]
+    },
+    "deeds": {
+      "strike": "did a sample thing {times}",
+      "jinx": "did a sample thing {times}",
+      "push": "did a sample thing {times}",
+      "up": "did a sample thing {times}",
+      "snowfight": "did a sample thing {times}",
+      "pinz": "did a sample thing {times}",
+      "flown": "did a sample thing {times}",
+      "toss": "did a sample thing {times}",
+      "falls": "did a sample thing {times}",
+      "kills": [
+        "did a sample thing {n} times",
+        "did another sample thing {n} times"
+      ],
+      "dmg": [
+        "did a sample thing {n} times",
+        "did another sample thing {n} times"
+      ],
+      "none": [
+        "was there",
+        "was there too"
+      ]
+    },
+    "hurry": [
+      [
+        "Sample hurry 1."
+      ],
+      [
+        "Sample hurry 2."
+      ],
+      [
+        "Sample hurry 3."
+      ]
+    ],
+    "beard": [
+      "Sample line."
+    ],
+    "jinx": [
+      "Sample line for two!"
+    ],
+    "advice": {
+      "yes": [
+        "Placeholder {b}."
+      ],
+      "no": [
+        "Placeholder {b}."
+      ]
+    },
+    "meal": {
+      "title": "Placeholder {b}",
+      "solo": "Placeholder",
+      "dishes": [
+        {
+          "id": "d0",
+          "name": "Sample dish 0",
+          "desc": "Placeholder.",
+          "icon": "tea",
+          "to": "str:1",
+          "fan": "valiente"
+        },
+        {
+          "id": "d1",
+          "name": "Sample dish 1",
+          "desc": "Placeholder.",
+          "icon": "tea",
+          "to": "mag:1",
+          "fan": "curioso"
+        },
+        {
+          "id": "d2",
+          "name": "Sample dish 2",
+          "desc": "Placeholder.",
+          "icon": "tea",
+          "to": "def:1",
+          "fan": "prudente"
+        },
+        {
+          "id": "d3",
+          "name": "Sample dish 3",
+          "desc": "Placeholder.",
+          "icon": "tea",
+          "to": "res:2",
+          "fan": "compasivo"
+        },
+        {
+          "id": "d4",
+          "name": "Sample dish 4",
+          "desc": "Placeholder.",
+          "icon": "tea",
+          "to": "mp:4",
+          "fan": "ambicioso"
+        },
+        {
+          "id": "d5",
+          "name": "Sample dish 5",
+          "desc": "Placeholder.",
+          "icon": "tea",
+          "to": "spd:1",
+          "fan": "valiente"
+        },
+        {
+          "id": "d6",
+          "name": "Sample dish 6",
+          "desc": "Placeholder.",
+          "icon": "tea",
+          "to": "mp:4",
+          "fan": "curioso"
+        },
+        {
+          "id": "d7",
+          "name": "Sample dish 7",
+          "desc": "Placeholder.",
+          "icon": "tea",
+          "to": "def:1",
+          "fan": "prudente"
+        },
+        {
+          "id": "d8",
+          "name": "Sample dish 8",
+          "desc": "Placeholder.",
+          "icon": "tea",
+          "to": "res:2",
+          "fan": "compasivo"
+        },
+        {
+          "id": "d9",
+          "name": "Sample dish 9",
+          "desc": "Placeholder.",
+          "icon": "tea",
+          "to": "spd:1",
+          "fan": "ambicioso"
+        }
+      ],
+      "fan": [
+        "Placeholder {dish}."
+      ],
+      "eat": [
+        "Placeholder {dish}."
+      ],
+      "teach": [
+        "Placeholder."
+      ]
+    },
+    "blame": {
+      "title": "Sample question",
+      "wait": "Sample wait for {b}.",
+      "mine": "Mine",
+      "yours": "{b}’s",
+      "theirs": "{foe}",
+      "both": "Sample: both.",
+      "cross": "Sample: {a} and {b}, crossed.",
+      "agree": "Sample: {a}, agreed.",
+      "noble": "Sample: {a}, not {b}.",
+      "sneaky": "Sample: {b}, says {a}.",
+      "theirs2": "Sample: {foe}.",
+      "none": "Sample: nobody."
+    },
+    "words": [
+      "Placeholder, line 1.",
+      "Placeholder, line 2.",
+      "Placeholder, line 3.",
+      "Placeholder, line 4.",
+      "Placeholder, line 5.",
+      "Placeholder, line 6.",
+      "Placeholder, line 7."
+    ],
+    "sorry": {
+      "title": "Placeholder.",
+      "yes": "Yes",
+      "no": "No",
+      "said": "{a}: placeholder.",
+      "proud": "{a}: placeholder.",
+      "first": [
+        "Placeholder."
+      ],
+      "still": [
+        "Placeholder."
+      ]
+    },
+    "sleeper": {
+      "back": [
+        "Placeholder."
+      ],
+      "done": "Placeholder {a}"
+    },
+    "arm": [
+      "Placeholder."
+    ],
+    "waiting": {
+      "throw": "Placeholder {b}",
+      "done": "Placeholder {a}",
+      "you": "Placeholder"
+    },
+    "bout": {
+      "title": "Sample title.",
+      "text": "Sample text.",
+      "want": "Sample want {b}.",
+      "over": "Sample over {a}.",
+      "sub": [
+        "Sample sub {b}.",
+        "Sample sub {b}."
+      ],
+      "log": "Sample log {a} {n} {b}."
+    }
+  },
+  "toys": {
+    "rockets": {
+      "lines": [
+        "Sample line."
+      ]
+    },
+    "bench": {
+      "lines": [
+        "Sample line."
+      ]
+    }
+  },
+  "fish": {
+    "early": [
+      "Too soon."
+    ],
+    "late": [
+      "Too late."
+    ],
+    "boots": [
+      "A boot.",
+      "Another boot."
+    ],
+    "places": [
+      [
+        {
+          "name": "Sample fish 1a",
+          "c": "#c8d8ec",
+          "k": "fish",
+          "min": 10,
+          "max": 40,
+          "w": 6,
+          "line": "A sample fish."
+        },
+        {
+          "name": "Sample fish 1b",
+          "c": "#c8d8ec",
+          "k": "fish",
+          "min": 60,
+          "max": 110,
+          "w": 2,
+          "line": "A sample fish."
+        },
+        {
+          "name": "Sample fish 1c",
+          "c": "#7fc4e0",
+          "k": "fish",
+          "min": 20,
+          "max": 60,
+          "w": 4,
+          "line": "Another sample fish."
+        }
+      ],
+      [
+        {
+          "name": "Sample fish 2a",
+          "c": "#c8d8ec",
+          "k": "fish",
+          "min": 10,
+          "max": 40,
+          "w": 6,
+          "line": "A sample fish."
+        },
+        {
+          "name": "Sample fish 2b",
+          "c": "#c8d8ec",
+          "k": "fish",
+          "min": 60,
+          "max": 110,
+          "w": 2,
+          "line": "A sample fish."
+        },
+        {
+          "name": "Sample fish 2c",
+          "c": "#7fc4e0",
+          "k": "fish",
+          "min": 20,
+          "max": 60,
+          "w": 4,
+          "line": "Another sample fish."
+        }
+      ],
+      [
+        {
+          "name": "Sample fish 3a",
+          "c": "#c8d8ec",
+          "k": "fish",
+          "min": 10,
+          "max": 40,
+          "w": 6,
+          "line": "A sample fish."
+        },
+        {
+          "name": "Sample fish 3b",
+          "c": "#c8d8ec",
+          "k": "fish",
+          "min": 60,
+          "max": 110,
+          "w": 2,
+          "line": "A sample fish."
+        },
+        {
+          "name": "Sample fish 3c",
+          "c": "#7fc4e0",
+          "k": "fish",
+          "min": 20,
+          "max": 60,
+          "w": 4,
+          "line": "Another sample fish."
+        }
+      ]
+    ]
+  },
+  "peddler": {
+    "name": "Peddler",
+    "look": {
+      "species": "nocthar",
+      "skin": 0,
+      "hair": 0,
+      "hairColor": 0,
+      "c1": 0,
+      "c2": 1
+    },
+    "prof": "picaro",
+    "lines": [
+      "Placeholder line."
+    ]
+  },
+  "statue": {
+    "name": "Statue of {who}",
+    "won": [
+      "{who} won.",
+      "{who} won."
     ],
     "lost": [
-     [
-      {
-       "text": "Placeholder: lost, {a} and {b}."
-      }
-     ]
+      "{who}, {place}.",
+      "{who} lost.",
+      "{who}, {place}."
     ],
-    "bye": [
-     [
-      {
-       "text": "Placeholder: bye, {a} and {b}."
-      }
-     ]
+    "award": [
+      "“{award}”.",
+      "“{award}”!"
     ]
-   }
   },
-  "boss_b": {
-   "intro": [
-    {
-     "text": "Placeholder boss introduction."
-    }
-   ],
-   "phase2": "The boss changes",
-   "win": [
-    {
-     "text": "Placeholder victory."
-    }
-   ],
-   "last": "Sample: boss 2 is about to fall",
-   "again": {
-    "won": [
-     [
+  "mercy": {
+    "title": "One more try",
+    "sub": "Sample line.",
+    "lines": [
       {
-       "text": "Placeholder: won, {a} and {b}."
+        "text": "{who} fell first."
       }
-     ]
-    ],
+    ]
+  },
+  "back": {
+    "company": [],
+    "home": {
+      "talk0": {
+        "lost": [
+          "Placeholder line after a defeat."
+        ],
+        "won": [
+          "Placeholder line after a win."
+        ]
+      }
+    },
     "lost": [
-     [
+      [
+        [
+          {
+            "text": "Placeholder: {a} and {b} are back."
+          }
+        ],
+        [
+          {
+            "text": "Placeholder: {b} and {a} are back."
+          }
+        ]
+      ],
+      [
+        [
+          {
+            "text": "Placeholder: {a} and {b} are back."
+          }
+        ],
+        [
+          {
+            "text": "Placeholder: {b} and {a} are back."
+          }
+        ]
+      ],
+      [
+        [
+          {
+            "text": "Placeholder: {a} and {b} are back."
+          }
+        ],
+        [
+          {
+            "text": "Placeholder: {b} and {a} are back."
+          }
+        ]
+      ]
+    ],
+    "won": {
+      "one": [
+        {
+          "text": "Placeholder: {a} tells the story to {b}."
+        }
+      ],
+      "two": [
+        {
+          "text": "Placeholder: {a} tells the story to {b}."
+        }
+      ]
+    },
+    "foe": {
+      "lines": [
+        "Placeholder."
+      ],
+      "purse": [
+        "Placeholder."
+      ],
+      "done": "Placeholder.",
+      "wears": [
+        "Sample line about {it}."
+      ],
+      "worn": [
+        "Placeholder."
+      ]
+    },
+    "word": {
+      "sample": "Placeholder about a set"
+    },
+    "again": [
       {
-       "text": "Placeholder: lost, {a} and {b}."
-      }
-     ]
-    ],
-    "bye": [
-     [
+        "text": "Placeholder: the usual, way 1.",
+        "res": "Placeholder {a} and {b}.",
+        "fx": [
+          {
+            "k": "hp",
+            "v": 10
+          }
+        ]
+      },
       {
-       "text": "Placeholder: bye, {a} and {b}."
-      }
-     ]
-    ]
-   }
-  },
-  "boss_c": {
-   "intro": [
-    {
-     "text": "Placeholder boss introduction."
-    }
-   ],
-   "phase2": "The boss changes",
-   "win": [
-    {
-     "text": "Placeholder victory."
-    }
-   ],
-   "last": "Sample: boss 3 is about to fall",
-   "again": {
-    "won": [
-     [
+        "text": "Placeholder: the usual, way 2.",
+        "res": "Placeholder {a} and {b}.",
+        "fx": [
+          {
+            "k": "xp",
+            "v": 20
+          }
+        ]
+      },
       {
-       "text": "Placeholder: won, {a} and {b}."
-      }
-     ]
-    ],
-    "lost": [
-     [
+        "text": "Placeholder: the usual, way 3.",
+        "res": "Placeholder {a} and {b}.",
+        "fx": [
+          {
+            "k": "gold",
+            "v": 20
+          }
+        ]
+      },
       {
-       "text": "Placeholder: lost, {a} and {b}."
-      }
-     ]
-    ],
-    "bye": [
-     [
+        "text": "Placeholder: the usual, way 4.",
+        "res": "Placeholder {a} and {b}.",
+        "fx": [
+          {
+            "k": "maxhp",
+            "v": 1
+          }
+        ]
+      },
       {
-       "text": "Placeholder: bye, {a} and {b}."
+        "text": "Placeholder: the usual, way 5.",
+        "res": "Placeholder {a} and {b}.",
+        "fx": [
+          {
+            "k": "gear"
+          }
+        ]
       }
-     ]
-    ]
-   }
-  }
- },
- "final": {
-  "title": "Before the last fight",
-  "text": "Placeholder.",
-  "options": [
-   {
-    "id": "fight",
-    "text": "Fight",
-    "res": "Placeholder."
-   },
-   {
-    "id": "talk",
-    "text": "Talk first",
-    "need": {
-     "good": 2
-    },
-    "res": "Placeholder."
-   }
-  ]
- },
- "ending": {
-  "title": "The end",
-  "text": "Placeholder.",
-  "options": [
-   {
-    "id": "one",
-    "text": "First ending"
-   },
-   {
-    "id": "two",
-    "text": "Second ending",
-    "need": {
-     "good": 2
+    ],
+    "rival": [
+      "Sample remark.",
+      "Sample remark."
+    ],
+    "you": {
+      "name": "Sample name {who}.",
+      "angry": [
+        "Sample angry.",
+        "Sample angry."
+      ],
+      "early": [
+        "Sample early.",
+        "Sample early."
+      ],
+      "facts": {
+        "award": [
+          "Sample award {x}.",
+          "Sample award {x} {b}."
+        ],
+        "by": [
+          "Sample by {x}.",
+          "Sample by {x}."
+        ],
+        "guilty": [
+          "Sample guilty.",
+          "Sample guilty."
+        ],
+        "back": [
+          "Sample back.",
+          "Sample back."
+        ]
+      },
+      "card": [
+        "Sample card.",
+        "Sample card."
+      ],
+      "lost": [
+        "Sample lost.",
+        "Sample lost."
+      ],
+      "won": [
+        "Sample won.",
+        "Sample won."
+      ],
+      "hiLost": [
+        "Sample hiLost.",
+        "Sample hiLost."
+      ],
+      "hiWon": [
+        "Sample hiWon.",
+        "Sample hiWon."
+      ],
+      "own": [
+        "Sample own.",
+        "Sample own."
+      ],
+      "other": [
+        "Sample other.",
+        "Sample other."
+      ],
+      "kept": "Sample kept {who} {it}.",
+      "yours": "Sample yours {it}.",
+      "none": "Sample none {who} {n}.",
+      "log": [
+        "Sample log.",
+        "Sample log."
+      ]
     }
-   }
-  ]
- },
- "endings": {
-  "one": {
-   "title": "Ending one",
-   "text": "Placeholder."
   },
-  "two": {
-   "title": "Ending two",
-   "text": "Placeholder."
-  }
- },
- "defeat": [
-  "Placeholder defeat."
- ],
- "together": {
-  "snow": {
-   "hit": [
-    "Sample hit line."
-   ],
-   "miss": [
-    "Sample miss line."
-   ]
+  "dawn": {
+    "title": "Placeholder.",
+    "solo": "Placeholder.",
+    "both": "Placeholder.",
+    "hold": "Placeholder.",
+    "mine": "Placeholder {b}.",
+    "theirs": "Placeholder {b}.",
+    "skip": "Placeholder.",
+    "cheer": {
+      "talk0": "Placeholder."
+    },
+    "pipa": {
+      "encender": "Placeholder.",
+      "devolver": "Placeholder.",
+      "compartir": "Placeholder.",
+      "quedarse": "Placeholder."
+    }
   },
-  "lights": {
-   "award": [
-    "Sample award",
-    "did a sample thing"
-   ],
-   "label": "Spots",
-   "title": "Sample title",
-   "two": "Sample rule for two.",
-   "one": "Sample rule for one.",
-   "done": "Sample success",
-   "doneSub": "Sample effect."
-  },
-  "shake": {
-   "first": [
-    "Sample sound."
-   ],
-   "weapon": "A sample weapon sound.",
-   "head": "A sample head sound.",
-   "body": "A sample body sound.",
-   "charm": "A sample charm sound.",
-   "use": "A sample item sound.",
-   "more": [
-    "Sample line about {who}."
-   ]
-  },
-  "dinner": [
-   {
-    "name": "Sample dinner 1",
-    "price": 60,
-    "hp": 3,
-    "line": "Sample dinner line."
-   },
-   {
-    "name": "Sample dinner 2",
-    "price": 100,
-    "hp": 4,
-    "line": "Sample dinner line."
-   },
-   {
-    "name": "Sample dinner 3",
-    "price": 140,
-    "hp": 6,
-    "line": "Sample dinner line."
-   }
-  ],
-  "boot": {
-   "title": "Sample contest",
-   "end": "{who} lost.",
-   "none": "A tie."
-  },
-  "replies": {
-   "told": {
-    "title": "Sample question",
-    "options": [
-     {
-      "text": "Answer 1",
-      "say": [
-       "Sample answer."
-      ],
-      "back": [
-       "Sample comeback."
-      ]
-     },
-     {
-      "text": "Answer 2",
-      "say": [
-       "Sample answer."
-      ],
-      "back": [
-       "Sample comeback."
-      ]
-     }
-    ]
-   },
-   "thanks": {
-    "title": "Sample question",
-    "options": [
-     {
-      "text": "Answer 1",
-      "say": [
-       "Sample answer."
-      ],
-      "back": [
-       "Sample comeback."
-      ]
-     },
-     {
-      "text": "Answer 2",
-      "say": [
-       "Sample answer."
-      ],
-      "back": [
-       "Sample comeback."
-      ]
-     },
-     {
-      "text": "Answer 3",
-      "say": [
-       "Sample answer."
-      ],
-      "back": [
-       "Sample comeback."
-      ]
-     }
-    ]
-   },
-   "up": {
-    "title": "Sample question",
-    "options": [
-     {
-      "text": "Answer 1",
-      "say": [
-       "Sample answer."
-      ],
-      "back": [
-       "Sample comeback."
-      ]
-     },
-     {
-      "text": "Answer 2",
-      "say": [
-       "Sample answer."
-      ],
-      "back": [
-       "Sample comeback."
-      ]
-     }
-    ]
-   },
-   "dare": {
-    "title": "Sample question",
-    "options": [
-     {
-      "text": "Answer 1",
-      "say": [
-       "Sample answer."
-      ],
-      "back": [
-       "Sample comeback."
-      ]
-     },
-     {
-      "text": "Answer 2",
-      "say": [
-       "Sample answer."
-      ],
-      "back": [
-       "Sample comeback."
-      ]
-     }
-    ]
-   },
-   "prank": {
-    "title": "Sample question",
-    "options": [
-     {
-      "text": "Answer 1",
-      "say": [
-       "Sample answer."
-      ],
-      "back": [
-       "Sample comeback."
-      ]
-     },
-     {
-      "text": "Answer 2",
-      "say": [
-       "Sample answer."
-      ],
-      "back": [
-       "Sample comeback."
-      ]
-     },
-     {
-      "text": "Answer 3",
-      "say": [
-       "Sample answer."
-      ],
-      "back": [
-       "Sample comeback."
-      ]
-     }
-    ]
-   },
-   "hurry": {
-    "title": "Sample question",
-    "options": [
-     {
-      "text": "Answer 1",
-      "say": [
-       "Sample answer."
-      ],
-      "back": [
-       "Sample comeback."
-      ]
-     },
-     {
-      "text": "Answer 2",
-      "say": [
-       "Sample answer."
-      ],
-      "back": [
-       "Sample comeback."
-      ]
-     },
-     {
-      "text": "Answer 3",
-      "say": [
-       "Sample answer."
-      ],
-      "back": [
-       "Sample comeback."
-      ]
-     }
-    ]
-   }
-  },
-  "brace": {
-   "own": [
-    "Fine!"
-   ],
-   "friend": [
-    "Here!"
-   ]
-  },
-  "help": [
-   "Help!"
-  ],
-  "captions": [
-   [
-    "Sample caption about {b}.",
-    "Sample answer."
-   ],
-   [
-    "Another caption.",
-    "Another answer."
-   ],
-   [
-    "Third caption.",
-    "Third answer."
-   ]
-  ],
-  "trophies": [
-   [
+  "areaAgain": [
     [
-     "Sample caption, area 1.",
-     "Sample answer."
+      [
+        {
+          "text": "Placeholder: back in area 1, opening 1."
+        }
+      ],
+      [
+        {
+          "text": "Placeholder: back in area 1, opening 2."
+        }
+      ]
     ],
     [
-     "Second caption, area 1.",
-     "Second answer."
-    ]
-   ],
-   [
-    [
-     "Sample caption, area 2.",
-     "Sample answer."
+      [
+        {
+          "text": "Placeholder: back in area 2, opening 1."
+        }
+      ],
+      [
+        {
+          "text": "Placeholder: back in area 2, opening 2."
+        }
+      ]
     ],
     [
-     "Second caption, area 2.",
-     "Second answer."
+      [
+        {
+          "text": "Placeholder: back in area 3, opening 1."
+        }
+      ],
+      [
+        {
+          "text": "Placeholder: back in area 3, opening 2."
+        }
+      ]
     ]
-   ],
-   [
-    [
-     "Sample caption, area 3.",
-     "Sample answer."
-    ],
-    [
-     "Second caption, area 3.",
-     "Second answer."
-    ]
-   ]
-  ],
-  "hold": {
-   "boss_a": "Sample: {who} is held",
-   "boss_b": "Sample: {who} is held",
-   "boss_c": "Sample: {who} is held",
-   "two": "Sample: the other player has to help {who}",
-   "one": "Sample: somebody has to help {who}",
-   "done": "Sample: free",
-   "label": "Held",
-   "thanks": [
-    "Sample thanks.",
-    "Another thanks."
-   ],
-   "loose": "Sample: let go",
-   "looseSub": "Sample effect.",
-   "wriggled": [
-    "Sample line.",
-    "Another line."
-   ]
-  },
-  "secrets": {
-   "one": "Sample: one kept",
-   "both": "Sample: both kept",
-   "none": "Sample: none kept",
-   "list": [
-    {
-     "id": "last",
-     "k": "",
-     "text": "do sample thing 1 with {b}.",
-     "after": "do sample thing 1"
-    },
-    {
-     "id": "gift",
-     "k": "",
-     "text": "do sample thing 2 with {b}.",
-     "after": "do sample thing 2"
-    },
-    {
-     "id": "near",
-     "k": "",
-     "text": "do sample thing 3 with {b}.",
-     "after": "do sample thing 3"
-    },
-    {
-     "id": "far",
-     "k": "",
-     "text": "do sample thing 4 with {b}.",
-     "after": "do sample thing 4"
-    },
-    {
-     "id": "snow",
-     "k": "snowfight",
-     "text": "do sample thing 5 with {b}.",
-     "after": "do sample thing 5"
-    },
-    {
-     "id": "toss",
-     "k": "toss",
-     "text": "do sample thing 6 with {b}.",
-     "after": "do sample thing 6"
-    },
-    {
-     "id": "soft",
-     "k": "dmg",
-     "text": "do sample thing 7 with {b}.",
-     "after": "do sample thing 7"
-    },
-    {
-     "id": "hard",
-     "k": "taken",
-     "text": "do sample thing 8 with {b}.",
-     "after": "do sample thing 8"
-    }
-   ]
-  },
-  "deeds": {
-   "strike": "did a sample thing {times}",
-   "jinx": "did a sample thing {times}",
-   "push": "did a sample thing {times}",
-   "up": "did a sample thing {times}",
-   "snowfight": "did a sample thing {times}",
-   "pinz": "did a sample thing {times}",
-   "flown": "did a sample thing {times}",
-   "toss": "did a sample thing {times}",
-   "falls": "did a sample thing {times}",
-   "kills": [
-    "did a sample thing {n} times",
-    "did another sample thing {n} times"
-   ],
-   "dmg": [
-    "did a sample thing {n} times",
-    "did another sample thing {n} times"
-   ],
-   "none": [
-    "was there",
-    "was there too"
-   ]
-  },
-  "hurry": [
-   [
-    "Sample hurry 1."
-   ],
-   [
-    "Sample hurry 2."
-   ],
-   [
-    "Sample hurry 3."
-   ]
-  ],
-  "beard": [
-   "Sample line."
-  ],
-  "jinx": [
-   "Sample line for two!"
-  ],
-  "advice": {
-   "yes": [
-    "Placeholder {b}."
-   ],
-   "no": [
-    "Placeholder {b}."
-   ]
-  },
-  "meal": {
-   "title": "Placeholder {b}",
-   "solo": "Placeholder",
-   "dishes": [
-    {
-     "id": "d0",
-     "name": "Sample dish 0",
-     "desc": "Placeholder.",
-     "icon": "tea",
-     "to": "str:1",
-     "fan": "valiente"
-    },
-    {
-     "id": "d1",
-     "name": "Sample dish 1",
-     "desc": "Placeholder.",
-     "icon": "tea",
-     "to": "mag:1",
-     "fan": "curioso"
-    },
-    {
-     "id": "d2",
-     "name": "Sample dish 2",
-     "desc": "Placeholder.",
-     "icon": "tea",
-     "to": "def:1",
-     "fan": "prudente"
-    },
-    {
-     "id": "d3",
-     "name": "Sample dish 3",
-     "desc": "Placeholder.",
-     "icon": "tea",
-     "to": "res:2",
-     "fan": "compasivo"
-    },
-    {
-     "id": "d4",
-     "name": "Sample dish 4",
-     "desc": "Placeholder.",
-     "icon": "tea",
-     "to": "mp:4",
-     "fan": "ambicioso"
-    },
-    {
-     "id": "d5",
-     "name": "Sample dish 5",
-     "desc": "Placeholder.",
-     "icon": "tea",
-     "to": "spd:1",
-     "fan": "valiente"
-    },
-    {
-     "id": "d6",
-     "name": "Sample dish 6",
-     "desc": "Placeholder.",
-     "icon": "tea",
-     "to": "mp:4",
-     "fan": "curioso"
-    },
-    {
-     "id": "d7",
-     "name": "Sample dish 7",
-     "desc": "Placeholder.",
-     "icon": "tea",
-     "to": "def:1",
-     "fan": "prudente"
-    },
-    {
-     "id": "d8",
-     "name": "Sample dish 8",
-     "desc": "Placeholder.",
-     "icon": "tea",
-     "to": "res:2",
-     "fan": "compasivo"
-    },
-    {
-     "id": "d9",
-     "name": "Sample dish 9",
-     "desc": "Placeholder.",
-     "icon": "tea",
-     "to": "spd:1",
-     "fan": "ambicioso"
-    }
-   ],
-   "fan": [
-    "Placeholder {dish}."
-   ],
-   "eat": [
-    "Placeholder {dish}."
-   ],
-   "teach": [
-    "Placeholder."
-   ]
-  },
-  "blame": {
-   "title": "Sample question",
-   "wait": "Sample wait for {b}.",
-   "mine": "Mine",
-   "yours": "{b}’s",
-   "theirs": "{foe}",
-   "both": "Sample: both.",
-   "cross": "Sample: {a} and {b}, crossed.",
-   "agree": "Sample: {a}, agreed.",
-   "noble": "Sample: {a}, not {b}.",
-   "sneaky": "Sample: {b}, says {a}.",
-   "theirs2": "Sample: {foe}.",
-   "none": "Sample: nobody."
-  },
-  "words": [
-   "Placeholder, line 1.",
-   "Placeholder, line 2.",
-   "Placeholder, line 3.",
-   "Placeholder, line 4.",
-   "Placeholder, line 5.",
-   "Placeholder, line 6.",
-   "Placeholder, line 7."
-  ],
-  "sorry": {
-   "title": "Placeholder.",
-   "yes": "Yes",
-   "no": "No",
-   "said": "{a}: placeholder.",
-   "proud": "{a}: placeholder.",
-   "first": [
-    "Placeholder."
-   ],
-   "still": [
-    "Placeholder."
-   ]
-  },
-  "sleeper": {
-   "back": [
-    "Placeholder."
-   ],
-   "done": "Placeholder {a}"
-  },
-  "arm": [
-   "Placeholder."
-  ],
-  "waiting": {
-   "throw": "Placeholder {b}",
-   "done": "Placeholder {a}",
-   "you": "Placeholder"
-  }
- },
- "toys": {
-  "rockets": {
-   "lines": [
-    "Sample line."
-   ]
-  },
-  "bench": {
-   "lines": [
-    "Sample line."
-   ]
-  }
- },
- "fish": {
-  "early": [
-   "Too soon."
-  ],
-  "late": [
-   "Too late."
-  ],
-  "boots": [
-   "A boot.",
-   "Another boot."
-  ],
-  "places": [
-   [
-    {
-     "name": "Sample fish 1a",
-     "c": "#c8d8ec",
-     "k": "fish",
-     "min": 10,
-     "max": 40,
-     "w": 6,
-     "line": "A sample fish."
-    },
-    {
-     "name": "Sample fish 1b",
-     "c": "#c8d8ec",
-     "k": "fish",
-     "min": 60,
-     "max": 110,
-     "w": 2,
-     "line": "A sample fish."
-    },
-    {
-     "name": "Sample fish 1c",
-     "c": "#7fc4e0",
-     "k": "fish",
-     "min": 20,
-     "max": 60,
-     "w": 4,
-     "line": "Another sample fish."
-    }
-   ],
-   [
-    {
-     "name": "Sample fish 2a",
-     "c": "#c8d8ec",
-     "k": "fish",
-     "min": 10,
-     "max": 40,
-     "w": 6,
-     "line": "A sample fish."
-    },
-    {
-     "name": "Sample fish 2b",
-     "c": "#c8d8ec",
-     "k": "fish",
-     "min": 60,
-     "max": 110,
-     "w": 2,
-     "line": "A sample fish."
-    },
-    {
-     "name": "Sample fish 2c",
-     "c": "#7fc4e0",
-     "k": "fish",
-     "min": 20,
-     "max": 60,
-     "w": 4,
-     "line": "Another sample fish."
-    }
-   ],
-   [
-    {
-     "name": "Sample fish 3a",
-     "c": "#c8d8ec",
-     "k": "fish",
-     "min": 10,
-     "max": 40,
-     "w": 6,
-     "line": "A sample fish."
-    },
-    {
-     "name": "Sample fish 3b",
-     "c": "#c8d8ec",
-     "k": "fish",
-     "min": 60,
-     "max": 110,
-     "w": 2,
-     "line": "A sample fish."
-    },
-    {
-     "name": "Sample fish 3c",
-     "c": "#7fc4e0",
-     "k": "fish",
-     "min": 20,
-     "max": 60,
-     "w": 4,
-     "line": "Another sample fish."
-    }
-   ]
   ]
- },
- "peddler": {
-  "name": "Peddler",
-  "look": {
-   "species": "nocthar",
-   "skin": 0,
-   "hair": 0,
-   "hairColor": 0,
-   "c1": 0,
-   "c2": 1
-  },
-  "prof": "picaro",
-  "lines": [
-   "Placeholder line."
-  ]
- },
- "statue": {
-  "name": "Statue of {who}",
-  "won": [
-   "{who} won.",
-   "{who} won."
-  ],
-  "lost": [
-   "{who}, {place}.",
-   "{who} lost.",
-   "{who}, {place}."
-  ],
-  "award": [
-   "“{award}”.",
-   "“{award}”!"
-  ]
- },
- "mercy": {
-  "title": "One more try",
-  "sub": "Sample line.",
-  "lines": [
-   {
-    "text": "{who} fell first."
-   }
-  ]
- },
- "back": {
-  "company": [],
-  "home": {
-   "talk0": {
-    "lost": [
-     "Placeholder line after a defeat."
-    ],
-    "won": [
-     "Placeholder line after a win."
-    ]
-   }
-  },
-  "lost": [
-   [
-    [
-     {
-      "text": "Placeholder: {a} and {b} are back."
-     }
-    ],
-    [
-     {
-      "text": "Placeholder: {b} and {a} are back."
-     }
-    ]
-   ],
-   [
-    [
-     {
-      "text": "Placeholder: {a} and {b} are back."
-     }
-    ],
-    [
-     {
-      "text": "Placeholder: {b} and {a} are back."
-     }
-    ]
-   ],
-   [
-    [
-     {
-      "text": "Placeholder: {a} and {b} are back."
-     }
-    ],
-    [
-     {
-      "text": "Placeholder: {b} and {a} are back."
-     }
-    ]
-   ]
-  ],
-  "won": {
-   "one": [
-    {
-     "text": "Placeholder: {a} tells the story to {b}."
-    }
-   ],
-   "two": [
-    {
-     "text": "Placeholder: {a} tells the story to {b}."
-    }
-   ]
-  },
-  "foe": {
-   "lines": [
-    "Placeholder."
-   ],
-   "purse": [
-    "Placeholder."
-   ],
-   "done": "Placeholder.",
-   "wears": [
-    "Sample line about {it}."
-   ],
-   "worn": [
-    "Placeholder."
-   ]
-  },
-  "word": {
-   "sample": "Placeholder about a set"
-  },
-  "again": [
-   {
-    "text": "Placeholder: the usual, way 1.",
-    "res": "Placeholder {a} and {b}.",
-    "fx": [
-     {
-      "k": "hp",
-      "v": 10
-     }
-    ]
-   },
-   {
-    "text": "Placeholder: the usual, way 2.",
-    "res": "Placeholder {a} and {b}.",
-    "fx": [
-     {
-      "k": "xp",
-      "v": 20
-     }
-    ]
-   },
-   {
-    "text": "Placeholder: the usual, way 3.",
-    "res": "Placeholder {a} and {b}.",
-    "fx": [
-     {
-      "k": "gold",
-      "v": 20
-     }
-    ]
-   },
-   {
-    "text": "Placeholder: the usual, way 4.",
-    "res": "Placeholder {a} and {b}.",
-    "fx": [
-     {
-      "k": "maxhp",
-      "v": 1
-     }
-    ]
-   },
-   {
-    "text": "Placeholder: the usual, way 5.",
-    "res": "Placeholder {a} and {b}.",
-    "fx": [
-     {
-      "k": "gear"
-     }
-    ]
-   }
-  ]
- },
- "dawn": {
-  "title": "Placeholder.",
-  "solo": "Placeholder.",
-  "both": "Placeholder.",
-  "hold": "Placeholder.",
-  "mine": "Placeholder {b}.",
-  "theirs": "Placeholder {b}.",
-  "skip": "Placeholder.",
-  "cheer": {
-   "talk0": "Placeholder."
-  },
-  "pipa": {
-   "encender": "Placeholder.",
-   "devolver": "Placeholder.",
-   "compartir": "Placeholder.",
-   "quedarse": "Placeholder."
-  }
- },
- "areaAgain": [
-  [
-   [
-    {
-     "text": "Placeholder: back in area 1, opening 1."
-    }
-   ],
-   [
-    {
-     "text": "Placeholder: back in area 1, opening 2."
-    }
-   ]
-  ],
-  [
-   [
-    {
-     "text": "Placeholder: back in area 2, opening 1."
-    }
-   ],
-   [
-    {
-     "text": "Placeholder: back in area 2, opening 2."
-    }
-   ]
-  ],
-  [
-   [
-    {
-     "text": "Placeholder: back in area 3, opening 1."
-    }
-   ],
-   [
-    {
-     "text": "Placeholder: back in area 3, opening 2."
-    }
-   ]
-  ]
- ]
 }

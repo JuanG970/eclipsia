@@ -7,8 +7,8 @@ import { newCampaign, SAVE_VERSION, Session, short } from '../shared/session';
 import type { Campaign, Ev } from '../shared/types';
 
 const ALPHA = 'BCDFGHJKLMNPQRSTVWXZ'; // no vowels: codes never spell anything
-const GRACE = 15_000, NOD = 1500, IDLE = 3600_000, MAX_ROOMS = 200;
-interface Client { ws: WebSocket; room?: Room; slot: number; budget: number; alive: boolean; last: number }
+const GRACE = 15_000, BEAT = 6000, NOD = 1500, IDLE = 3600_000, MAX_ROOMS = 200;
+interface Client { ws: WebSocket; room?: Room; slot: number; budget: number; alive: boolean; last: number; /** beats in a row without an answer */ miss: number; /** said by itself that nobody is looking */ out?: boolean }
 
 /** One JSON file per campaign: checksum, atomic rename and a previous copy in case the last one is damaged. */
 export class Store {
@@ -63,9 +63,12 @@ class Room {
     });
   }
   /** The phone is locked or showing another app: the socket may stay open for a good while. */
-  away(cl: Client) { this.absent(cl.slot, this.graceMs * 2, 'stepped away'); }
+  away(cl: Client) { cl.out = true; this.absent(cl.slot, this.graceMs * 2, 'stepped away'); }
+  /** Nothing comes back from that phone, although nobody has hung up. */
+  quiet(cl: Client) { if (![...this.clients].some(o => o !== cl && o.slot === cl.slot)) this.absent(cl.slot, this.graceMs, 'lost connection'); }
   /** Any sign of life brings the player back. */
   here(cl: Client) {
+    cl.out = false;
     const p = this.c.players[cl.slot]; this.calm(cl.slot);
     const nod = p?.dozing; if (p) delete p.dozing; if (nod) this.s.caughtUp(cl.slot); if (nod && p!.online && !p!.gone) this.broadcast(this.s.thaw(cl.slot));
     if (p && (!p.online || p.gone)) { p.online = true; p.gone = false; this.broadcast([{ e: 'toast', text: `${p.name} is here`, own: { [cl.slot]: '' } }, ...this.s.welcome(cl.slot), ...this.s.thaw(cl.slot)]); this.save(); }
@@ -73,16 +76,17 @@ class Room {
 }
 export class Rooms {
   rooms = new Map<string, Room>(); store: Store; made: number[] = [];
-  constructor(dir: string, private graceMs = GRACE) {
+  constructor(dir: string, private graceMs = GRACE, private beatMs = BEAT) {
     this.store = new Store(join(dir, 'campaigns'));
     setInterval(() => { for (const [k, r] of this.rooms) if (!r.clients.size && Date.now() - r.touched > IDLE) { r.flush(); this.rooms.delete(k); } }, 60_000).unref();
   }
   flush() { this.rooms.forEach(r => r.flush()); }
   private get(code: string): Room | null { let r = this.rooms.get(code); if (!r) { const c = this.store.read(code); if (!c) return null; r = new Room(c, this.store, this.graceMs); this.rooms.set(code, r); } return r; }
   connect(ws: WebSocket) {
-    const cl: Client = { ws, slot: -1, budget: 60, alive: true, last: Date.now() };
-    const beat = setInterval(() => { if (!cl.alive) { ws.terminate(); return; } cl.alive = false; ws.ping(); }, 20_000);
-    ws.on('pong', () => { cl.alive = true; }); ws.on('error', () => {}); ws.on('close', () => { clearInterval(beat); cl.room?.leave(cl); });
+    const cl: Client = { ws, slot: -1, budget: 60, alive: true, last: Date.now(), miss: 0 };
+    // one missed beat and the other one gets to know that something is wrong; after a few, the line is gone
+    const beat = setInterval(() => { if (cl.alive) { if (cl.miss && !cl.out) cl.room?.here(cl); cl.miss = 0; } else if (++cl.miss > 3) { ws.terminate(); return; } else if (cl.miss === 1 && !cl.out) cl.room?.quiet(cl); cl.alive = false; ws.ping(); }, this.beatMs);
+    ws.on('pong', () => { cl.alive = true; if (cl.miss && !cl.out) { cl.miss = 0; cl.room?.here(cl); } }); ws.on('error', () => {}); ws.on('close', () => { clearInterval(beat); cl.room?.leave(cl); });
     ws.on('message', raw => {
       const now = Date.now(); cl.budget = Math.min(60, cl.budget + (now - cl.last) / 1000 * 20) - 1; cl.last = now; cl.alive = true; if (cl.budget < 0) return;
       let m: any; try { m = JSON.parse(String(raw)); } catch { return; }

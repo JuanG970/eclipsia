@@ -201,11 +201,12 @@ export function forecast(c: Ctx, a: Unit, d: Unit, sk: SkillDef, from: Pt = a, i
   if (BEATS[w.aspect] === da) { adv = 1; atk += 2; hit += 15; } else if (BEATS[da] === w.aspect) { adv = -1; atk -= 2; hit -= 15; }
   let side = sideOf(from, d);
   if (d.boss && !isCounter && dist(from, d) === 1 && c.units.some(u => u !== a && u.team === a.team && alive(u) && u.x === d.x * 2 - from.x && u.y === d.y * 2 - from.y)) side = 'back'; // a guardian only shows its back when it has someone on each side
-  if (side === 'side') hit += 10; if (side === 'back') { const more = odd(c, 'backs') ? BACK * 2 : BACK; atk += more; hit += 25; crit += 10; notes.push(`From behind +${more}`); if (a.passives.includes('oportunista')) crit += 30; }
+  const off = !isCounter && reeling(c, a, d); if (off) side = 'back';
+  if (side === 'side') hit += 10; if (side === 'back') { const more = grown(c, a, odd(c, 'backs') ? BACK * 2 : BACK); atk += more; hit += 25; crit += 10; notes.push(`${off ? 'Off balance' : 'From behind'} +${more}`); if (a.passives.includes('oportunista')) crit += 30; }
   if (odd(c, 'planted') && !a.flags?.walked && !isCounter) { atk += PLANTED; notes.push(`${ODDS.planted.name} +${PLANTED}`); }
   if (has(d, 'frozen') && a.team !== d.team && c.units.some(u => u.team === a.team && alive(u) && stats(u).flags.has('chill'))) { atk += SHATTER; notes.push(`Shatters +${SHATTER}`); }
   const dh = at(c.map, from.x, from.y)!.h - at(c.map, d.x, d.y)!.h;
-  if (dh > 0) { atk += Math.min(3, dh); hit += Math.min(3, dh) * 4; notes.push(`High ground +${Math.min(3, dh)}`); } else if (dh < -1) { hit -= 8; notes.push('Uphill'); }
+  if (dh > 0) { const more = grown(c, a, Math.min(3, dh)); atk += more; hit += Math.min(3, dh) * 4; notes.push(`High ground +${more}`); } else if (dh < -1) { hit -= 8; notes.push('Uphill'); }
   const allies = c.units.filter(u => u !== a && u.team === a.team && alive(u) && dist(u, from) === 1).length;
   const am = Math.min(2, allies) * (cond(c, 'hermandad') || a.passives.includes('acorde') ? 2 : 1);
   if (am) { hit += am * 5; atk += am; }
@@ -267,6 +268,10 @@ function shove(c: Ctx, from: Pt, d: Unit, sk: SkillDef): { dir: number; n: numbe
 const THORNS = 6;
 /** Extra damage for hitting somebody who is looking the other way. */
 const BACK = 3;
+/** Slammed into something by one player, and not on its feet yet: for the rest of the turn, the other one hits it as if from behind. */
+export const reeling = (c: Ctx, a: Unit, d: Unit) => { const by = d.team === 1 && a.team === 0 ? d.flags?.off : 0; return !!by && (by !== a.owner + 1 || c.units.every(u => u.team || u.owner === a.owner)); };
+/** Where somebody stands is worth more as everybody gets sturdier, and more to those who can plan it together. */
+const grown = (c: Ctx, a: Unit, n: number) => { const k = (c.rough || 1) - 1; return Math.round(n * (1 + (a.team ? k / 2 : k))); };
 /** Skills that land twice when the attacker is much faster, like a plain attack does. */
 export const doubles = (sk: SkillDef) => sk.id === 'attack' || (sk.kind === 'attack' && sk.stat === 'weapon' && sk.shape === 'single' && !sk.hits && !sk.duo);
 /** A guardian's light holds at each of these parts of its health until the turn is over. */
@@ -337,6 +342,7 @@ export function hurt(c: Ctx, u: Unit, n: number, o: { src?: Unit | null; el?: El
   if (sh && sh.p && o.through) { dropStatus(c, u, 'shield'); c.ev.push({ e: 'float', u: u.id, text: 'Shield broken!', color: '#ffd76a' }); }
   else if (sh && sh.p) { const k = Math.min(sh.p, n); sh.p -= k; n -= k; if (sh.p <= 0) dropStatus(c, u, 'shield'); if (!n) { c.ev.push({ e: 'float', u: u.id, text: 'Absorbed', color: '#a8d8ff' }); return 0; } }
   if (u.reaction === 'escudo_mana' && u.mp > 0 && o.src) { const k = Math.min(u.mp, Math.floor(n / 3)); if (k) { u.mp -= k; n -= k; c.ev.push({ e: 'mp', u: u.id, mp: u.mp }); } }
+  if (u.team === 0 && n >= u.hp && c.battle?.soft && c.battle.turn === 1) { n = u.hp - 1; c.ev.push({ e: 'float', u: u.id, text: 'That was close!', color: '#ffe08a' }); if (!n) return 0; } // nobody falls before they have understood anything
   if (u.hp - n <= 0 && u.reaction === 'ultima_luz' && !u.flags?.ultima && u.hp > 1) { (u.flags ??= {}).ultima = 1; n = u.hp - 1; c.ev.push({ e: 'float', u: u.id, text: 'Last light!', color: '#ffe08a' }); }
   const turn = c.battle?.turn, mark = brink(u, turn);
   if (mark && u.hp - n < mark) { // whatever is left of the blow is lost
@@ -374,6 +380,7 @@ export function push(c: Ctx, u: Unit, dir: number, n: number, src: Unit | null, 
     const m = catcher(c, src, u, r.other); hurt(c, u, rough(c, u, 3), { src, el: 'fall' }); if (r.other && !m) hurt(c, r.other, rough(c, r.other, 3), { src, el: 'fall' });
     if (m && alive(u)) { m.f = dirTo(m, u); c.ev.push({ e: 'act', u: m.id, skill: 'attack', x: u.x, y: u.y, f: m.f, name: 'Pass!' }, { e: 'fx', k: 'duet', x: u.x, y: u.y }); hurt(c, u, freeBlow(c, m, u), { src: m }); harvest(c, m); }
     if (m) c.onHelp?.('pass', src!, 1);
+    if (src?.team === 0) for (const o of [u, r.other]) if (o && o.team === 1 && alive(o) && !o.boss) { (o.flags ??= {}).off = src.owner + 1; c.ev.push({ e: 'float', u: o.id, text: 'Off balance!', color: '#ffd76a' }); }
   }
   if (alive(u)) stepOn(c, u);
 }
@@ -608,7 +615,7 @@ export const ache = (c: Ctx, u: Unit, id: string) => (id === 'burn' ? rough(c, u
 export function startPhase(c: Ctx, team: 0 | 1) {
   for (const u of [...c.units]) {
     if (u.team !== team) continue;
-    u.prev = null; if (u.flags) { u.flags.again = 0; u.flags.walked = 0; }
+    u.prev = null; if (u.flags) { u.flags.again = 0; u.flags.walked = 0; delete u.flags.off; }
     if (!alive(u)) { u.moved = u.acted = true; continue; }
     u.moved = u.acted = false;
     u.st = u.st.filter(s => s.id !== 'used');

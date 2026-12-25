@@ -57,9 +57,9 @@ function mendUnit(u: Unit, out: string[]) {
 function promptOf(r: Run, q: Prompt): Prompt | null {
   const only = (ok: (id: string) => boolean): Prompt | null => { const options = q.options.filter(o => ok(o.id)); if (!options.some(o => !o.locked)) return null; return { ...q, options, votes: q.votes.map(v => (v && options.some(o => o.id === v) ? v : null)) }; };
   if (q.kind === 'travel') return r.floor?.rooms.some(n => n.id === q.data?.to) ? q : null; if (q.kind === 'depart') return q.data?.to ? q : null;
-  if (q.kind === 'event') { if (q.data?.road) return only(id => !!ROADS[id]); if (q.data?.toll) return only(id => !!VOWS[id] || id === 'back' || id === 'mas'); const e = (events as { id: string; options: { id: string }[] }[]).find(z => z.id === q.data?.ev); return e ? only(id => (id === 'otra' && !!story.back.again[q.data?.again ?? -1]) || e.options.some(o => o.id === id)) : null; }
+  if (q.kind === 'event') { if (q.data?.road) return only(id => !!ROADS[id]); if (q.data?.bout) return q; if (q.data?.toll) return only(id => !!VOWS[id] || id === 'back' || id === 'mas'); const e = (events as { id: string; options: { id: string }[] }[]).find(z => z.id === q.data?.ev); return e ? only(id => (id === 'otra' && !!story.back.again[q.data?.again ?? -1]) || e.options.some(o => o.id === id)) : null; }
   if (q.kind === 'final') return q.data?.final === 'pre' ? only(id => story.final.options.some(o => o.id === id)) : q.data?.final === 'post' ? only(id => id in story.endings) : null;
   return null;
 }
 /** Closes a vote that can't go on. The place it was in counts as finished, so the way out opens. */
-export function dropPrompt(r: Run) { const ev = r.prompt?.kind === 'event' && !r.prompt.data?.road && !r.prompt.data?.toll; r.prompt = null; if (ev && !r.battle) { r.scene.cleared = true; const n = r.floor?.rooms.find(q => q.id === r.room); if (n) n.cleared = true; } }
+export function dropPrompt(r: Run) { const ev = r.prompt?.kind === 'event' && !r.prompt.data?.road && !r.prompt.data?.toll && !r.prompt.data?.bout; r.prompt = null; if (ev && !r.battle) { r.scene.cleared = true; const n = r.floor?.rooms.find(q => q.id === r.room); if (n) n.cleared = true; } }

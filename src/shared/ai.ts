@@ -78,11 +78,12 @@ function evalAct(c: Ctx, u: Unit, id: string, p: Pt, ai: string): number {
   }
   return v;
 }
-function distField(c: Ctx, u: Unit, foes: Unit[]): Map<number, number> {
-  const r = new Map<number, number>(), j = stats(u, c).jump;
+/** How far everything is from whoever they are after. Only when there is no way round does it look past a step that is too high. */
+function distField(c: Ctx, u: Unit, foes: Unit[], over = 0): Map<number, number> {
+  const r = new Map<number, number>(), j = stats(u, c).jump + over;
   const goals: Pt[] = u.team === 0 && c.battle?.obj.k === 'seals' && u.id.length ? sealTiles(c) : foes;
-  for (const g of goals.length ? goals : foes) for (const n of flood(c.map, g, { mov: 40, jump: j + 1 }).values()) { const k = key(n.x, n.y); if ((r.get(k) ?? 99) > n.cost) r.set(k, n.cost); }
-  return r;
+  for (const g of goals.length ? goals : foes) for (const n of flood(c.map, g, { mov: 40, jump: j }).values()) { const k = key(n.x, n.y); if ((r.get(k) ?? 99) > n.cost) r.set(k, n.cost); }
+  return over || r.has(key(u.x, u.y)) ? r : distField(c, u, foes, 1);
 }
 export const sealTiles = (c: Ctx): Pt[] => { const o: Pt[] = []; c.map.tiles.forEach((t, i) => { if (t.o === 'seal') o.push({ x: i % c.map.w, y: Math.floor(i / c.map.w) }); }); return o; };
 
