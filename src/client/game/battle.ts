@@ -162,7 +162,7 @@ class BattleCtl {
     return f && f.id !== u.id ? `${f.name} has the only free spot next to it. Move them first` : '';
   }
   /** On a first evening, whoever goes straight for an enemy hears what to do about it before being shown its numbers. */
-  private short(u: Unit) { return novice() && !u.moved ? `Too far for ${u.name} this turn. Tap a blue tile to get closer` : ''; }
+  private short(u: Unit) { return novice() && !u.moved && this.reach.size > 1 ? `Too far for ${u.name} this turn. Tap a blue tile to get closer` : ''; }
   private hinted = '';
   tap(p: { x: number; y: number; unit?: string }, touch: boolean) {
     const u = this.me, t = p.unit ? unit(p.unit) : unitOn(p);
@@ -173,7 +173,7 @@ class BattleCtl {
     if ((this.targets.some(q => same(q, p)) || (!!this.mode && t?.team === 1)) /* a walk may bring them close enough */ && this.plan(p)) return;
     if (this.mode) { const d = this.item ? null : skillOf(u, this.mode); this.aim = null; if (same(p, u) || !d) { this.cancel(); return; } toast(d.target === 'ally' ? 'Pick someone from your group' : 'Out of range', 'aim'); this.draw(); return; }
     if (this.usable(p)) { if (this.planUse(p)) return; if (!u.acted && !this.reach.has(key(p.x, p.y))) { toast('Too far for this turn. Move closer first', 'aim'); if (!t) return; } }
-    if (t) { if (t.id === u.id) { if (this.going || this.aim) { this.going = null; this.aim = null; this.draw(); } else this.inspect(t); return; } if (mine(t) && alive(t) && !t.acted) { this.select(t.id); sfx('elige'); return; } if (t.team === 1 && this.look !== t.id) { const y = this.why(u, t); if (y) toast(y, 'aim'); if (y && y === this.short(u) && this.hinted !== t.id) { this.hinted = t.id; return; } } this.inspect(t); return; }
+    if (t) { if (t.id === u.id) { if (this.going || this.aim) { this.going = null; this.aim = null; this.draw(); } else this.inspect(t); return; } if (mine(t) && alive(t) && !t.acted) { this.select(t.id); sfx('elige'); return; } if (t.team === 1 && this.look !== t.id) { const y = this.why(u, t); if (y) toast(y, 'aim'); if (y && y === this.short(u) && !this.look && !this.hinted) { this.hinted = t.id; return; } } this.inspect(t); return; }
     if (this.reach.has(key(p.x, p.y)) && !u.moved) { if (touch && !(this.going && same(this.going, p))) { this.going = { x: p.x, y: p.y }; this.aim = null; this.look = null; sfx('elige'); this.draw(); return; } this.move(p); return; }
     if (this.going || this.aim || this.look) { if (this.look) this.back(); this.going = null; this.aim = null; this.look = null; this.draw(); return; } this.select(null);
   }

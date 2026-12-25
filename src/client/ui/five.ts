@@ -8,7 +8,7 @@ import { toast } from './show';
 let el: HTMLElement | null = null, done = false, timers: number[] = [], late = 0;
 /** Is there a hand in the air? Whatever opens by itself waits for it. */
 let still = 0; export const fiveUp = () => !!el || Date.now() < still, five = { over: () => {} };
-const close = () => { timers.forEach(clearTimeout); timers = []; const was = !!el; el?.remove(); el = null; if (was) { calm('#abajo', 600); /* a hand that comes late doesn't press the button that was behind */ five.over(); } };
+const close = () => { timers.forEach(clearTimeout); timers = []; const was = !!el; el?.remove(); el = null; if (was) { if (!done) calm('#abajo', 600); /* a hand that comes late doesn't press the button that was behind */ five.over(); } };
 /** After a win it stays up a little longer. */
 export function highFive(ms = 3200) {
   close(); clearTimeout(late); done = false; const b = h('button.choca', { 'aria-label': 'High five', onpointerdown: (e: Event) => { e.preventDefault(); hit(); }, onclick: () => hit() }, icon('hand', 62), h('b', null, 'High five!')), me = el = b;

@@ -88,6 +88,8 @@ export function makeEnemy(id: string, lvl: number, p: Pt, uid: string, diff = 1,
 /** What an encounter was like for them, going by what they got out of it. Only for the painting. */
 const moodAfter = (l: { k: string; v?: number; id?: string }[]) => { const has = (f: (z: typeof l[0]) => boolean) => l.some(f); return has(f => f.k === 'fight') ? 'fight' : has(f => ['gear', 'item'].includes(f.k)) ? 'gift' : has(f => f.k === 'hp' && f.v! < 0) ? 'hurt' : has(f => f.k === 'gold' && f.v! > 0) ? 'gold' : has(f => f.id === 'hermandad') ? 'close' : has(f => ['hp', 'mp', 'maxhp'].includes(f.k)) ? 'rest' : has(f => f.k === 'xp' || f.k === 'stat' || f.id === 'pista') ? 'learn' : 'plain'; };
 export interface Hooks { emit(ev: Ev[], to?: number): void; save(): void; /** fixed in tests; the clock otherwise */ salt?: number }
+/** Which line a villager says the next time: first what there is to say about last night (`news` lines), then the usual ones. Both start somewhere else each evening, so nobody hears the same welcome every night. */
+export const whichLine = (i: number, news: number, usual: number, shift: number) => (i < news ? (i + shift) % news : news + (i - news + shift) % usual);
 export class Session {
   ev: Ev[] = [];
   constructor(public c: Campaign, private hooks: Hooks) {}
@@ -108,7 +110,7 @@ export class Session {
   /** One wish each, down a well. The other one only gets to know that there is one, until the night is over. */
   private wish(p: number, text: string): string | null {
     const r = this.c.run, t = short(text, 40), T = story.together.wish; const m = r?.scene.map; if (!r || !m || r.battle || !m.tiles.some((q, i) => q.o === 'well' && dist(this.hero(p), { x: i % m.w, y: Math.floor(i / m.w) }) <= 2)) return 'There’s no well here'; if (!t) return 'Empty'; if (r.wish?.[p]) return 'One each'; (r.wish ??= [null, null])[p] = t;
-    this.ev.push({ e: 'toast', text: T.told.replace('{a}', this.c.players[p]!.name), own: { [p]: T.made }, icon: 'star' }); if (r.wish.every(Boolean)) this.ev.push({ e: 'toast', text: T.both, icon: 'star' }); return null;
+    this.ev.push({ e: 'toast', text: this.c.solo ? T.made : T.told.replace('{a}', this.c.players[p]!.name), own: { [p]: T.made }, icon: 'star' }); if (r.wish.every(Boolean)) this.ev.push({ e: 'toast', text: T.both, icon: 'star' }); return null;
   }
   /** The best thing that anybody shouted tonight, and the last one to hear it. Guardians count for more. */
   private quoted(u: Unit, d: Unit) { const r = this.c.run!, q = this.c.meta.cry?.[u.owner]; if (!q || u.kind !== 'hero' || u.team !== 0 || this.loud[u.owner] !== `${r.n}:${r.battle?.turn}` || (r.quote?.boss && !d.boss)) return; r.quote = { p: u.owner, t: q.t, foe: culprit(d.name.split(',')[0]), ...(d.boss ? { boss: true } : {}) }; }
@@ -839,14 +841,14 @@ export class Session {
     this.mixed(u, mixed, d.set, was);
   }
   /** What a set does to somebody the moment it comes together, for both phones to see: what they hit with, and whatever else has grown the most. */
-  private gleam(u: Unit, was: ReturnType<typeof stats>, set: string): Pick<Extract<Ev, { e: 'banner' }>, 'u' | 'set' | 'up'> {
-    const seen = `gleam_${u.id}_${set}_${now3(u, set)}`; if (this.run.flags[seen]) return {}; this.run.flags[seen] = 1; /* once a night: they may take it off and put it on as often as they like */
+  private gleam(u: Unit, was: ReturnType<typeof stats>, set: string, what = `${set}_${now3(u, set)}`): Pick<Extract<Ev, { e: 'banner' }>, 'u' | 'set' | 'up'> {
+    const seen = `gleam_${u.id}_${what}`; if (this.run.flags[seen]) return {}; this.run.flags[seen] = 1; /* once a night: they may take it off and put it on as often as they like */
     const now = stats(u), own = ITEMS[PROFS[u.prof].weapon].stat, grown = (k: string) => ((now as any)[k] - (was as any)[k]) / Math.max(5, (was as any)[k]) + (k === own ? 9 : 0);
     return { u: u.id, set, up: ['str', 'mag', 'hp', 'def', 'spd', 'mp', 'crit', 'mov'].filter(k => (now as any)[k] > (was as any)[k] && (own === k || (k !== 'str' && k !== 'mag'))).sort((a, b) => grown(b) - grown(a)).slice(0, 2).map(k => [STATN[k], (was as any)[k], (now as any)[k]]) };
   }
   /** Two halves of different sets have just met in somebody. */
   private mixed(u: Unit, was: ReturnType<typeof blendOf>, set: string | undefined, before: ReturnType<typeof stats>) {
-    const r = this.run, mix = blendOf(u); if (mix && mix !== was) { const l = (this.c.meta.blends ??= []), fresh = !l.includes(mix.id); if (fresh) { l.push(mix.id); (this.c.meta.mixes ??= {})[mix.id] = { p: u.owner, at: Date.now() }; this.c.meta.ecos += MIX_ECHOES; if (l.length >= 5) this.keep('mix5'); if (l.length >= Object.keys(BLENDS).length) this.keep('mix10'); } mix.pair.forEach(k => this.word(k)); this.ev.push({ e: 'banner', text: mix.name, sub: `${fresh ? `You’ve found one! +${MIX_ECHOES} echoes. ` : ''}${mix.b.text}`, kind: 'set', ...this.gleam(u, before, set || mix.pair[0]) }, { e: 'fx', k: 'set:' + (set || mix.pair[0]), x: u.x, y: u.y }); if (fresh) r.journal.push(`You put two halves together and found ${mix.name}.`); }
+    const r = this.run, mix = blendOf(u); if (mix && mix !== was) { const l = (this.c.meta.blends ??= []), fresh = !l.includes(mix.id); if (fresh) { l.push(mix.id); (this.c.meta.mixes ??= {})[mix.id] = { p: u.owner, at: Date.now() }; this.c.meta.ecos += MIX_ECHOES; if (l.length >= 5) this.keep('mix5'); if (l.length >= Object.keys(BLENDS).length) this.keep('mix10'); } mix.pair.forEach(k => this.word(k)); this.ev.push({ e: 'banner', text: mix.name, sub: `${fresh ? `You’ve found one! +${MIX_ECHOES} echoes. ` : ''}${mix.b.text}`, kind: 'set', ...this.gleam(u, before, set || mix.pair[0], mix.id) }, { e: 'fx', k: 'set:' + (set || mix.pair[0]), x: u.x, y: u.y }); if (fresh) r.journal.push(`You put two halves together and found ${mix.name}.`); }
   }
   /** Every companion has one story, in several evenings. They remember where they left it. */
   private chapter(cp?: Unit) { const l = cp && (COMPS[cp.comp!]?.camp as string[]), n = (cp && this.c.meta.tales?.[cp.comp!]) || 0; if (!cp || !l) return 'Somebody has something to tell you.'; return n >= l.length ? `${cp.name} tells it again, from ${n % l.length ? 'where you left it' : 'the beginning'}.` : n ? `${cp.name} goes on with the story: part ${n + 1} of ${l.length}.` : `${cp.name} has something to tell you.`; }
@@ -894,7 +896,7 @@ export class Session {
         if (a.npc.startsWith('comp:')) { const m = r.units.find(q => q.id === a.npc.slice(5) && q.kind === 'comp'); if (!m) return 'They’re not here'; const L = COMPS[m.comp!].talk; const k = 'talk_' + m.id + r.area; if (!r.flags[k]) { r.flags[k] = 1; m.trust = (m.trust || 0) + 1; } this.ev.push({ e: 'say', u: m.id, text: L[Math.min(L.length - 1, r.area)] }); return null; }
         const n = sc.npcs.find(q => q.id === a.npc); if (!n) return 'They’re not here'; if (dist(n, h) > 3) return 'Get closer'; if (n.role === 'statue') { this.ev.push({ e: 'say', u: n.id, text: this.plaque(+n.id.slice(6)) }); return null; }
         const ref = (story.refuges as any[])[r.area], d = ref.npcs.find((q: any) => q.id === n.id) || Object.values(ref.extra || {}).find((q: any) => q.id === n.id) || story.peddler as any, L = this.lines(n.id, d.lines);
-        const i = r.talk[n.id] || 0; r.talk[n.id] = i + 1; n.f = dirTo(n, h); this.ev.push({ e: 'face', u: n.id, f: n.f }); this.ev.push({ e: 'say', u: n.id, text: gender(L[(i + Math.max(0, r.n - 2)) % L.length] /* not the same welcome every night */, h.pronoun) });
+        const i = r.talk[n.id] || 0; r.talk[n.id] = i + 1; n.f = dirTo(n, h); this.ev.push({ e: 'face', u: n.id, f: n.f }); this.ev.push({ e: 'say', u: n.id, text: gender(L[whichLine(i, L.length - d.lines.length, d.lines.length, Math.max(0, r.n - 2))], h.pronoun) });
         if (n.role === 'gift' && i === 0) { this.give(d.item); this.ev.push({ e: 'toast', text: `You received: ${ITEMS[d.item].name}`, icon: ITEMS[d.item].icon }); } return null;
       }
       case 'back': { // from the map, to any cleared room they can walk to without opening a new door

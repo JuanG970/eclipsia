@@ -29,7 +29,7 @@ const T: [string, () => boolean, string | (() => string)][] = [
   ['mover', () => !!run()!.battle && !!B.me && !B.me.moved && !B.aim, matchMedia('(pointer:fine)').matches ? 'Click blue to move, an enemy to attack. You can undo a move.' : 'Tap blue to move, an enemy to attack. Nothing happens until you confirm.'],
   ['flechas', () => !!B.aim && B.aim.rows.some(q => q.f?.adv), '▲ good, ▼ bad. Blade beats Reach (spear, bow), Reach beats Magic, Magic beats Blade.'],
   ['mirar', () => B.mode === 'face', 'Face the enemy. You can’t hit back at attacks from behind.'],
-  ['amenaza', () => !!run()!.battle?.tele.some(plain) && !run()!.battle!.hold && !B.me?.st.some(s => s.id === 'root'), 'Orange tiles get hit when your turn ends. Move!'],
+  ['amenaza', () => !!run()!.battle?.tele.some(plain) && !run()!.battle!.hold && !B.me?.st.some(s => s.id === 'root'), 'Striped orange tiles get hit when your turn ends. Move!'],
   ['jefe1', () => !!B.me && !B.aim && run()!.battle?.hush === undefined && !!boss() && !boss()!.flags?.asleep && !!mindset(B.ctx(), boss()!) && innerHeight >= 620 /* on a small screen the line under its name says it already */, () => W.turns[G.solo ? 1 : 0]],
   ['jefe2', () => run()!.battle?.hush !== undefined && !!B.me && !B.aim, W.hush],
   ['jefe3', () => tells('near') && !!B.me && !B.aim, W.near],
