@@ -4,6 +4,7 @@ import type { Ev } from '../shared/types';
 import { music, sfx, unlockAudio } from './audio';
 import { applyCrt, cfg, G, online, present, run, saveCfg, View } from './game/app';
 import { tick } from './game/anim';
+import { drift } from './game/drift';
 import { B } from './game/battle';
 import { Director } from './game/director';
 import { X } from './game/explore';
@@ -32,7 +33,7 @@ import { hints } from './ui/hints';
 const $i = (id: string) => document.getElementById(id)!, w = (G.world = new World($i('mundo'))), D = new Director(); let link: Link | null = null, stage = '';
 w.autoQuality = cfg.quality < 0; w.setQuality(cfg.quality < 0 ? defaultQuality() : cfg.quality); w.tilt = cfg.tilt; applyCrt();
 const pans = bindInput(w, () => cineOpen() || winOpen() || !run()); let spin = 0;
-w.onFrame = dt => { tick(dt); X.frame(dt); updateTags(dt); bossBar(); lifeBars(); facePad(); fishTick(); treatTick(); edges(); pans(dt); w.lazy = document.body.classList.contains('hogar') || (!!run() && !D.busy && Date.now() - G.touched > 30_000); /* nobody is looking that closely */ if (!run() || document.body.classList.contains('hogar')) { spin += dt; w.yaw = w.yawT = (run() ? w.yawT : 0) + (run() ? 0 : Math.sin(spin * 0.05) * 0.35); } };
+w.onFrame = dt => { tick(dt); X.frame(dt); updateTags(dt); drift(w); bossBar(); lifeBars(); facePad(); fishTick(); treatTick(); edges(); pans(dt); w.lazy = document.body.classList.contains('hogar') || (!!run() && !D.busy && Date.now() - G.touched > 30_000); /* nobody is looking that closely */ if (!run() || document.body.classList.contains('hogar')) { spin += dt; w.yaw = w.yawT = (run() ? w.yawT : 0) + (run() ? 0 : Math.sin(spin * 0.05) * 0.35); } };
 
 /** Behind the menus there is a quiet view of the village. */
 function backdrop() { const sc = refugeScene(0); clearTags(); w.setRoom(sc as any); w.zoom = w.zoomT = w.fitZoom() * 0.92; w.yawT = w.yaw = 0; music('nieve'); }

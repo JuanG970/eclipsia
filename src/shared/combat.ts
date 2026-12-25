@@ -202,7 +202,7 @@ export function forecast(c: Ctx, a: Unit, d: Unit, sk: SkillDef, from: Pt = a, i
   let atk = (useMag ? A.mag : A.str) + might + sk.power + A.dmg + beat, hit = 82 + A.skl * 2 + w.hit - D.spd * 2 - D.eva, crit = A.crit + (sk.crit || 0) - Math.floor(D.skl / 4);
   if (sk.duo) { const m = duos(c, a).find(q => q.sk.id === sk.id)?.by; if (m) { const M = stats(m, c), mw = weapon(m); atk += Math.floor((M[mw.stat] + mw.might + M.dmg) / 2); notes.push(`With ${m.name}`); } }
   let adv: -1 | 0 | 1 = 0; const da = weapon(d).aspect;
-  if (BEATS[w.aspect] === da) { adv = 1; atk += 2; hit += 15; } else if (BEATS[da] === w.aspect) { adv = -1; atk -= 2; hit -= 15; }
+  if (BEATS[w.aspect] === da) { adv = 1; atk += grown(c, a, 2); hit += 15; } else if (BEATS[da] === w.aspect) { adv = -1; atk -= grown(c, a, 2); hit -= 15; }
   let side = sideOf(from, d);
   if (d.boss && !isCounter && dist(from, d) === 1 && c.units.some(u => u !== a && u.team === a.team && alive(u) && u.x === d.x * 2 - from.x && u.y === d.y * 2 - from.y)) side = 'back'; // a guardian only shows its back when it has someone on each side
   const mate = !isCounter && sk.shape === 'single' && !sk.duo && dist(from, d) === 1 ? c.units.find(u => u !== a && u.team === a.team && alive(u) && u.x === d.x * 2 - from.x && u.y === d.y * 2 - from.y && !has(u, 'frozen') && !has(u, 'stun')) : undefined, duet = !!mate && a.team === 0 && mate.owner !== a.owner;
@@ -276,7 +276,7 @@ export const reeling = (c: Ctx, a: Unit, d: Unit) => { const by = d.team === 1 &
 /** Where somebody stands is worth more as everybody gets sturdier, and more to those who can plan it together. */
 const grown = (c: Ctx, a: Unit, n: number) => { const k = (c.rough || 1) - 1; return Math.round(n * (1 + (a.team ? k / 2 : k))); };
 /** Skills that land twice when the attacker is much faster, like a plain attack does. */
-export const doubles = (sk: SkillDef) => sk.id === 'attack' || (sk.kind === 'attack' && sk.stat === 'weapon' && sk.shape === 'single' && !sk.hits && !sk.duo);
+export const doubles = (sk: SkillDef) => sk.id === 'attack' || (sk.kind === 'attack' && sk.shape === 'single' && !sk.hits && !sk.duo);
 /** A guardian's light holds at each of these parts of its health until the turn is over. */
 export const MARKS = [0.5, 0.2];
 /** How many of those are behind it. Fast asleep, it doesn't notice the first one going by. */
@@ -563,10 +563,13 @@ export function act(c: Ctx, u: Unit, id: string, x: number, y: number) {
     if (sk.special === 'sink') { const t = at(c.map, x, y)!, d = Math.min(3, t.h); setTile(c, x, y, { h: t.h - d }, 'sink'); const o = c.units.find(q => q.x === x && q.y === y && alive(q)); if (o && !o.boss) { c.ev.push({ e: 'push', u: o.id, x, y, fall: d }); if (o.species !== 'aeritho' || o.team === 1) hurt(c, o, rough(c, o, d * 3), { src: u, el: 'fall' }); } }
     if (sk.status) for (const t of targets) addStatus(c, t, sk.status, sk.turns || 1, sk.status === 'taunt' ? num(u) : sk.sp ? sk.sp + (rank(u, id) - 1) * 3 : undefined);
   }
-  finish(c, u);
+  finish(c, u, sk);
 }
 export const num = (u: Unit) => { let h = 0; for (const ch of u.id) h = (h * 31 + ch.charCodeAt(0)) | 0; return Math.abs(h) || 1; };
-function finish(c: Ctx, u: Unit) {
+/** Getting something ready leaves the hands free for something else, once per turn. */
+export const readies = (u: Unit, sk?: SkillDef) => !!sk?.quick && u.team === 0 && !u.flags?.prep;
+function finish(c: Ctx, u: Unit, sk?: SkillDef) {
+  if (readies(u, sk)) { (u.flags ??= {}).prep = 1; u.prev = null; return; }
   u.acted = true; u.moved = true; u.prev = null; harvest(c, u);
 }
 /** Hands out the extra action that defeating somebody gave to a unit that has already spent its own. */
@@ -621,7 +624,7 @@ export const ache = (c: Ctx, u: Unit, id: string) => (id === 'burn' ? rough(c, u
 export function startPhase(c: Ctx, team: 0 | 1) {
   for (const u of [...c.units]) {
     if (u.team !== team) continue;
-    u.prev = null; if (u.flags) { u.flags.again = 0; u.flags.walked = 0; delete u.flags.off; }
+    u.prev = null; if (u.flags) { u.flags.again = 0; u.flags.walked = 0; delete u.flags.off; delete u.flags.prep; delete u.flags.kind; }
     if (!alive(u)) { u.moved = u.acted = true; continue; }
     u.moved = u.acted = false;
     u.st = u.st.filter(s => s.id !== 'used');

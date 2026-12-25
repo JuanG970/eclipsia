@@ -612,7 +612,27 @@
         },
         "res": "Placeholder."
       }
-    ]
+    ],
+    "wait": "Placeholder.",
+    "last": {
+      "fight": [
+        "Placeholder."
+      ],
+      "talk": [
+        "Placeholder."
+      ],
+      "both": [
+        "Placeholder.",
+        "Sample."
+      ]
+    },
+    "both": {
+      "text": "Sample, both.",
+      "alone": "Sample.",
+      "res": [
+        "Placeholder."
+      ]
+    }
   },
   "ending": {
     "title": "The end",
@@ -645,12 +665,107 @@
     "Placeholder defeat."
   ],
   "together": {
-  "wearing": "something odd",
-  "stare": {"says": {}, "back": ["Hm."], "alone": ["Hm."]},
-  "nearby": {"title": "A room is open nearby. Ask for the code.", "lobby": "Another room is open", "read": "Share your code", "go": "Type a code"},
-  "daily": {"title": "Daily", "how": "How the daily works.", "rout": "{n} enemies. Defeat everyone.", "seals": "{n} enemies. Close the seals.", "go": "Start", "again": "Again", "on": "Go on", "fresh": "Restart", "leave": "Leave", "mine": "Try it", "stop": "Stop", "alone": "Play in a room first.", "dare": "{b}: {t}", "score": "{t} turn{s}, {h}%", "brief": "{t} turn{s}, {h}%", "none": "Not done", "yet": "Nothing yet", "missed": "nothing", "tries": "({n} tries)", "level": "Level.", "yesterday": "Before:", "won": "You {a}, {b}", "watch": "Watch {b}", "showing": "{b}", "shown": "{b}", "old": "Too old", "unsaved": "Kept for today.", "offline": "Offline.", "late": "Too late.", "did": "Won", "lost": "Lost", "good": ["Good."], "bad": ["Bad."]},
-  "treat": {"name": "Treat", "title": "A treat for {b}", "how": "Sample rules.", "hold": "Hold", "wait": "Wait", "now": "Now", "late": "Late", "busy": "is busy", "again": "One each", "good": {"gets": "Sample.", "own": "Sample.", "to": "Sample.", "say": ["Sample line."]}, "low": {"own": "Sample.", "to": "Sample.", "say": ["Sample line."]}, "high": {"gets": "Sample.", "wear": "sample", "own": "Sample.", "to": "Sample.", "say": ["Sample line."]}},
-  "out": {"boss_a": ["Sample line about the first guardian.", "Sample line about meeting it again."], "boss_b": ["Sample line about the second guardian.", "Sample line about meeting it again."], "bye": "Sample line."},
+    "wearing": "something odd",
+    "stare": {
+      "says": {},
+      "back": [
+        "Hm."
+      ],
+      "alone": [
+        "Hm."
+      ]
+    },
+    "nearby": {
+      "title": "A room is open nearby. Ask for the code.",
+      "lobby": "Another room is open",
+      "read": "Share your code",
+      "go": "Type a code"
+    },
+    "daily": {
+      "title": "Daily",
+      "how": "How the daily works.",
+      "rout": "{n} enemies. Defeat everyone.",
+      "seals": "{n} enemies. Close the seals.",
+      "go": "Start",
+      "again": "Again",
+      "on": "Go on",
+      "fresh": "Restart",
+      "leave": "Leave",
+      "mine": "Try it",
+      "stop": "Stop",
+      "alone": "Play in a room first.",
+      "dare": "{b}: {t}",
+      "score": "{t} turn{s}, {h}%",
+      "brief": "{t} turn{s}, {h}%",
+      "none": "Not done",
+      "yet": "Nothing yet",
+      "missed": "nothing",
+      "tries": "({n} tries)",
+      "level": "Level.",
+      "yesterday": "Before:",
+      "won": "You {a}, {b}",
+      "watch": "Watch {b}",
+      "showing": "{b}",
+      "shown": "{b}",
+      "old": "Too old",
+      "unsaved": "Kept for today.",
+      "offline": "Offline.",
+      "late": "Too late.",
+      "did": "Won",
+      "lost": "Lost",
+      "good": [
+        "Good."
+      ],
+      "bad": [
+        "Bad."
+      ]
+    },
+    "treat": {
+      "name": "Treat",
+      "title": "A treat for {b}",
+      "how": "Sample rules.",
+      "hold": "Hold",
+      "wait": "Wait",
+      "now": "Now",
+      "late": "Late",
+      "busy": "is busy",
+      "again": "One each",
+      "good": {
+        "gets": "Sample.",
+        "own": "Sample.",
+        "to": "Sample.",
+        "say": [
+          "Sample line."
+        ]
+      },
+      "low": {
+        "own": "Sample.",
+        "to": "Sample.",
+        "say": [
+          "Sample line."
+        ]
+      },
+      "high": {
+        "gets": "Sample.",
+        "wear": "sample",
+        "own": "Sample.",
+        "to": "Sample.",
+        "say": [
+          "Sample line."
+        ]
+      }
+    },
+    "out": {
+      "boss_a": [
+        "Sample line about the first guardian.",
+        "Sample line about meeting it again."
+      ],
+      "boss_b": [
+        "Sample line about the second guardian.",
+        "Sample line about meeting it again."
+      ],
+      "bye": "Sample line."
+    },
     "snow": {
       "hit": [
         "Sample hit line."
@@ -659,7 +774,9 @@
         "Sample miss line."
       ]
     },
-    "enough": ["Sample goodbye."],
+    "enough": [
+      "Sample goodbye."
+    ],
     "lights": {
       "award": [
         "Sample award",
@@ -711,8 +828,52 @@
       "none": "A tie."
     },
     "replies": {
-      "treat": {"title": "Sample question", "options": [{"text": "Answer 1", "say": ["Sample answer."], "back": ["Sample comeback."]}, {"text": "Answer 2", "say": ["Sample answer."], "back": ["Sample comeback."]}]},
-      "spoilt": {"title": "Sample question", "options": [{"text": "Answer 1", "say": ["Sample answer."], "back": ["Sample comeback."]}, {"text": "Answer 2", "say": ["Sample answer."], "back": ["Sample comeback."]}]},
+      "treat": {
+        "title": "Sample question",
+        "options": [
+          {
+            "text": "Answer 1",
+            "say": [
+              "Sample answer."
+            ],
+            "back": [
+              "Sample comeback."
+            ]
+          },
+          {
+            "text": "Answer 2",
+            "say": [
+              "Sample answer."
+            ],
+            "back": [
+              "Sample comeback."
+            ]
+          }
+        ]
+      },
+      "spoilt": {
+        "title": "Sample question",
+        "options": [
+          {
+            "text": "Answer 1",
+            "say": [
+              "Sample answer."
+            ],
+            "back": [
+              "Sample comeback."
+            ]
+          },
+          {
+            "text": "Answer 2",
+            "say": [
+              "Sample answer."
+            ],
+            "back": [
+              "Sample comeback."
+            ]
+          }
+        ]
+      },
       "told": {
         "title": "Sample question",
         "options": [
@@ -1207,10 +1368,71 @@
         "Placeholder."
       ]
     },
-    "hot": {"name": "Sample name.", "title": "Sample title.", "sub": "Sample sub {who}.", "again": "Sample again {who}.", "roll": "Sample roll.", "soon": "Sample soon.", "now": "Sample now.", "boomBy": "Sample boomBy.", "from": "Sample from {who}.", "kept": "Sample kept {who}.", "to2": "Sample to2.", "has": "Sample has {who}.", "mine": "Sample mine.", "here": ["Sample here."], "passed": ["Sample passed.", "Sample passed.", "Sample passed {n}."], "to": "Sample to.", "none": "Sample none.", "wait": "Sample wait {who}.", "thrown": "Sample thrown {who}.", "tip": "Sample tip.", "dud": "Sample dud.", "award": ["Sample award.", "Sample award.", "Sample award {n}."], "friend": ["Sample friend."], "foe": ["Sample foe."], "back": ["Sample back."], "boom": ["Sample boom."]},
-  "next": {"feather": "Sample feather.", "spark": "Sample spark.", "potion": "Sample potion {n}."},
-  "carry": {"title": "Sample question", "mine": "I did, {b}", "yours": "{b} did", "theirs": "Both", "both": "Sample: both said it.", "cross": "Sample: each said the other.", "agree": "Sample: {a} it was, says {b}.", "noble": "Sample: {a} says both, {b} doesn’t.", "sneaky": "Sample: {a} says both, {b} says {a}.", "theirs2": "Sample: together.", "wait": "Sample wait for {b}."},
-  "blame": {
+    "hot": {
+      "name": "Sample name.",
+      "title": "Sample title.",
+      "sub": "Sample sub {who}.",
+      "again": "Sample again {who}.",
+      "roll": "Sample roll.",
+      "soon": "Sample soon.",
+      "now": "Sample now.",
+      "boomBy": "Sample boomBy.",
+      "from": "Sample from {who}.",
+      "kept": "Sample kept {who}.",
+      "to2": "Sample to2.",
+      "has": "Sample has {who}.",
+      "mine": "Sample mine.",
+      "here": [
+        "Sample here."
+      ],
+      "passed": [
+        "Sample passed.",
+        "Sample passed.",
+        "Sample passed {n}."
+      ],
+      "to": "Sample to.",
+      "none": "Sample none.",
+      "wait": "Sample wait {who}.",
+      "thrown": "Sample thrown {who}.",
+      "tip": "Sample tip.",
+      "dud": "Sample dud.",
+      "award": [
+        "Sample award.",
+        "Sample award.",
+        "Sample award {n}."
+      ],
+      "friend": [
+        "Sample friend."
+      ],
+      "foe": [
+        "Sample foe."
+      ],
+      "back": [
+        "Sample back."
+      ],
+      "boom": [
+        "Sample boom."
+      ]
+    },
+    "next": {
+      "feather": "Sample feather.",
+      "spark": "Sample spark.",
+      "potion": "Sample potion {n}."
+    },
+    "carry": {
+      "title": "Sample question",
+      "mine": "I did, {b}",
+      "yours": "{b} did",
+      "theirs": "Both",
+      "both": "Sample: both said it.",
+      "cross": "Sample: each said the other.",
+      "agree": "Sample: {a} it was, says {b}.",
+      "noble": "Sample: {a} says both, {b} doesn’t.",
+      "sneaky": "Sample: {a} says both, {b} says {a}.",
+      "theirs2": "Sample: together.",
+      "wait": "Sample wait for {b}."
+    },
+    "blame": {
       "title": "Sample question",
       "wait": "Sample wait for {b}.",
       "mine": "Mine",
@@ -1359,7 +1581,14 @@
         ]
       }
     },
-    "trophiesOf": {}
+    "trophiesOf": {},
+    "drift": [
+      "Placeholder {who}."
+    ],
+    "thanks": [
+      "Placeholder.",
+      "Sample."
+    ]
   },
   "toys": {
     "rockets": {
@@ -1712,7 +1941,24 @@
         "Sample log.",
         "Sample log."
       ]
-    }
+    },
+    "stray": "{x}: placeholder",
+    "strays": [
+      "Placeholder."
+    ],
+    "same": [
+      [
+        {
+          "text": "Placeholder."
+        }
+      ],
+      [
+        {
+          "text": "Sample."
+        }
+      ]
+    ],
+    "pair": "Placeholder."
   },
   "dawn": {
     "title": "Placeholder.",

@@ -126,13 +126,15 @@ class BattleCtl {
   /** One order at a time, until it has been seen. */
   private lock() { const t = (G.waiting = Date.now()), late = () => { if (G.waiting !== t) return; if (G.busy()) { setTimeout(late, 400); return; } G.waiting = 0; G.poke(); this.draw(); }; setTimeout(late, 4000); }
   move(p: Pt) { const u = this.me; if (!u || !this.open) return; this.lock(); this.going = null; G.send({ a: 'move', u: u.id, x: p.x, y: p.y, at: this.when }); sfx('confirma'); this.draw(); }
-  undo() { const u = this.me; if (!u?.prev || !this.open) return; this.lock(); G.send({ a: 'undo', u: u.id, at: this.when }); sfx('atras'); }
+  undo() { const u = this.me; if (!u?.prev || !this.open) return; calm('#abajo', 450); /* “End turn” comes up right there */ this.lock(); G.send({ a: 'undo', u: u.id, at: this.when }); sfx('atras'); }
   /** Where to look so that whoever can reach this unit finds it facing them; null when nobody can. */
   best: number | null = null; /** there is still somebody this unit could hit */ could = false;
   private guess(u: Unit): number | null { const r = run()!, W = [0, 0, 0, 0]; let any = false; for (const e of r.units) if (e.team === 1 && alive(e) && this.threat(e).some(p => same(p, u))) { any = true; W[dirTo(u, e)] += 10 / Math.max(1, dist(u, e)); } return any ? W.indexOf(Math.max(...W)) : null; }
   /** Ends this unit's turn. The question of which way to face only comes up when somebody could hit it. */
   rest() { const u = this.me; if (!u || !this.open) return; this.best = this.guess(u); this.could = !this.mode && this.targets.some(p => unitOn(p)?.team === 1); if (this.best !== null || this.could) { this.setMode('face'); calm('#abajo .fila', 450); return; } const near = run()!.units.filter(q => q.team === 1 && alive(q)).sort((a, b) => dist(u, a) - dist(u, b))[0]; this.wait(near ? dirTo(u, near) : u.f); }
-  wait(f: number) { const u = this.me; if (!u || !this.open) return; this.acted = u.id; this.lock(); G.send({ a: 'wait', u: u.id, f, at: this.when }); this.mode = ''; sfx('confirma'); this.draw(); }
+  wait(f: number) { const u = this.me; if (!u || !this.open) return; calm('#abajo', 500); /* the next one's “Wait” is under the same finger */ this.acted = u.id; this.lock(); G.send({ a: 'wait', u: u.id, f, at: this.when }); this.mode = ''; sfx('confirma'); this.draw(); }
+  /** Who is still standing over there? Every tap goes to the next one. */
+  private sought = ''; seek(): boolean { const l = run()!.units.filter(u => u.team === 1 && alive(u)); if (!this.b || !l.length) return false; const t = l[(l.findIndex(u => u.id === (this.look || this.sought)) + 1) % l.length]; this.sought = t.id; G.world.lookAt(t.x, t.y); if (this.look !== t.id) this.inspect(t); return true; }
   end() { if (!this.open) return; this.lock(); this.select(null); G.send({ a: 'end', at: this.when }); }
 
   // ───────── touching the map ─────────

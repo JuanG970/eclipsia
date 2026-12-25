@@ -62,6 +62,9 @@ export function openWin(id: string, title: string | null, o: { cls?: string; dra
   const draw = () => { const sc = [...body.querySelectorAll('[data-sc]'), body].map(e => [(e as HTMLElement).dataset?.sc || 'b', e.scrollTop] as const); const f = (document.activeElement as HTMLElement)?.dataset?.k; hide(); body.replaceChildren(); o.draw(body, w); for (const [k, v] of sc) { const e = k === 'b' ? body : body.querySelector(`[data-sc="${k}"]`); if (e) e.scrollTop = v; } if (f) (body.querySelector(`[data-k="${CSS.escape(f)}"]`) as HTMLElement | null)?.focus({ preventScroll: true }); };
   if (o.live !== false) w.redraw = () => { if (o.patch?.(body) || wait4tap(id, () => wins.includes(w) && w.redraw!())) return; draw(); }; wins.push(w); document.getElementById('ui')!.append(el); draw(); return w;
 }
+/** What goes on below its edge fades out there, so that nobody takes the cut for the end. */
+const more = () => { for (const e of document.querySelectorAll<HTMLElement>('.cuerpo,.panel.info')) e.classList.toggle('sigue', e.scrollHeight - e.scrollTop - e.clientHeight > 14); };
+if (typeof document !== 'undefined') { setInterval(more, 300); document.addEventListener('scroll', more, true); }
 export const winOpen = (id?: string) => (id ? wins.some(w => w.id === id) : wins.length > 0);
 export const closeTop = () => { const w = [...wins].reverse().find(q => q.el.querySelector('.cerrar')); if (w) w.close(); return !!w; };
 export const closeAll = () => [...wins].forEach(w => w.close());
