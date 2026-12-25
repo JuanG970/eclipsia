@@ -32,7 +32,11 @@ const w0 = (id: string) => run()?.units.find(u => u.id === id);
 const lit = (r: NonNullable<View['run']>) => (r.battle?.obj.k === 'escape' ? haven(r.scene.map, r.battle.obj) : r.battle?.coming ? r.battle.coming : r.battle ? beacons({ map: r.scene.map, units: r.units, battle: r.battle, rng: null as any, ev: [] }) : []);
 export class Director {
   q: { ev: Ev[]; s: View }[] = []; busy = false; block = false; /** a story has just closed whatever was open */ told = false; onState: () => void = () => {}; private loaded = ''; private gen = 0;
+  /** The line is back. A phone that slept with it open has a pile of old news, and nobody wants to sit through it. */
+  back() { this.anew = true; if (this.q.length > 3) { this.q.length = 0; this.tale = ''; } }
+  private anew = false; private tale = '';
   push(ev: Ev[], s: View) {
+    const told = (e: Ev) => (e.e === 'cine' ? JSON.stringify(e.lines) : ''); if (this.anew) { this.anew = false; ev = ev.filter(e => !told(e) || told(e) !== this.tale); } /* what they were reading when the line dropped comes again */ this.tale = ev.map(told).filter(Boolean).at(-1) || this.tale;
     // some things can't wait for whatever this phone is still showing: the other one is counting too
     for (const e of ev) {
       if (e.e === 'photo' && e.p >= 0) { if (e.p !== G.you && (cineOpen() || (this.busy && run()?.battle))) toast(`${G.s?.players[e.p]?.name} took a picture while you were busy`, 'camera'); else void shoot(e); }

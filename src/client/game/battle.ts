@@ -36,7 +36,7 @@ class BattleCtl {
     const l = 120, r = Math.min(R.left, W * 0.62) - 12, q = w.screen(w.wx3(p.x, p.y)); if (q.x > l + 24 && q.x < r - 24 && q.y > 90 && q.y < H - 36) return; // sideways, the panel takes the right half: the middle is the middle of what is left
     const x = (l + r) / 2, y = H * 0.56; w.reveal([p], { l: Math.max(l, x - 80), t: y - 80, r: Math.min(r, x + 80), b: y + 80 });
   }
-  private see_(p: Pt) { const w = G.world, q = w.screen(w.wx3(p.x, p.y)), W = w.el.clientWidth, H = w.el.clientHeight; if (q.x < (W >= 900 && H >= 560 ? 200 : H < 500 ? 118 : 84) || q.x > W * 0.9 || q.y < H * 0.14 || q.y > H * 0.67) w.lookAt(p.x, p.y); }
+  private see_(p: Pt) { const w = G.world, q = w.screen(w.wx3(p.x, p.y)), W = w.el.clientWidth, H = w.el.clientHeight; if (q.x < (W >= 900 && H >= 560 ? 200 : H < 500 ? 118 : 84) || q.x > W * 0.9 || q.y < H * (H < 620 && run()?.battle?.kind === 'boss' ? 0.3 /* a guardian's bar takes more room */ : 0.14) || q.y > H * 0.67) { w.lookAt(p.x, p.y); return; } const b = run()?.battle?.kind === 'boss' && run()!.units.find(u => u.boss); if (!b) return; const z = w.screen(w.wx3(b.x, b.y)); if (z.x < 90 || z.x > W - 60 || z.y < H * 0.2 || z.y > H * 0.7) w.lookAt(p.x + (b.x - p.x) * 0.4, p.y + (b.y - p.y) * 0.4); /* the guardian belongs in the picture too */ }
   private moves(u: Unit) { if (u.moved || u.acted) return new Map([[key(u.x, u.y), { x: u.x, y: u.y, cost: 0, prev: -1 }]]); return moveRange(this.ctx(), u); }
   /** Where that one would be on the other side of an enemy from one of the other player's people. */
   duets(u: Unit): Pt[] {
@@ -84,6 +84,7 @@ class BattleCtl {
     const sk = m === 'item' ? null : skillOf(u, m); if (sk && u.mp < sk.mp) return []; const here = { x: u.x, y: u.y }, tileT = sk?.target === 'tile', stops = tileT ? [{ ...here }] : this.stops(u); const cand: Pt[] = [];
     if (tileT) for (let y = 0; y < r.scene.map.h; y++) for (let x = 0; x < r.scene.map.w; x++) cand.push({ x, y }); else { r.units.forEach(q => cand.push({ x: q.x, y: q.y })); r.scene.map.tiles.forEach((t, i) => { if (t.o && BREAKABLE[t.o] && (m === 'attack' || this.item)) cand.push({ x: i % r.scene.map.w, y: Math.floor(i / r.scene.map.w) }); }); }
     for (const s of stops) { const { c, g } = this.ghost(u, s); if (u.id === g.id) for (const p of cand) { const q = same(p, here) ? s : p; const k = key(p.x, p.y); if (out.has(k)) continue; if (this.item ? this.itemOk(c, g, s, this.item, q) : !validAct(c, g, m, q.x, q.y) && (!tileT || true)) out.set(k, p); } }
+    if (tileT && sk!.kind === 'attack' && !u.moved) { const far = r.units.filter(q => q.team !== u.team && alive(q) && !out.has(key(q.x, q.y))); for (const s of far.length ? this.stops(u) : []) { const { c, g } = this.ghost(u, s); for (const q of far) if (!out.has(key(q.x, q.y)) && !validAct(c, g, m, q.x, q.y)) out.set(key(q.x, q.y), { x: q.x, y: q.y }); } } // and whoever they can get to with a walk first
     // a finger that means an enemy must never land on a friend, and nobody needs healing at full health
     const l = [...out.values()], pal = (p: Pt) => unitOn(p)?.team === u.team, whole = (p: Pt) => { const t = unitOn(p); return !!t && t.hp >= maxHp(t); };
     const cut = sk?.kind === 'attack' && !tileT ? l.filter(p => !pal(p)) : sk?.heal && sk.shape === 'single' && !sk.status && !sk.special ? l.filter(p => !whole(p)) : l; return cut.sort((a, b) => +!unitOn(a) - +!unitOn(b));
@@ -165,7 +166,7 @@ class BattleCtl {
     if (this.mode === 'face') { if (!same(p, u)) this.wait(dirTo(u, p)); return; }
     if (this.mode === 'toss') { const q = this.tossable().find(z => same(z, p)); if (q && q.id !== this.tossed) this.startToss(q.id); else if (this.aim && same(p, this.aim)) this.confirm(); else if (this.targets.some(z => same(z, p))) this.planToss({ x: p.x, y: p.y }); else this.cancel(); return; }
     if (this.aim) { const a = this.aim; if (same(p, a) || (a.kind === 'skill' && a.cells.some(q => same(q, p)) && a.skill!.target !== 'enemy' && a.skill!.shape !== 'single')) { this.confirm(); return; } if (a.stands.some(s => same(s, p)) && !this.targets.some(q => same(q, p))) { if (a.kind === 'use') { a.stand = { x: p.x, y: p.y }; this.draw(); } else this.plan(same(a, u) ? u : a, p); return; } }
-    if (this.targets.some(q => same(q, p)) && this.plan(p)) return;
+    if ((this.targets.some(q => same(q, p)) || (!!this.mode && t?.team === 1)) /* a walk may bring them close enough */ && this.plan(p)) return;
     if (this.mode) { const d = this.item ? null : skillOf(u, this.mode); this.aim = null; if (same(p, u) || !d) { this.cancel(); return; } toast(d.target === 'ally' ? 'Pick someone from your group' : 'Out of range', 'aim'); this.draw(); return; }
     if (this.usable(p)) { if (this.planUse(p)) return; if (!u.acted && !this.reach.has(key(p.x, p.y))) { toast('Too far for this turn. Move closer first', 'aim'); if (!t) return; } }
     if (t) { if (t.id === u.id) { if (this.going || this.aim) { this.going = null; this.aim = null; this.draw(); } else this.inspect(t); return; } if (mine(t) && alive(t) && !t.acted) { this.select(t.id); sfx('elige'); return; } if (t.team === 1 && this.look !== t.id) { const y = this.why(u, t); if (y) toast(y, 'aim'); } this.inspect(t); return; }
@@ -199,7 +200,7 @@ class BattleCtl {
   }
   // ───────── drawing ─────────
   draw() {
-    const w = G.world, r = run(), u = this.me; if (!r || !w?.room) return; const K = ['move', 'attack', 'prop', 'heal', 'path', 'area', 'areaheal', 'select', 'dim', 'gold', 'risk'] as const; if (!r.battle) { w.clearOverlays([...K, 'mate']); this.onChange(); return; }
+    const w = G.world, r = run(), u = this.me; if (!r || !w?.room) return; const K = ['move', 'attack', 'prop', 'heal', 'path', 'area', 'areaheal', 'select', 'dim', 'gold', 'risk', 'thin', 'thick'] as const; if (!r.battle) { w.clearOverlays([...K, 'mate']); this.onChange(); return; }
     let mv: Pt[] = [], at_: Pt[] = [], hl: Pt[] = [], path: Pt[] = [], ar: Pt[] = [], ah: Pt[] = [], se: Pt[] = [], dim: Pt[] = [], gold: Pt[] = [];
     if (u && this.open && !u.acted) {
       se = [u]; const sk = this.item ? null : skillOf(u, this.mode || 'attack'), good = this.mode === 'toss' || (this.item ? !ITEMS[this.item.id].use!.throwDmg : sk && sk.kind !== 'attack' && sk.target !== 'enemy' && sk.target !== 'tile');
@@ -208,8 +209,8 @@ class BattleCtl {
       if (this.going) path = pathOf(this.reach, this.going.x, this.going.y).slice(1);
       if (this.mode === 'face') { mv = []; at_ = []; }
     }
-    const L = unit(this.look); if (L && L.team === 1) { at_ = this.threat(L); mv = []; hl = []; } else if (this.danger && !this.mode && !this.aim) { const d = new Map<number, Pt>(); r.units.filter(q => q.team === 1).forEach(e => this.threat(e).forEach(p => d.set(key(p.x, p.y), p))); at_ = [...d.values()]; }
-    const thing = (p: Pt) => !L && !this.danger && !unitOn(p) && !!BREAKABLE[at(r.scene.map, p.x, p.y)?.o as 'crate']; const hot = new Set((r.battle.tele || []).flatMap(t => (t.how === 'share' || t.on === u?.id ? [] : t.tiles.map(p => key(p.x, p.y))))); w.setOverlay('move', mv.filter(p => !hot.has(key(p.x, p.y)))); w.setOverlay('risk', mv.filter(p => hot.has(key(p.x, p.y)))); if (gold.length && !this.aim) se = []; /* one golden tile at a time */ w.setOverlay('attack', at_.filter(p => !thing(p))); w.setOverlay('prop', at_.filter(thing)); w.setOverlay('heal', hl); w.setOverlay('path', path); w.setOverlay('area', ar); w.setOverlay('areaheal', ah); w.setOverlay('select', se); w.setOverlay('dim', dim); w.setOverlay('gold', gold);
+    let thin: Pt[] = [], thick: Pt[] = []; const L = unit(this.look); if (L && L.team === 1) { at_ = this.threat(L); mv = []; hl = []; } else if (this.danger && !this.mode && !this.aim) { const d = new Map<number, Pt & { n: number }>(); r.units.filter(q => q.team === 1).forEach(e => this.threat(e).forEach(p => { const k = key(p.x, p.y), q = d.get(k); if (q) q.n++; else d.set(k, { x: p.x, y: p.y, n: 1 }); })); const l = [...d.values()], two = l.some(p => p.n < 2) && l.some(p => p.n > 1); at_ = two ? [] : l; if (two) { thin = l.filter(p => p.n < 2); thick = l.filter(p => p.n > 1); } /* paler where only one of them could get to */ }
+    const thing = (p: Pt) => !L && !this.danger && !unitOn(p) && !!BREAKABLE[at(r.scene.map, p.x, p.y)?.o as 'crate']; const hot = new Set((r.battle.tele || []).flatMap(t => (t.how === 'share' || t.on === u?.id ? [] : t.tiles.map(p => key(p.x, p.y))))); w.setOverlay('move', mv.filter(p => !hot.has(key(p.x, p.y)))); w.setOverlay('risk', mv.filter(p => hot.has(key(p.x, p.y)))); if (gold.length && !this.aim) se = []; /* one golden tile at a time */ w.setOverlay('attack', at_.filter(p => !thing(p))); w.setOverlay('prop', at_.filter(thing)); w.setOverlay('thin', thin); w.setOverlay('thick', thick); w.setOverlay('heal', hl); w.setOverlay('path', path); w.setOverlay('area', ar); w.setOverlay('areaheal', ah); w.setOverlay('select', se); w.setOverlay('dim', dim); w.setOverlay('gold', gold);
     setTargets(new Set(this.aim ? this.aim.rows.map(q => q.u.id) : [])); this.tell(); this.mate(); this.onChange();
   }
   /** Called whenever a new state settles on screen. */

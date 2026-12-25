@@ -4,6 +4,9 @@ import { Rng } from '../src/shared/rng';
 import { at, walkable } from '../src/shared/grid';
 import { ROADS } from '../src/shared/content';
 describe('maps', () => {
+  it('nobody starts a fight behind a tree', () => {
+    let n = 0; for (let s = 0; s < 60; s++) { const fl = genFloor(s * 37 + 5, s % 3); for (const r of fl.rooms.filter(q => ['fight', 'elite', 'boss'].includes(q.kind))) { const sc = buildRoom(s, fl, r, null); for (const p of sc.starts.slice(0, 4)) for (let k = 1; k < 4; k++) { n++; const o = at(sc.map, p.x + k, p.y + k)?.o; expect(['pine', 'glowtree', 'bigshroom', 'pillar', 'arch', 'house'].includes(o || ''), `${s} ${r.id}`).toBe(false); } } } expect(n).toBeGreaterThan(1000);
+  });
   it('never makes unreachable goals (300 floors)', () => {
     let rooms = 0;
     for (let s = 0; s < 300; s++) {

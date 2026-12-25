@@ -22,7 +22,7 @@ export const leadMove = (_c: Ctx, _u: Unit) => 0;
 export const leadGuard = (_c: Ctx, _u: Unit) => 0;
 export function opening(_c: Ctx) {}
 export function mark(_u: Unit) {}
-export function fallNote(_c: Ctx, _d: Unit, _from: Pt): string { return ''; }
+export function fallNote(_c: Ctx, _u: Unit, _d: Unit, _from: Pt): string { return ''; }
 export function fallWorth(_c: Ctx, _u: Unit, _t: Unit): number { return 0; }
 export function fell(_c: Ctx, _u: Unit, _by: Unit | null, _how: string) {}
 export function returning(_c: Ctx) {}

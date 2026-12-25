@@ -23,7 +23,7 @@ import { five, fiveUp } from './ui/five';
 import { pressing } from '../shared/content/hot';
 import story from '../shared/content/story.json';
 import { act, bossBar, drawHud, edges, facePad, lifeBars, showAim } from './ui/hud';
-import { bindActs, chat, defaultQuality, hearthUpd, eventPrompt, picks, redrawAll, shop, watchChat, watchQuit } from './ui/panels';
+import { bindActs, chat, recall, defaultQuality, hearthUpd, eventPrompt, picks, redrawAll, shop, watchChat, watchQuit } from './ui/panels';
 import { cine, closeCine, cineOpen, hushToasts, splat, toast } from './ui/show';
 import { dawn, dusk } from './ui/dawn';
 import { ending, Go, lobby, resetLobby, seats, title } from './ui/title';
@@ -37,13 +37,13 @@ w.onFrame = dt => { tick(dt); X.frame(dt); updateTags(dt); drift(w); bossBar(); 
 
 /** Behind the menus there is a quiet view of the village. */
 function backdrop() { const sc = refugeScene(0); clearTags(); w.setRoom(sc as any); w.zoom = w.zoomT = w.fitZoom() * 0.92; w.yawT = w.yaw = 0; music('nieve'); }
-let quitting = false;
+let quitting = false, /** they have been away for so long that they may have forgotten where they were */ recap = false; const LONG = 30 * 60_000;
 const hs: Handlers = {
-  joined(code, you) { const back = !!G.s && G.code === code && G.you === you; G.code = code; G.you = w.me = you; G.net = 'on'; if (!back) stage = ''; pendKey = ''; if (!G.solo) history.replaceState(null, '', `?room=${code}`); document.body.classList.toggle('solo', G.solo); },
-  state(ev, s) { G.net = 'on'; $i('red').hidden = true; const mate = s.players[1 - G.you]?.name, c = cfg.codes.find(q => q.code === G.code); if (c && mate && c.who !== mate) { c.who = mate; saveCfg(); } D.push(ev as Ev[], s); },
+  joined(code, you) { const back = !!G.s && G.code === code && G.you === you; looks = ''; /* they may still think that this phone is in the middle of something */ if (back) D.back(); G.code = code; G.you = w.me = you; G.net = 'on'; if (!back) { stage = ''; recap = cfg.last?.code === code && Date.now() - cfg.last.at > LONG; } pendKey = ''; if (!G.solo) history.replaceState(null, '', `?room=${code}`); document.body.classList.toggle('solo', G.solo); },
+  state(ev, s) { G.net = 'on'; $i('red').hidden = true; const mate = s.players[1 - G.you]?.name, c = cfg.codes.find(q => q.code === G.code); if (c && mate && c.who !== mate) { c.who = mate; saveCfg(); } if (cfg.last?.code !== G.code || Date.now() - cfg.last.at > 60_000) { cfg.last = { code: G.code, at: Date.now() }; saveCfg(); } D.push(ev as Ev[], s); },
   err(m) { G.waiting = 0; if (!G.s) { goHome(); } toast(m, undefined, 'malo'); sfx('fallo'); B.draw(); },
   net(k) { G.net = k; const red = $i('red'); if (k !== 'on' && red.hidden) red.textContent = story.lostLine[Math.floor(Math.random() * story.lostLine.length)]; red.hidden = k === 'on'; if (k === 'lost') { G.waiting = 0; } },
-  sel(m) { const was = G.mate?.w; G.mate = m; B.mate(); if (G.s?.stage === 'run' && (run()?.battle ? !B.todo().length : was !== m.w && run()?.prompt)) drawHud(); },
+  sel(m) { const was = G.mate?.w; G.mate = { ...m, at: Date.now() }; B.mate(); if (G.s?.stage === 'run' && (run()?.battle ? !B.todo().length : was !== m.w && run()?.prompt)) drawHud(); },
   full(code, slots) { goHome(); seats(code, slots, go); }, kicked() { goHome(); toast('You opened the game somewhere else'); },
 };
 function start(l: () => Link, solo: boolean) { watching(); link?.close(); link = null; D.reset(); resetLobby(); G.s = null; G.solo = solo; G.waiting = 0; unlockAudio(); link = l(); G.send = a => link?.a(a); G.free = () => link?.free?.(); G.mate = null; G.sel = (u, x, y, w) => link?.sel?.(u, x, y, w); G.poke = () => link?.poke?.(); }
@@ -65,7 +65,7 @@ function refresh() {
   { const q = s.run?.prompt; if (q && (q.kind === 'travel' || q.kind === 'depart') && !q.votes[G.you] && asked !== q.id && !document.body.classList.contains('hogar')) { asked = q.id; if (wins.length || fishingOpen() || treatOpen()) toast(`${who(q.by ?? 1 - G.you)} wants to go on`, 'boots'); sfx('ping'); } }
   B.settle(settled); drawHud(); redrawAll(); watchChat(); hearthUpd?.(); if (settled) watchQuit(); if (!settled || D.busy) return;
   if (s.daily?.over) { dailyOver(go, (link as Drill | null)?.how?.()); return; } if (s.daily?.show) return;
-  const r = s.run!; duelTick(); if (r.prompt && !r.prompt.duel && r.prompt.kind !== 'travel' && r.prompt.kind !== 'depart' && !winOpen('suceso')) eventPrompt();
+  const r = s.run!; if (recap) { recap = false; if (r.stats.rooms) { recall(refresh); return; } } duelTick(); if (r.prompt && !r.prompt.duel && r.prompt.kind !== 'travel' && r.prompt.kind !== 'depart' && !winOpen('suceso')) eventPrompt();
   if (r.n === 1 && !r.area && r.place === 'refuge' && r.pending.some(p => p.kind === 'relic' && (p.player === G.you || G.solo)) && told() !== (G.code || 'solo')) { try { localStorage.setItem('eclipsia_told', G.code || 'solo'); } catch { return; } void cine(story.intro).then(refresh); return; } // the phone was reloaded in the middle of the beginning
   if (D.told) { D.told = false; pendKey = ''; }
   const mine = r.pending.filter(p => p.player === G.you || G.solo || !present(p.player)), pk = mine.filter(p => p.kind !== 'dare').map(p => p.id).join(); if (pk && pk !== pendKey && !r.battle && !r.prompt && !wins.length && !fiveUp()) { pendKey = pk; picks(false); } if (!pk) pendKey = '';
@@ -75,7 +75,7 @@ function refresh() {
 five.over = () => { if (G.s?.stage === 'run') refresh(); }; B.onChange = () => { if (G.s?.stage === 'run') { drawHud(); showAim(); } }; D.onState = refresh; G.busy = () => D.busy; X.onOpen = k => { if (k === 'hearth') act.hearth(); else if (k === 'fish') fishing(); else if (k === 'dare') picks(); else if (market()) shop(k === 'smith' ? 'smith' : 'shop'); };
 bindActs(() => goHome()); Object.assign(keys, { menu: () => act.menu(), chat: () => { if (!G.solo) chat(); }, bag: () => B.setMode('bolsa'), danger: () => { B.danger = !B.danger; B.draw(); }, end: () => (document.querySelector('[data-k="fin"]') as HTMLElement | null)?.click(), sheet: () => act.sheet(), map: () => act.map(), journal: () => act.map(), help: () => act.help() });
 /** Keeps the phone awake by the fire, and anywhere else until nobody has touched it for a while. */
-let since = Date.now(), quiet = false; const awakeNow = () => { G.touched = Date.now(); if (quiet) { quiet = false; link?.idle?.(false); } }; for (const e of ['pointerdown', 'keydown']) document.addEventListener(e, awakeNow, { passive: true, capture: true });
+let since = Date.now(), quiet = false; const awakeNow = () => { G.touched = Date.now(); if (quiet) { quiet = false; G.sign = ''; link?.idle?.(false); } }; G.hang = k => { quiet = true; G.sign = k; link?.idle?.(true, k); }; for (const e of ['pointerdown', 'keydown']) document.addEventListener(e, awakeNow, { passive: true, capture: true });
 /** Is the other one waiting for something that only this phone can do? */
 const owed = () => { const s = G.s, r = run(); if (!s || !r || G.solo || !online(1 - G.you)) return false; const b = r.battle; if (b) return b.phase === 0 && !D.busy && (pressing(r)?.owner === G.you || r.units.some(u => u.team === 0 && u.owner === G.you && !u.down && !u.acted)); return r.prompt ? !r.prompt.duel && !r.prompt.votes[G.you] : r.pending.some(p => p.due && p.player === G.you); };
 /** A phone left on the table with its screen on counts as one that has been put away, so the other one is never stuck waiting for it. */
@@ -84,14 +84,13 @@ async function awake() { const r = run(), want = !!r && !document.hidden && (doc
 /** The other one can see that you have your head in a bag, a shop or a map. */
 const LOOKS: Record<string, string> = { ficha: 'bag', eleccion: 'star', ajena: 'star', tienda: 'coin', mapa: 'map', chat: 'chat', nombre: 'book', grito: 'shout' }; let looks: string | undefined;
 setInterval(() => { const t = !G.solo && treatNow(); if (t) { looks = 'treat'; G.sel(undefined, t.x, t.y, 'treat'); return; } const k = run() && !run()!.battle ? (cineOpen() ? 'hymn' : wins.map(q => LOOKS[q.id]).find(Boolean)) : undefined; if (k !== looks) { looks = k; if (!run()?.battle) G.sel(undefined, undefined, undefined, k); } }, 500);
-setInterval(awake, 5000); document.addEventListener('visibilitychange', () => { if (!document.hidden) awakeNow(); /* somebody has picked it up again */ unlockAudio(); void awake(); });
+setInterval(awake, 5000); document.addEventListener('visibilitychange', () => { if (!document.hidden && !G.sign) awakeNow(); /* somebody has picked it up again, unless there is a sign that says otherwise */ unlockAudio(); void awake(); });
 w.renderer.domElement.addEventListener('webglcontextlost', e => {
   e.preventDefault(); w.paused = true;
   // Some phones never give the graphics back: after a few visible seconds, a reload does (everything is saved)
   let n = 0; const t = setInterval(() => { if (!w.paused) clearInterval(t); else if (!document.hidden && ++n > 5) location.reload(); }, 1000);
 });
 w.renderer.domElement.addEventListener('webglcontextrestored', () => { w.paused = false; w.setQuality(w.quality); });
-w.onQuality = q => { if (run()) toast(q ? 'Quality adjusted to run smoother' : 'Light quality mode'); };
 // turning the phone changes which part of the screen is free
 // tips sit right above whatever is at the bottom
 new ResizeObserver(() => { const R = $i('jefe').getBoundingClientRect(); document.body.style.setProperty('--je', Math.round(R.bottom) + 'px'); }).observe($i('jefe'));

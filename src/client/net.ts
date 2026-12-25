@@ -6,7 +6,7 @@ declare const __BUILD__: string;
 
 export interface Seat { i: number; name: string; online: boolean }
 export interface Handlers { joined(code: string, you: number): void; state(ev: Ev[], s: View): void; err(m: string): void; net(k: 'on' | 'lost'): void; sel(m: { u?: string; x?: number; y?: number; w?: string }): void; full(code: string, slots: Seat[]): void; kicked(): void }
-export interface Link { a(a: Action): void; close(): void; free?(): void; poke?(): void; /** tells the other phone who is in hand and what they are aiming at */ sel?(u?: string, x?: number, y?: number, w?: string): void; /** nobody has touched this phone for a while, or somebody just did */ idle?(v: boolean): void }
+export interface Link { a(a: Action): void; close(): void; free?(): void; poke?(): void; /** tells the other phone who is in hand and what they are aiming at */ sel?(u?: string, x?: number, y?: number, w?: string): void; /** nobody has touched this phone for a while, or somebody just did */ idle?(v: boolean, /** and the sign they have left */ sign?: string): void }
 /** The server was updated while this page was open: load the new one, once. The room and the seat are remembered. */
 function fresh(b: string): boolean { try { if (sessionStorage.getItem('build') === b) return false; sessionStorage.setItem('build', b); } catch { return false; } location.reload(); return true; }
 
@@ -25,7 +25,7 @@ export class Online implements Link {
   private wake = (e?: unknown) => {
     if (this.dead) return; if (document.hidden) { this.away ||= Date.now(); if (this.ws?.readyState === 1) this.ws.send('{"t":"away"}'); return; }
     if (!this.ws || this.ws.readyState > 1 || (this.away && Date.now() - this.away > 20_000)) { this.again(); return; }
-    this.away = 0; const ws = this.ws, t = Date.now(); if (ws.readyState !== 1) return; try { ws.send(e === null ? '{"t":"hi","still":1}' : '{"t":"hi"}'); } catch { this.again(); return; } setTimeout(() => { if (ws === this.ws && this.last < t) this.again(); }, 2000);
+    this.away = 0; const ws = this.ws, t = Date.now(); if (ws.readyState !== 1) return; try { ws.send(e === null || this.sign ? '{"t":"hi","still":1}' : '{"t":"hi"}'); } catch { this.again(); return; } setTimeout(() => { if (ws === this.ws && this.last < t) this.again(); }, 2000);
   };
   private away = 0; private quiet = false; /** the last picture after a guardian that got here */ private seen = 0;
   poke() { this.wake(); }
@@ -33,7 +33,7 @@ export class Online implements Link {
   private open() {
     if (this.dead) return; const ws = this.ws = new WebSocket(address()); this.last = Date.now(); let inside = false;
     setTimeout(() => { if (!inside && ws === this.ws && !this.dead) { this.ws = null; try { ws.close(); } catch { /* never opened */ } this.retry(); } }, 6000 + 4000 * Math.min(this.tries, 4)); // some networks accept the call and never answer, and some only need longer
-    ws.onopen = () => { const f = this.first; const code = this.code || f.code; ws.send(JSON.stringify(code ? { t: 'join', code, name: f.name, token: tokenOf(code), claim: this.code ? undefined : f.claim } : { t: 'create', name: f.name })); if (document.hidden || this.quiet) ws.send('{"t":"away"}'); };
+    ws.onopen = () => { const f = this.first; const code = this.code || f.code; ws.send(JSON.stringify(code ? { t: 'join', code, name: f.name, token: tokenOf(code), claim: this.code ? undefined : f.claim, sign: this.sign } : { t: 'create', name: f.name })); if (document.hidden || this.quiet) ws.send(JSON.stringify({ t: 'away', sign: this.sign })); };
     ws.onmessage = e => { if (ws !== this.ws) return;
       this.last = Date.now(); let m: any; try { m = JSON.parse(e.data); } catch { return; }
       if (m.t === 'joined') { inside = true; this.code = m.code; this.tries = 0; try { localStorage.setItem('eclipsia:' + m.code, m.token); } catch { /* no storage */ } cfg.codes = [{ code: m.code, at: Date.now(), who: '' }, ...cfg.codes.filter(c => c.code !== m.code)].slice(0, 6); saveCfg(); if (__BUILD__ && m.b && m.b !== __BUILD__) { history.replaceState(null, '', `?room=${m.code}`); if (fresh(m.b)) { this.close(); return; } } this.on.joined(m.code, m.you); this.on.net('on'); this.queue.splice(0).forEach(q => ws.send(q)); const k = this.kept.filter(q => Date.now() - q.at < 60_000); this.kept = []; if (k.length) { this.mute = Date.now() + 4000; k.forEach(q => ws.send(q.m)); } }
@@ -50,7 +50,8 @@ export class Online implements Link {
   /** Gives the empty seat of someone who isn't coming back to whoever opens the link next. Lobby only. */
   free() { if (this.ws?.readyState === 1) this.ws.send('{"t":"free"}'); }
   sel(u?: string, x?: number, y?: number, w?: string) { if (this.ws?.readyState === 1) this.ws.send(JSON.stringify({ t: 'sel', u, x, y, w })); }
-  idle(v: boolean) { this.quiet = v; if (this.ws?.readyState === 1) this.ws.send(v ? '{"t":"away"}' : '{"t":"hi"}'); }
+  idle(v: boolean, sign?: string) { this.quiet = v; this.sign = v ? sign : undefined; if (this.ws?.readyState === 1) this.ws.send(v ? JSON.stringify({ t: 'away', sign }) : '{"t":"hi"}'); }
+  private sign?: string;
   /** Every action gets an answer. Without one, the line may be dead and still look open; a choice made on a dead line is sent again on the next one. */
   a(a: Action) {
     if (a.a === 'chat') a = { ...a, k: Math.random().toString(36).slice(2, 12) }; const m = JSON.stringify({ t: 'a', a }), ws = this.ws, t = Date.now(); 

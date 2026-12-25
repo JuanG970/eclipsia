@@ -251,7 +251,7 @@ export function forecast(c: Ctx, a: Unit, d: Unit, sk: SkillDef, from: Pt = a, i
     if (d.reaction === 'espinas') { const one = rough(c, a, THORNS), need = f.lethal ? Math.ceil(left / sure) : f.hits; f.thorns = one * need; notes.push(`Thorns: ${f.thorns} back at you`); if (f.lethal && one * (need - 1) >= a.hp + (has(a, 'shield')?.p || 0)) f.lethal = false; } // whoever falls on the first thorn doesn't get to land the second blow
     if (d.reaction === 'reflejo_acido') notes.push('Touching it poisons you');
   }
-  if (f.lethal) { const n = fallNote(c, d, from); if (n) notes.push(n); }
+  if (f.lethal) { const n = fallNote(c, a, d, from); if (n) notes.push(n); }
   const sh = shove(c, from, d, sk);
   if (sh && !unpushable(c, d)) { const r = pushPath(c, d, sh.dir, sh.n); const mate = r.bump && !isCounter ? catcher(c, a, d, r.other) : null;
     if (r.void) f.push = 'Falls into the void'; else if (r.fall >= 2) { f.shove = rough(c, d, r.fall * 3); f.push = `Falls ${r.fall} levels (+${f.shove})`; }
@@ -426,9 +426,9 @@ export function elementOnTile(c: Ctx, x: number, y: number, el: Element | undefi
   if (el === 'viento' && (t.s === 'smoke' || t.s === 'poison')) setTile(c, x, y, { s: undefined, st: undefined }, 'blow');
 }
 /** Gunpowder: everybody next to it, whichever side they are on, and whatever burns. */
-export function blast(c: Ctx, x: number, y: number, by: Unit | null) {
+export function blast(c: Ctx, x: number, y: number, by: Unit | null, far = 1) {
   c.ev.push({ e: 'fx', k: 'boom', x, y }); if (!c.battle) return;
-  for (const u of [...c.units]) if (dist(u, { x, y }) <= 1) { hurt(c, u, rough(c, u, burnt(c, 7)), { src: by, el: 'fuego' }); addStatus(c, u, 'burn', 2); }
+  for (const u of [...c.units]) if (dist(u, { x, y }) <= far) { hurt(c, u, rough(c, u, burnt(c, 7)), { src: by, el: 'fuego' }); addStatus(c, u, 'burn', 2); }
   DIRS.forEach(d => ignite(c, x + d.x, y + d.y));
 }
 /** Barrels and crystals that would go off if somebody hit those tiles, and everyone who is close enough to notice. A barrel sets off the barrels next to it. */

@@ -1,5 +1,6 @@
 import { ITEMS, SETS, STATUS } from '../../shared/content';
 import { maxHp } from '../../shared/combat';
+import story from '../../shared/content/story.json';
 import { leadNote } from '../../shared/content/tricks';
 import type { Pt, Unit } from '../../shared/types';
 import { portrait } from '../art/tex';
@@ -29,11 +30,18 @@ function partner() {
   const k = aim ? `${u!.id}|${m!.x}|${m!.y}` : h_ ? h_.id + m!.w : ''; if (k !== peekKey) { peekKey = k; peek?.remove(); peek = null; if (k) root().append((peek = aim ? h('div.asoma', null, portrait(u!, 1)) : h('div.asoma.mira', null, m!.w === 'treat' ? h('i.palito') : icon(m!.w!, 24)))); }
   if (!peek) return; peek.style.visibility = h_ && says.has(h_.id) ? 'hidden' : ''; /* what they say comes first */ if (h_ && m!.w === 'treat') { const i = peek.firstElementChild as HTMLElement, v = Math.max(0, Math.min(100, m!.x || 0)); i.style.background = `rgb(${skin(v)})`; i.className = 'palito' + (m!.y ? ' dentro' : '') + (v > 84 ? ' arde' : ''); } const p = aim ? (() => { const v = w.wx3(m!.x!, m!.y!), on = r!.units.some(q => q !== u && !q.down && q.x === m!.x && q.y === m!.y); v.y += on ? 2.25 : 0.55; return w.screen(v); })() : w.unitScreen(h_!.id, 2.05); if (p) peek.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-100%)`;
 }
+/** The sign that somebody has hung up, over the head of their hero. */
+let sign: HTMLElement | null = null, signKey = '';
+function signs() {
+  const o = 1 - G.you, b = G.solo ? undefined : G.s?.players[o]?.brb, u = b && run()?.units.find(q => q.kind === 'hero' && q.owner === o), d = b && story.together.brb.signs.find(q => q.k === b.k), m = b ? Math.max(0, Math.floor((Date.now() - b.at) / 60_000)) : 0, k = u && d ? `${u.id}|${b.k}|${m}` : '';
+  if (k !== signKey) { signKey = k; sign?.remove(); sign = null; if (k) root().append((sign = h('div.cartel', null, d!.sign, m ? h('small', null, m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`) : null))); } if (!sign) return;
+  const p = G.world.unitScreen(u!.id, run()!.battle ? 2.5 : 2.05); sign.style.visibility = !p || says.has(u!.id) || document.body.classList.contains('posando') ? 'hidden' : ''; if (p) sign.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-100%)`;
+}
 /** Runs once per frame: keeps every label glued to its unit. */
 export function updateTags(dt: number) {
   const w = G.world, W = w.el.clientWidth, live = new Set<string>();
   for (const v of w.units.values()) { if (v.npc || v.dead || (v.u as Unit).down) continue; live.add(v.id); let t = tags.get(v.id); if (!t) { const bar = h('i'), lag = h('b'), num = h('span'), st = h('div.st'); t = { el: h('div.tag', null, st, h('div.vida', null, lag, bar), num), bar, lag, num, st, key: '', ghost: 0, x: 0, y: 0, up: 0 }; tags.set(v.id, t); root().append(t.el); } draw(v, t); const p = w.unitScreen(v.id, v.big > 1.3 ? 1.95 : 1.82)!; t.x = p.x; t.y = p.y; }
-  partner(); spread(dt); for (const [k, t] of tags) if (!live.has(k)) { t.el.remove(); tags.delete(k); }
+  partner(); signs(); spread(dt); for (const [k, t] of tags) if (!live.has(k)) { t.el.remove(); tags.delete(k); }
   for (let i = floats.length - 1; i >= 0; i--) { const f = floats[i]; f.t += dt; const p = f.id && w.units.has(f.id) ? w.unitScreen(f.id, f.up) : f.p ? w.screen(w.wx3(f.p.x, f.p.y).setY(w.wx3(f.p.x, f.p.y).y + f.up)) : null; if (f.t > f.d || !p) { f.el.remove(); floats.splice(i, 1); continue; } if (f.t >= 0) { f.el.style.transform = `translate(${p.x.toFixed(1)}px,${(p.y - f.slot * 22 - 26 * Math.min(1, f.t * 3) ** 0.5).toFixed(1)}px) translate(-50%,-50%)`; f.el.style.opacity = String(Math.min(1, (f.d - f.t) * 4)); } }
   const J = says.size ? document.getElementById('jefe')!.getBoundingClientRect() : null;
   const put: { l: number; r: number; t: number; b: number }[] = [];
@@ -51,6 +59,6 @@ export const hush = () => { says.forEach(s => s.el.remove()); says.clear(); };
 export function emoteFx(id: string, k: string) { const e = h('div.flota.emo', null, icon(k === 'fuego' ? 'fire' : k, 38)); root().append(e); const pose = document.body.classList.contains('posando'); if (pose) floats.forEach(f => { if (f.id === id && f.el.classList.contains('emo')) f.t = f.d; }); floats.push({ el: e, id, t: 0, d: pose ? 5 : 2, slot: 0, up: 1.6 }); }
 /** The gestures in the air right now, for a picture. */
 export const gestures = () => floats.filter(f => f.id && f.t < f.d && f.el.classList.contains('emo')).map(f => ({ id: f.id!, img: f.el.querySelector('img')! }));
-export const clearTags = () => { tags.forEach(t => t.el.remove()); tags.clear(); peek?.remove(); peek = null; peekKey = ''; floats.splice(0).forEach(f => f.el.remove()); says.forEach(s => s.el.remove()); says.clear(); };
+export const clearTags = () => { tags.forEach(t => t.el.remove()); tags.clear(); peek?.remove(); peek = null; peekKey = ''; sign?.remove(); sign = null; signKey = ''; floats.splice(0).forEach(f => f.el.remove()); says.forEach(s => s.el.remove()); says.clear(); };
 export const maxOf = (u: Unit) => (u.look || u.gear ? maxHp(u) : 1);
 export { mine };

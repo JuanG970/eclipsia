@@ -42,12 +42,13 @@ class Room {
   save() { this.dirty = true; this.touched = Date.now(); this.timer ??= setTimeout(() => { this.timer = null; this.flush(); }, 250); }
   flush() { if (!this.dirty) return; try { this.store.write(this.c); this.dirty = false; } catch (e) { console.error('save failed', this.c.code, e); this.timer ??= setTimeout(() => { this.timer = null; this.flush(); }, AGAIN).unref(); } } // a full disk may have room again in a moment
   broadcast(ev: Ev[]) { const m = JSON.stringify({ t: 'state', ev, state: this.s.view() }); for (const c of this.clients) if (c.ws.readyState === 1) c.ws.send(m); }
-  enter(cl: Client, slot: number) {
+  enter(cl: Client, slot: number, sign = false) {
     this.calm(slot); this.letGo(slot);
     for (const o of this.clients) if (o.slot === slot && o !== cl) { o.ws.send(JSON.stringify({ t: 'kicked' })); o.room = undefined; this.clients.delete(o); o.ws.close(4001); }
+    if (sign && this.c.players[slot]!.brb && !this.c.players[slot]!.online) { const q = this.c.players[slot]!; cl.room = this; cl.slot = slot; cl.out = true; this.clients.add(cl); this.touched = Date.now(); cl.ws.send(JSON.stringify({ t: 'joined', code: this.c.code, token: q.token, you: slot, b: typeof __BUILD__ === 'undefined' ? '' : __BUILD__ })); cl.ws.send(JSON.stringify({ t: 'state', ev: [], state: this.s.view() })); return; } // the phone has found the line again, but the sign is still up
     const p = this.c.players[slot]!, was = p.online; delete p.dozing; p.online = true; p.gone = false; p.resting = false; cl.room = this; cl.slot = slot; this.clients.add(cl); this.touched = Date.now();
     cl.ws.send(JSON.stringify({ t: 'joined', code: this.c.code, token: p.token, you: slot, b: typeof __BUILD__ === 'undefined' ? '' : __BUILD__ })); const l = this.s.missed(slot); if (l.length) cl.ws.send(JSON.stringify({ t: 'state', ev: l, state: this.s.view() }));
-    const up = this.s.thaw(slot); this.broadcast(was ? up : [{ e: 'toast', text: `${p.name} is here`, own: this.c.stage === 'lobby' ? { 0: '', 1: '' } /* their seat says it better */ : { [slot]: '' } }, ...this.s.welcome(slot), ...up]); this.save();
+    const up = this.s.thaw(slot); this.broadcast(was ? up : [{ e: 'toast', text: `${p.name} is here`, own: this.c.stage === 'lobby' || p.brb ? { 0: '', 1: '' } /* their seat says it better, or their sign */ : { [slot]: '' } }, ...this.s.back(slot), ...this.s.welcome(slot), ...up]); this.save();
   }
   leave(cl: Client) {
     this.clients.delete(cl); const slot = cl.slot; if ([...this.clients].some(o => o.slot === slot)) return;
@@ -67,6 +68,10 @@ class Room {
   }
   /** The phone is locked or showing another app: the socket may stay open for a good while. */
   away(cl: Client) { cl.out = true; this.absent(cl.slot, this.graceMs * 2, 'stepped away'); }
+  /** They have hung up a sign: no need to wait and see. */
+  sign(cl: Client, k: unknown) {
+    const p = this.c.players[cl.slot], ev = p && this.c.run ? this.s.off(cl.slot, k) : []; if (!p || !ev.length) { this.away(cl); return; } cl.out = true; this.calm(cl.slot); this.letGo(cl.slot); p.online = false; delete p.dozing; this.broadcast(ev); this.save();
+  }
   /** Nothing comes back from that phone, although nobody has hung up. */
   quiet(cl: Client) { if (![...this.clients].some(o => o !== cl && o.slot === cl.slot)) this.absent(cl.slot, this.graceMs * 2, 'lost connection'); }
   /** Any sign of life brings the player back. */
@@ -74,7 +79,7 @@ class Room {
     cl.out = false;
     const p = this.c.players[cl.slot]; this.calm(cl.slot);
     const nod = p?.dozing; if (p) delete p.dozing; if (nod) this.s.caughtUp(cl.slot); if (nod && p!.online && !p!.gone) this.broadcast(this.s.thaw(cl.slot));
-    if (p && (!p.online || p.gone)) { p.online = true; p.gone = false; this.broadcast([{ e: 'toast', text: `${p.name} is here`, own: { [cl.slot]: '' } }, ...this.s.welcome(cl.slot), ...this.s.thaw(cl.slot)]); this.save(); }
+    if (p && (!p.online || p.gone)) { p.online = true; p.gone = false; const b = this.s.back(cl.slot); this.broadcast([...(b.length ? b : [{ e: 'toast', text: `${p.name} is here`, own: { [cl.slot]: '' } } as Ev]), ...this.s.welcome(cl.slot), ...this.s.thaw(cl.slot)]); this.save(); }
   }
 }
 export class Rooms {
@@ -106,7 +111,7 @@ export class Rooms {
     const err = (msg: string) => cl.ws.send(JSON.stringify({ t: 'err', msg, n: m.n })), name = short(m.name);
     if (m.t === 'hi') { if (!m.still) cl.room?.here(cl); // the page asks by itself whether the line still works, and that says nothing about who is holding the phone
       cl.ws.send(JSON.stringify({ t: 'hi' })); return; }
-    if (m.t === 'away') { cl.room?.away(cl); return; }
+    if (m.t === 'away') { if (m.sign) cl.room?.sign(cl, m.sign); else cl.room?.away(cl); return; }
     if (m.t === 'sel') { const n = (v: unknown) => (Number.isInteger(v) ? v : undefined), t = JSON.stringify({ t: 'sel', p: cl.slot, u: typeof m.u === 'string' ? m.u.slice(0, 12) : undefined, x: n(m.x), y: n(m.y), w: ['bag', 'coin', 'map', 'star', 'chat', 'book', 'hymn', 'treat'].includes(m.w) ? m.w : undefined }); cl.room?.clients.forEach(o => { if (o !== cl && o.ws.readyState === 1) o.ws.send(t); }); return; } // who the other one has in hand and what they are aiming at: only worth something right now, so it is never saved
     if (m.t === 'daily') { // the fight of the day doesn't need anybody to sit down: a key is enough to write in the book of their room
       const day = today(), r = typeof m.code === 'string' && /^[A-Z]{5}$/.test(m.code) ? this.get(m.code) : null, i = r && typeof m.token === 'string' ? r.c.players.findIndex(p => p?.token === m.token) : -1; if (!r || i < 0) { cl.ws.send(JSON.stringify({ t: 'daily', day })); return; }
@@ -133,7 +138,7 @@ export class Rooms {
       // maybe it is the same person and their old phone has not hung up yet: ask that phone for a sign of life, so the seat is free on the next try
       if (i < 0) for (const q of r.clients) if (name && ps[q.slot]?.name.toLowerCase() === name.toLowerCase()) { let ok = false; q.ws.once('pong', () => { ok = true; }); q.ws.ping(); setTimeout(() => { if (!ok) q.ws.terminate(); }, 2500); }
       if (i < 0) { cl.ws.send(JSON.stringify({ t: 'full', code, slots: ps.map((p, k) => ({ i: k, name: p!.name, online: here(p) })) })); return; }
-      if (cl.room && cl.room !== r) cl.room.leave(cl); r.enter(cl, i); return;
+      if (cl.room && cl.room !== r) cl.room.leave(cl); r.enter(cl, i, !!m.sign && i >= 0 && ps[i]!.token === m.token); return;
     }
     if (m.t === 'free') { const r = cl.room, k = 1 - cl.slot, p = r?.c.players[k]; if (r && r.c.stage === 'lobby' && p && !p.online) { r.c.players[k] = null; r.broadcast([{ e: 'toast', text: `${p.name}’s seat is free` }]); r.save(); } return; }
     if (m.t === 'a') { if (!cl.room || typeof m.a !== 'object' || !m.a) return err('Join a room first'); cl.room.here(cl); const e = cl.room.s.handle(cl.slot, m.a); if (e) err(e); return; }

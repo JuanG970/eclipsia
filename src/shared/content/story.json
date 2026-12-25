@@ -1693,6 +1693,35 @@
         "Sample one!",
         "Sample two!"
       ]
+    },
+    "brb": {
+      "title": "Sample title",
+      "how": "Sample text for {b}",
+      "alone": "Sample text",
+      "since": "{t}",
+      "yours": "Sample text",
+      "award": [
+        "Sample award",
+        "{n}"
+      ],
+      "signs": [
+        {
+          "k": "one",
+          "icon": "star",
+          "text": "Sample",
+          "sign": "Sample sign",
+          "is": "{a} sample",
+          "back": "{a} sample {t}"
+        }
+      ]
+    },
+    "recall": {
+      "title": "Sample title",
+      "fight": "Sample {n}",
+      "safe": "Sample text",
+      "road": "Sample text",
+      "before": "Sample text",
+      "go": "Sample"
     }
   },
   "toys": {

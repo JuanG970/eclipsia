@@ -94,6 +94,7 @@ function tryRoom(r: Rng, o: GenOpts, simple: boolean, flat = false): Scene | nul
   if (f.size < land * 0.72 || f.size < (small ? 30 : 55)) return null;
   const near_ = [...flood(m, entry, { mov: 5, jump: 2 }).values()].filter(p => { const t = T(p.x, p.y); return t.t !== 'water' && t.t !== 'bridge' && !t.o && f.has(key(p.x, p.y)); }).sort((a, b) => a.cost - b.cost).map(p => ({ x: p.x, y: p.y })), first: Pt[] = []; for (const p of near_) if (first.length < 4 && first.every(q => dist(q, p) > 1 && !(p.x - q.x === p.y - q.y))) first.push(p); // never touching, nor one right behind the other from where the camera looks
   const starts = [...first, ...near_.filter(p => !first.includes(p))].slice(0, 8); if (starts.length < 5) return null;
+  if (['fight', 'elite', 'boss'].includes(o.kind)) for (const p of starts.slice(0, 4)) for (let dy = 0; dy < 4; dy++) for (let dx = 0; dx < 4; dx++) { const t = at(m, p.x + dx, p.y + dy); if (t?.o && Math.abs(dx - dy) < 2 && (TALL.includes(t.o) || (t.o === 'bush' && dx + dy < 3))) delete t.o; } // nobody starts a fight behind a tree
   return { id: o.id, map: m, exits, npcs: [], name: o.name, kind: o.kind, cleared: false, starts };
 }
 /** Spawn tiles for enemies: reachable, away from the entry. */

@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { WebSocket, WebSocketServer } from 'ws';
 import { Rooms } from '../src/server/rooms';
 import type { Session } from '../src/shared/session';
+import story from '../src/shared/content/story.json';
 import { COMPS, hero } from './helpers';
 
 /** What happens to somebody who is waiting for the other player, through everything a phone can do in the meantime. */
@@ -46,6 +47,24 @@ describe('waiting for the other player', () => {
       a.a({ a: 'without' }); await nap(60); expect(a.state.run.prompt?.id).toBe(id); // too late: they're here
       const q = session(code).run.prompt!; c.a({ a: 'vote', id, opt: q.votes[0]! }); await a.until(s => s.run.prompt?.id !== id); if (kind === 'event') { await H.down(open); open = []; }
     }
+  });
+  it('whoever loses the line while reading how something turned out reads it when they are back, and only once', async () => {
+    const { a, b, code } = await asked(), id = a.state.run.prompt.id, told = (p: Phone) => p.got.filter(m => m.t === 'state' && m.ev.some((e: any) => e.e === 'cine')).length; const was = told(b); b.a({ a: 'vote', id, opt: session(code).run.prompt!.votes[0]! }); await a.until(s => s.run.prompt?.id !== id); await nap(30); const n = session(code).run.battle ? 0 /* that one ended in a fight */ : told(b) - was; b.ws.terminate();
+    const c = await H.back(code, b.token); open.push(c); await nap(40); expect(told(c)).toBe(n); const d = await H.back(code, b.token); open.push(d); await nap(40); expect(told(d)).toBe(0);
+  });
+  it('a sign lets the other one play on at once, and stays up until somebody touches the phone', async () => {
+    const { a, b, code } = await asked('depart'), toasts = (p: Phone) => p.got.flatMap(m => (m.t === 'state' ? m.ev : [])).filter((e: any) => e.e === 'toast').map((e: any) => e.text as string), k = story.together.brb.signs[0], him = b.state.players[1].name;
+    b.send({ t: 'away', sign: k.k }); await a.until(away); expect(a.state.players[1].brb.k).toBe(k.k); expect(toasts(a)).toContain(k.is.replace('{a}', him)); const h = session(code).run.units.find(u => u.kind === 'hero' && u.owner === 1)!; expect(session(code).controls(0, h)).toBe(true);
+    b.send({ t: 'hi', still: 1 }); await nap(40); expect(away(a.state)).toBe(true); b.ws.terminate(); await nap(30); const c = await Phone.open(H.port); open.push(c); c.send({ t: 'join', code, token: b.token, sign: k.k }); await c.until(s => s); c.send({ t: 'away', sign: k.k }); await nap(40); expect(away(session(code).c)).toBe(true); expect(session(code).c.players[1]!.brb).toBeTruthy();
+    session(code).c.players[1]!.brb!.at -= 7 * 60_000; c.send({ t: 'hi' }); await a.until(s => s.players[1].online); expect(a.state.players[1].brb).toBeUndefined(); expect(toasts(a)).toContain(k.back.replace('{a}', him).replace('{t}', '7 minutes')); expect(session(code).run.stats.by![1].brb).toBe(7);
+    for (const odd of ['x', 3, {}, null]) { c.send({ t: 'away', sign: odd }); await nap(20); expect(session(code).c.players[1]!.brb).toBeUndefined(); c.send({ t: 'hi' }); await nap(20); }
+  });
+  it('whoever opens the game again without the sign is simply back', async () => {
+    const { a, b, code } = await asked('depart'); b.send({ t: 'away', sign: 'eyes' }); await a.until(away); b.ws.terminate(); const c = await H.back(code, b.token); open.push(c); await a.until(s => s.players[1].online); expect(a.state.players[1].brb).toBeUndefined();
+  });
+  it('both of them asking for the same thing at the same moment is no mistake', async () => {
+    const { a, b, code } = await asked('choice'), s = session(code), S = s as any; s.run.pending = []; s.startArea(); s.run.pending = []; s.run.prompt = null; const l = s.run.floor!.rooms, camp = l.find(q => q.kind === 'camp')!; l.forEach(q => { q.visited = q.cleared = true; }); S.enterRoom(camp.id, camp.links[0]); s.run.pending = []; s.run.prompt = null; const to = s.run.scene.exits[0].to;
+    expect(s.handle(0, { a: 'exit', to })).toBeNull(); expect(s.run.room).toBe(to); expect(s.handle(1, { a: 'exit', to })).toBeNull(); expect(s.handle(1, { a: 'exit', to: 'nowhere' })).toBeTruthy(); void a; void b;
   });
   it('a phone that locks for a few seconds loses nothing, and nobody is offered to go on', async () => {
     const { a, b, code } = await asked(), id = a.state.run.prompt.id; for (let i = 0; i < 3; i++) { b.send({ t: 'away' }); await nap(GRACE); b.send({ t: 'hi' }); await nap(30); } await nap(GRACE * 3); expect(a.got.some(m => m.t === 'state' && m.state.players[1]?.online === false && m.state.stage === 'run')).toBe(false);

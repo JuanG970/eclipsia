@@ -1,7 +1,7 @@
 import type { Action, Campaign, Unit } from '../../shared/types';
 import type { World } from '../render/world';
 export type View = Campaign;
-export interface Settings { name: string; music: number; sfx: number; quality: number; speed: number; tilt: boolean; hints: boolean; seen: Record<string, 1>; codes: { code: string; at: number; who: string }[]; scale: number; calm: boolean; crt: number; /** they have seen how a night ends, so they know their way around */ ended?: boolean }
+export interface Settings { name: string; music: number; sfx: number; quality: number; speed: number; tilt: boolean; hints: boolean; seen: Record<string, 1>; codes: { code: string; at: number; who: string }[]; /** the last time that this phone saw a room */ last?: { code: string; at: number }; scale: number; calm: boolean; crt: number; /** they have seen how a night ends, so they know their way around */ ended?: boolean }
 const DEF: Settings = { name: '', music: 0.6, sfx: 0.8, quality: -1, speed: 1, tilt: true, hints: true, seen: {}, codes: [], scale: 1, calm: false, crt: 0.6 };
 const read = (): Settings => { try { return { ...DEF, ...JSON.parse(localStorage.getItem('eclipsia') || '{}') }; } catch { return { ...DEF }; } };
 export const cfg: Settings = read();
@@ -9,8 +9,8 @@ export const saveCfg = () => { try { localStorage.setItem('eclipsia', JSON.strin
 /** Shared by every part of the client. `s` is what is on screen; the server may already be ahead of it. */
 export const G = {
   s: null as View | null, you: 0, code: '', solo: false, world: null as unknown as World, net: 'off' as 'off' | 'on' | 'lost',
-  send: (_a: Action) => {}, free: () => {}, /** nobody answered: is the line still there? */ poke: () => {}, leave: () => {}, waiting: 0, /** when the last snowball landed on this player */ hit: 0, /** something is still being shown */ busy: () => false,
-  /** what the other player is looking at right now */ mate: null as { u?: string; x?: number; y?: number; /** the window they have open */ w?: string } | null, sel: (_u?: string, _x?: number, _y?: number, _w?: string) => {},
+  send: (_a: Action) => {}, free: () => {}, /** nobody answered: is the line still there? */ poke: () => {}, /** the sign this player has hung up before leaving the phone on the table */ sign: '', hang: (_k: string) => {}, leave: () => {}, waiting: 0, /** when the last snowball landed on this player */ hit: 0, /** something is still being shown */ busy: () => false,
+  /** what the other player is looking at right now */ mate: null as { u?: string; x?: number; y?: number; /** the window they have open */ w?: string; at?: number } | null, sel: (_u?: string, _x?: number, _y?: number, _w?: string) => {},
   /** the last time a finger landed on this phone */ touched: Date.now(),
   /** something this player may answer to, for a while */ ask: null as { k: string; at: number; until?: number; text?: string; no?: number } | null,
 };
