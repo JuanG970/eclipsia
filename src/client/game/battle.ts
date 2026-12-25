@@ -122,7 +122,7 @@ class BattleCtl {
     this.acted = u.id; this.lock(); this.aim = null; this.going = null; this.mode = ''; this.item = null; this.targets = []; sfx('confirma'); this.draw();
   }
   /** The turn this phone is looking at. An order that arrives late must not spend the next one. */
-  private get when() { return turnKey(run()!); }
+  get when() { return turnKey(run()!); }
   /** One order at a time, until it has been seen. */
   private lock() { const t = (G.waiting = Date.now()), late = () => { if (G.waiting !== t) return; if (G.busy()) { setTimeout(late, 400); return; } G.waiting = 0; G.poke(); this.draw(); }; setTimeout(late, 4000); }
   move(p: Pt) { const u = this.me; if (!u || !this.open) return; this.lock(); this.going = null; G.send({ a: 'move', u: u.id, x: p.x, y: p.y, at: this.when }); sfx('confirma'); this.draw(); }

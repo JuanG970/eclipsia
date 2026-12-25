@@ -150,7 +150,7 @@ const place = (v: any) => !!v && typeof v === 'object' && Object.keys(v).length 
 const MOVES: Record<string, [string[], string[]]> = { move: [['u', 'x', 'y'], ['at']], undo: [['u'], ['at']], act: [['u', 'skill', 'x', 'y'], ['go', 'at']], item: [['u', 'uid', 'x', 'y'], ['go', 'at']], interact: [['u', 'x', 'y'], ['go', 'at']], wait: [['u', 'f'], ['at']], end: [[], ['at']], toss: [['u', 'who', 'x', 'y'], ['go', 'at']], brace: [['u'], []], snow: [[], ['u']] };
 const proper = (a: any) => {
   const m = a && typeof a === 'object' && !Array.isArray(a) && word(a.a) && Object.hasOwn(MOVES, a.a) ? MOVES[a.a] : null, l = m ? Object.keys(a).filter(k => k !== 'a') : []; if (!m || !m[0].every(k => l.includes(k))) return false;
-  return l.every(k => (m[0].includes(k) || m[1].includes(k)) && (k === 'go' ? place(a.go) : k === 'x' || k === 'y' || k === 'f' ? spot(a[k]) : word(a[k])));
+  return l.every(k => (m[0].includes(k) || m[1].includes(k)) && (k === 'go' ? place(a.go) : k === 'x' || k === 'y' || k === 'f' ? spot(a[k]) : k === 'at' ? typeof a.at === 'string' && /^[\w/]{1,40}$/.test(a.at) : word(a[k])));
 };
 const moves = (t: unknown) => { if (typeof t !== 'string' || t.length > 9000) return false; try { const l = JSON.parse(t); return Array.isArray(l) && l.length < 250 && l.every(proper); } catch { return false; } };
 /** A day in the village begins at six in the morning, Mexico City time: the night before still counts as the same evening. */

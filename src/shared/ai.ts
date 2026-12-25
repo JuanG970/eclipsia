@@ -1,6 +1,7 @@
 import { act, alive, area, breakProp, canStop, conducts, Ctx, dropStatus, addStatus, endPhase, forecast, has, healAmount, hurt, inRange, maxHp, moveRange, moveUnit, num, push, setTile, skillOf, startPhase, stats, targetsOf, tickSurfaces, validAct, weapon } from './combat';
 import { ENEMIES } from './content';
 import { bossTurn, dazedNote, follow, remark } from './content/bosses';
+import { bang, count, handBack, HOT, scorch } from './content/hot';
 import { fallWorth, harmless, ownTurn, returning } from './content/tricks';
 import { at, DIRS, dirTo, dist, flood, key, walkable } from './grid';
 import type { Pt, Telegraph, Unit } from './types';
@@ -141,7 +142,7 @@ export function runUnit(c: Ctx, u: Unit) {
 }
 export function enemyPhase(c: Ctx, over: () => boolean) {
   const b = c.battle!;
-  resolveTelegraphs(c); if (over()) return;
+  count(c); resolveTelegraphs(c); if (over()) return;
   startPhase(c, 1); if (over()) return; returning(c);
   for (const u of c.units.filter(o => o.team === 1).sort((a, z) => (a.boss ? 1 : 0) - (z.boss ? 1 : 0))) {
     if (!alive(u) || !c.units.includes(u)) continue;
@@ -149,7 +150,7 @@ export function enemyPhase(c: Ctx, over: () => boolean) {
     if (u.flags?.late) { u.flags.late = 0; u.moved = u.acted = true; continue; }
     if (u.flags?.dazed) { u.flags.dazed = 0; u.moved = u.acted = true; c.ev.push({ e: 'float', u: u.id, text: dazedNote(u), color: '#ffe08a' }); continue; }
     if (u.flags?.asleep) { u.moved = u.acted = true; continue; }
-    if (u.boss) bossTurn(c, u); if (ownTurn(c, u)) { if (over()) return; continue; }
+    if (u.boss) bossTurn(c, u); if (handBack(c, u) || ownTurn(c, u)) { if (over()) return; continue; }
     const seen = c.ev.length; runUnit(c, u); if (over()) return; if (u.boss) follow(c);
     if (alive(u)) unstick(c, u, c.ev.slice(seen).some(e => e.e === 'act'));
     if (u.boss && b.turn % 2 === 0 && u.phase2 && alive(u)) { u.acted = u.moved = false; runUnit(c, u); if (over()) return; }
@@ -165,11 +166,11 @@ export function unstick(c: Ctx, u: Unit, acted: boolean) {
   f.lost = 0; u.x = spot.x; u.y = spot.y; c.ev.push({ e: 'move', u: u.id, path: [{ x: u.x, y: u.y }], f: u.f });
 }
 /** What a marked tile does to somebody who is still standing on it, before any shield. */
-export function blow(c: Ctx, t: Telegraph, u: Unit) { const s = stats(u, c), raw = t.dmg * (1 + 0.1 * Math.max(0, c.battle!.turn - 7)); return Math.round(Math.max(3, raw * 0.4, raw - Math.floor((t.el ? s.res : s.def) / 2))); }
+export function blow(c: Ctx, t: Telegraph, u: Unit) { if (t.by === HOT) return scorch(t, u, c.battle?.hot); const s = stats(u, c), raw = t.dmg * (1 + 0.1 * Math.max(0, c.battle!.turn - 7)); return Math.round(Math.max(3, raw * 0.4, raw - Math.floor((t.el ? s.res : s.def) / 2))); }
 function resolveTelegraphs(c: Ctx) {
   const b = c.battle!, l = b.tele; if (!l.length) return; b.tele = []; c.ev.push({ e: 'tele', list: [] });
   for (const t of l) {
-    const by = c.units.find(u => u.id === t.by); if (!by) continue;
+    if (t.by === HOT) { bang(c, t); continue; } const by = c.units.find(u => u.id === t.by); if (!by) continue;
     c.ev.push({ e: 'banner', text: t.name, kind: 'small' }); for (const p of t.tiles) c.ev.push({ e: 'fx', k: 'tele:' + (t.el || ''), x: p.x, y: p.y }); c.ev.push({ e: 'shake', n: 6 });
     const set = new Set(t.tiles.map(p => key(p.x, p.y)));
     for (const u of [...c.units]) if ((u.team === 0 || (t.all && u !== by)) && alive(u) && set.has(key(u.x, u.y))) { hurt(c, u, blow(c, t, u), { src: by, el: t.el }); if (t.push && alive(u)) push(c, u, dirTo(by, u), t.push, by); if (t.st) addStatus(c, u, t.st, 2); }

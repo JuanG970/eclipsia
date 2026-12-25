@@ -15,7 +15,7 @@ export const btn = (l: string, f: () => void, cls = 'n', o: any = {}) => h('butt
 /** What this pair calls one of their moves for two. */
 export const moveName = (id: string) => G.s?.meta.names?.[id] || DUOS[id].name;
 /** The first village of the first run. Only what it takes to get going; the rest shows up at the next one. */
-export const novice = () => G.s!.meta.runs <= 1 && run()?.area === 0;
+export const novice = () => (G.s!.meta.runs <= 1 || !!G.s!.meta.green) && run()?.area === 0;
 /** Is there somebody here to trade with? */
 export const market = () => { const r = run(); return !!r && (r.place === 'refuge' || r.scene.npcs.some(n => n.role === 'shop')); };
 export const profName = (u: Unit) => (u.team ? '' : PROFS[u.prof]?.name || '');

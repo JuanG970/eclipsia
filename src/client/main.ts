@@ -19,6 +19,7 @@ import { market, who } from './ui/bits';
 import { dailyOver, watching } from './ui/daily';
 import { namingTick } from './ui/naming';
 import { five, fiveUp } from './ui/five';
+import { pressing } from '../shared/content/hot';
 import story from '../shared/content/story.json';
 import { act, bossBar, drawHud, edges, facePad, lifeBars, showAim } from './ui/hud';
 import { bindActs, chat, defaultQuality, hearthUpd, eventPrompt, picks, redrawAll, shop, watchChat, watchQuit } from './ui/panels';
@@ -75,7 +76,7 @@ bindActs(() => goHome()); Object.assign(keys, { menu: () => act.menu(), chat: ()
 /** Keeps the phone awake by the fire, and anywhere else until nobody has touched it for a while. */
 let since = Date.now(), quiet = false; for (const e of ['pointerdown', 'keydown']) document.addEventListener(e, () => { G.touched = Date.now(); if (quiet) { quiet = false; link?.idle?.(false); } }, { passive: true, capture: true });
 /** Is the other one waiting for something that only this phone can do? */
-const owed = () => { const s = G.s, r = run(); if (!s || !r || G.solo || !online(1 - G.you)) return false; const b = r.battle; if (b) return b.phase === 0 && !D.busy && r.units.some(u => u.team === 0 && u.owner === G.you && !u.down && !u.acted); return r.prompt ? !r.prompt.duel && !r.prompt.votes[G.you] : r.pending.some(p => p.due && p.player === G.you); };
+const owed = () => { const s = G.s, r = run(); if (!s || !r || G.solo || !online(1 - G.you)) return false; const b = r.battle; if (b) return b.phase === 0 && !D.busy && (pressing(r)?.owner === G.you || r.units.some(u => u.team === 0 && u.owner === G.you && !u.down && !u.acted)); return r.prompt ? !r.prompt.duel && !r.prompt.votes[G.you] : r.pending.some(p => p.due && p.player === G.you); };
 /** A phone left on the table with its screen on counts as one that has been put away, so the other one is never stuck waiting for it. */
 setInterval(() => { if (!owed()) since = Date.now(); else if (!quiet && !document.hidden && Date.now() - Math.max(since, G.touched) > (run()?.battle ? 80_000 : 150_000)) { quiet = true; link?.idle?.(true); } }, 5000);
 async function awake() { const r = run(), want = !!r && !document.hidden && (document.body.classList.contains('hogar') || Date.now() - G.touched < 240_000); try { if (want && !wake) { wake = await (navigator as any).wakeLock?.request('screen'); wake?.addEventListener('release', () => { wake = null; }); } else if (!want && wake) { await wake.release(); wake = null; } } catch { /* not allowed in low power mode */ if (want && r!.stats.rooms > 1 && !cfg.seen.sueno) { cfg.seen.sueno = 1; saveCfg(); toast('Your phone is saving battery and may lock its screen. Everything is saved', 'moon'); } } }

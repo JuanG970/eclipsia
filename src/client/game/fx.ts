@@ -51,6 +51,15 @@ export async function snowball(w: World, a: Pt, t: UnitViewLike, hit: boolean) {
   w.parts.burst(q.x, q.y, q.z, hit ? 26 : 12, 0xffffff, { speed: 1.9, up: 1.8, grav: 5, life: 0.6, size: 0.09 }); if (!hit) return;
   const cap = new THREE.Mesh(new THREE.IcosahedronGeometry(0.2), new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x8899bb, transparent: true })); live(w, cap, 3.2, k => { cap.position.copy(t.root.position); cap.position.y += 1.42 * t.big; cap.scale.set(1.15, 0.42 * (1 - k * 0.5), 1.15); (cap.material as THREE.MeshLambertMaterial).opacity = k > 0.8 ? (1 - k) * 5 : 1; }); cap.renderOrder = 0;
 }
+/** A present on its way to somebody who may not want it. */
+export async function present(w: World, a: Pt, t: UnitViewLike) {
+  const g = new THREE.Group(), box = (x: number, y: number, z: number, c: number, py = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(x, y, z), new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: 0.3 })); m.position.y = py; g.add(m); };
+  box(0.34, 0.28, 0.34, 0xd8343c); box(0.36, 0.3, 0.08, 0xffd76a); box(0.08, 0.3, 0.36, 0xffd76a); box(0.16, 0.08, 0.16, 0xffe9a0, 0.18); let on = true; const p = at3(w, a, 1.2), q = at3(w, t, 1.1 * t.big), n = p.distanceTo(q); w.addDyn(g, () => on);
+  await tween(Math.max(0.32, n / 7), k => { g.position.lerpVectors(p, q, k); g.position.y += Math.sin(k * Math.PI) * (0.8 + n * 0.16); g.rotation.x += 0.22; g.rotation.z += 0.12; w.parts.add({ x: g.position.x, y: g.position.y, z: g.position.z, max: 0.3, size: 0.06, r: 1.5, g: 1, b: 0.35 }); });
+  on = false; for (const m of g.children as THREE.Mesh[]) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); }
+}
+/** Paper and ribbon everywhere. */
+export function bang(w: World, p: Pt) { boom(w, p); const q = at3(w, p, 0.6); for (const c of [0xff4a50, 0x58d080, 0xffd76a, 0xf4f0ff]) w.parts.burst(q.x, q.y, q.z, 18, c, { speed: 3.4, up: 4.6, grav: 5, life: 1.3, size: 0.1 }); }
 interface UnitViewLike extends Pt { root: THREE.Object3D; big: number }
 /** What an element does to a tile when it hits. */
 export function hitFx(w: World, p: Pt, el?: string) {

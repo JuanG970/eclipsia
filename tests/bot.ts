@@ -1,3 +1,4 @@
+import { catchers, holder, HOPS } from '../src/shared/content/hot';
 import { writeFileSync } from 'node:fs';
 import { Session, newCampaign } from '../src/shared/session';
 import { plan, sealTiles } from '../src/shared/ai';
@@ -31,7 +32,7 @@ export function playRun(seed: number, o: { solo?: boolean; diff?: number; profs?
     if (run.battle) {
       const b = run.battle; if (cur !== b) { cur = b; acts = 0; battles.push({ area: run.area, kind: b.kind, obj: b.obj.k, turns: 1, acts: 0, downs: 0, hp: 0 }); }
       const rec = battles[battles.length - 1]; rec.turns = b.turn; if (b.turn > 40) { if (process.env.STALL) writeFileSync(process.env.STALL + seed + '.json', JSON.stringify(camp)); errors.push('battle too long ' + b.obj.k + ' ' + run.units.filter(u => u.team).map(u => u.prof + u.hp)); break; }
-      const u = run.units.find(z => z.team === 0 && alive(z) && !z.acted); if (!u) { errors.push('stuck'); break; } acts++; rec.acts = acts;
+      if (relay(s, act)) continue; const u = run.units.find(z => z.team === 0 && alive(z) && !z.acted); if (!u) { if (b.hot && !b.ended.length) { act(holder(s.ctx())!.owner, { a: 'end' }); continue; } errors.push('stuck'); break; } acts++; rec.acts = acts;
       botUnit(s, u, act); rec.downs = Math.max(rec.downs, b.downs); rec.hp = Math.round(100 * run.units.filter(z => z.team === 0).reduce((q, z) => q + z.hp, 0) / run.units.filter(z => z.team === 0).reduce((q, z) => q + z.base.hp, 0)); continue;
     }
     // equip anything that completes sets, spend gold
@@ -58,6 +59,11 @@ function nextRoom(s: Session): string | null {
   const cur = run.room, seen = new Map<string, string | null>([[cur, null]]), q = [cur]; let boss: string | null = null, tgt: string | null = null;
   while (q.length) { const id = q.shift()!, n = s.node(id)!; if (id !== cur && !n.visited) { if (n.kind === 'boss') boss ??= id; else { tgt = id; break; } continue; } for (const l of n.links) if (!seen.has(l)) { seen.set(l, id); q.push(l); } }
   let t = tgt || boss; if (!t) return null; while (seen.get(t) !== cur) t = seen.get(t)!; return t;
+}
+/** A present that ticks: once it is about to go off, it goes to whichever enemy has the most company. True when it changed hands. */
+export function relay(s: Session, act: any): boolean {
+  const c = s.ctx(), h = c.battle?.hot, u = holder(c); if (!h || h.n > 1 || !u || u.team || h.done?.includes(u.id)) return false; const near = (o: Unit) => c.units.filter(q => alive(q) && dist(q, o) <= 1).reduce((n, q) => n + (q.team ? 2 : -1), 0), l = catchers(c, u), foe = l.filter(o => o.team).sort((a, b) => near(b) - near(a))[0];
+  const mate = l.find(o => !o.team && !h.done?.includes(o.id) && catchers(c, o).some(q => q.team && near(q) > 0)); if (foe && near(foe) > 0 && !(mate && (h.hops || 0) < HOPS)) return !act(u.owner, { a: 'hand', u: u.id, to: foe.id }); return !!mate && !act(u.owner, { a: 'hand', u: u.id, to: mate.id });
 }
 export function botUnit(s: Session, u: Unit, act: any) {
   const run = s.run, c = s.ctx(), b = run.battle!, p = u.owner;

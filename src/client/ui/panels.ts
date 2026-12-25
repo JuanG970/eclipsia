@@ -90,7 +90,7 @@ let taking = '';
 function wearer(b: HTMLElement, p: Pending, o: Pending['options'][0]) {
   if (o.k === 'skill') { swapper(b, p, o); return; }
   const it = { uid: '', id: o.v } as Item, d = ITEMS[o.v], us = run()!.units.filter(q => q.team === 0 && (q.owner === p.player || G.solo)).sort((x, y) => worth(y, it) - worth(x, it)), go = (to?: string) => { taking = ''; settled(); G.send({ a: 'pick', id: p.id, opt: o.id, to }); sfx(to ? 'equipa' : 'confirma'); };
-  b.append(h('div.cab', null, icon(d.icon, 46), h('div', null, h('h3', { style: d.set ? `color:${SETS[d.set].color}` : '' }, d.name), h('small', null, 'Who puts it on?'))), h('div.columna.quienes', null, us.map((u, i) => h('button.boton.n' + (!i && worth(u, it) > 0.5 ? '.mejor' : ''), { onclick: () => go(u.id), 'data-k': 'w' + u.id }, face(u, 1.5), h('span', null, h('b', null, u.name), deltaRow(u, it)))), btn('In the bag, for later', () => go(), 'gris'), btn('Back', () => { taking = ''; redraw('eleccion'); }, 'gris')));
+  b.append(h('div.cab', null, icon(d.icon, 46), h('div', null, h('h3', { style: d.set ? `color:${SETS[d.set].color}` : '' }, d.name), h('small', null, 'Who puts it on?'))), h('div.columna.quienes', null, us.map((u, i) => h('button.boton.n' + (!i && worth(u, it) > 0.5 ? '.mejor' : ''), { onclick: () => go(u.id), 'data-k': 'w' + u.id }, face(u, 1.5), h('span', null, h('b', null, u.name), deltaRow(u, it, novice())))), btn('In the bag, for later', () => go(), 'gris'), btn('Back', () => { taking = ''; redraw('eleccion'); }, 'gris')));
 }
 /** A fifth skill needs somebody to make room for it. */
 function swapper(b: HTMLElement, p: Pending, o: Pending['options'][0]) {

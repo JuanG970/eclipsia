@@ -220,8 +220,10 @@ body:has(.velo) #toasts{top:calc(var(--st) + 4px)}@media (max-height:500px) and 
 @media (max-height:700px) and (orientation:portrait){.consejo{bottom:auto;top:calc(var(--st) + 60px);left:58px;right:58px;transform:none;width:auto;font-size:15px;line-height:1.15;padding:7px 32px 7px 8px;gap:6px;animation:none}.consejo .cerrar{right:-6px}body:has(#jefe:not([hidden])) .consejo{top:calc(var(--je,124px) + 6px)}}
 @media (max-height:520px) and (orientation:landscape){.chip .reto{left:auto;right:-7px;top:-6px;font-size:0;gap:0;padding:0 1px}}
 @media (max-width:360px){.lugares .accion i{font-size:13.5px}}
+@media (max-width:500px){.lugares:has(>:nth-child(4)) .accion span{font-size:16px}.lugares:has(>:nth-child(5)) .accion span{font-size:14px}}
 .numeros summary{padding:8px 2px;font:19px/1 var(--tit);color:var(--azul)}#abajo:has(>.info)~* .consejo,body:has(#abajo>.info) .consejo{opacity:0;pointer-events:none}button.sala{pointer-events:auto;color:inherit}button.sala:active{filter:brightness(1.4)}
 @media (max-height:640px){#abajo:has(>.info)>.orden,#abajo:has(>.info)>.juego{display:none}}
+@media (max-height:600px) and (orientation:portrait){.duos:has(.duo+.duo) .duo canvas{display:none}.duo+.duo b,.duo:has(+.duo) b{font-size:16px;white-space:nowrap}}
 @media (max-width:360px){.duos{flex-direction:column;gap:4px}.duo{min-height:40px}.duo+.duo b,.duo:has(+.duo) b{font-size:20px}.fila>.boton{white-space:normal;line-height:.95;font-size:19px}}
 #jefe small:not(:empty){display:inline-block;background:#0a0818c8;padding:1px 9px 2px;border-radius:9px;line-height:1.15}#jefe small .ico{vertical-align:-3px}.papel.larga{width:auto;max-width:100%;height:calc(var(--vh,100dvh) - 190px)}.tira{display:flex;justify-content:center;margin:0 0 8px}.chip .secreto{top:auto;bottom:-4px;border-color:#b98af0;width:18px;justify-content:center;padding:0}.visor .broma{filter:drop-shadow(1px 0 0 #fff8) drop-shadow(-1px 0 0 #fff8) drop-shadow(0 1px 0 #fff8) drop-shadow(0 -1px 0 #fff8)}
 .cinta.strike b{font-size:54px;color:#ffe07a}.cinta.secret b{font-size:34px;color:#d9b8ff}
@@ -288,3 +290,8 @@ i.cosa,i.ecos-n{display:flex;align-items:center;justify-content:center;width:60p
 @media (max-height:520px) and (orientation:landscape){#jefe{right:auto;width:min(400px,calc(100vw - var(--sl) - var(--sr) - 130px))}}
 @media (max-height:520px) and (orientation:landscape){.cinta.win{left:46%;right:0;width:auto;transform:none}}
 @media (max-height:520px) and (orientation:landscape){.choca{left:78%;bottom:8px}}
+/* a present that ticks */
+.tag .tictac{position:absolute;left:50%;bottom:calc(100% - 4px);margin-left:-20px;width:40px;display:flex;align-items:center;justify-content:center;gap:1px;animation:pulso .5s infinite alternate}.tag .tictac b{font:24px/1 var(--tit);color:#ffe07a;text-shadow:0 0 3px #000,0 2px 0 #000}.tag .tictac.ya{animation-duration:.18s}.tag .tictac.ya b{color:#ff8a70}
+.tag:has(.tictac){z-index:3}.globo{z-index:4}
+.regalazo{display:flex;align-items:center;gap:7px;padding:5px 8px;margin-bottom:6px;background:#120d24ee;border:2px solid #ffd76a80}.regalazo.ya{border-color:#ff7a60}.regalazo>.ico{flex:none}.regalazo p{flex:1;min-width:0;margin:0;font-size:16px;line-height:1.05}.regalazo p b{display:block;color:#ffe07a}.regalazo.ya p b{color:#ff9c84}.regalazo p small{opacity:.85}
+.catch{position:relative;flex:none;width:50px;height:50px;padding:2px 0 0;display:grid;justify-items:center;align-content:center;border:2px solid #6b5ab0;background:#241b48}.catch.malo{border-color:#c0443c;background:#4a1620}.catch small{font-size:13px;line-height:1;max-width:46px;overflow:hidden;white-space:nowrap}.catch .vida{display:flex;align-items:center;gap:2px;color:#ff9c8a}.catch.malo{height:58px}.catch.malo canvas{height:24px;width:auto}.golpes .consejo{color:#ffe3a0}.regalazo.suyo .boton{min-height:40px;font-size:17px;padding:0 10px}.catch>.mal{position:absolute;right:-5px;top:-6px}

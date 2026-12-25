@@ -4,7 +4,7 @@ import type { Rng } from './rng';
 import { fallNote, fell, harmless, leadGuard, leadHit, leadMove, manners, struck } from './content/tricks';
 import type { Battle, Element, Ev, GameMap, Pt, SetBonus, SkillDef, Slot, Stat, Stats, Status, StatusId, Tile, TwistDef, Unit } from './types';
 
-export interface Ctx { map: GameMap; units: Unit[]; battle: Battle | null; rng: Rng; ev: Ev[]; /** how full the shared gauge is */ spark?: number; /** how hard the scenery hits enemies here */ rough?: number; loot?: (kind: string, u: Unit, x: number, y: number) => void; gold?: (n: number) => number; /** somebody left with their purse */ onFlee?: (u: Unit, gold: number) => void; onHurt?: (u: Unit, n: number, src: Unit | null) => void; onHelp?: (kind: 'pass' | 'crack' | 'heal' | 'pinz' | 'own' | 'push' | 'up' | 'broke', by: Unit, n: number) => void; onKill?: (killer: Unit | null, dead: Unit, how: string) => void }
+export interface Ctx { map: GameMap; units: Unit[]; battle: Battle | null; rng: Rng; ev: Ev[]; /** how full the shared gauge is */ spark?: number; /** how hard the scenery hits enemies here */ rough?: number; loot?: (kind: string, u: Unit, x: number, y: number) => void; gold?: (n: number) => number; /** somebody left with their purse */ onFlee?: (u: Unit, gold: number) => void; onHurt?: (u: Unit, n: number, src: Unit | null) => void; onHelp?: (kind: 'pass' | 'crack' | 'gift' | 'heal' | 'pinz' | 'own' | 'push' | 'up' | 'broke', by: Unit, n: number) => void; onKill?: (killer: Unit | null, dead: Unit, how: string) => void }
 export type FullStats = Stats & { crit: number; eva: number; dmg: number; critMult: number; el?: Element; flags: Set<string>; heal: number };
 
 export const has = (u: Unit, id: StatusId) => u.st.find(s => s.id === id);

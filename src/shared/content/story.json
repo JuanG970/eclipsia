@@ -1207,7 +1207,10 @@
         "Placeholder."
       ]
     },
-    "blame": {
+    "hot": {"name": "Sample name.", "title": "Sample title.", "sub": "Sample sub {who}.", "again": "Sample again {who}.", "roll": "Sample roll.", "soon": "Sample soon.", "now": "Sample now.", "boomBy": "Sample boomBy.", "from": "Sample from {who}.", "kept": "Sample kept {who}.", "to2": "Sample to2.", "has": "Sample has {who}.", "mine": "Sample mine.", "here": ["Sample here."], "passed": ["Sample passed.", "Sample passed.", "Sample passed {n}."], "to": "Sample to.", "none": "Sample none.", "wait": "Sample wait {who}.", "thrown": "Sample thrown {who}.", "tip": "Sample tip.", "dud": "Sample dud.", "award": ["Sample award.", "Sample award.", "Sample award {n}."], "friend": ["Sample friend."], "foe": ["Sample foe."], "back": ["Sample back."], "boom": ["Sample boom."]},
+  "next": {"feather": "Sample feather.", "spark": "Sample spark.", "potion": "Sample potion {n}."},
+  "carry": {"title": "Sample question", "mine": "I did, {b}", "yours": "{b} did", "theirs": "Both", "both": "Sample: both said it.", "cross": "Sample: each said the other.", "agree": "Sample: {a} it was, says {b}.", "noble": "Sample: {a} says both, {b} doesn’t.", "sneaky": "Sample: {a} says both, {b} says {a}.", "theirs2": "Sample: together.", "wait": "Sample wait for {b}."},
+  "blame": {
       "title": "Sample question",
       "wait": "Sample wait for {b}.",
       "mine": "Mine",

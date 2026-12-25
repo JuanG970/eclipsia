@@ -1,3 +1,4 @@
+import { HOT } from './content/hot';
 import { CHALLENGES, CONDS, DARES, ENEMIES, HATS, ITEMS, KEEPS, ODDS, PRIZES, PROFS, REACTIONS, ROADS, SETS, SKILLS, SPECIES, TRAITS, TWISTS, VOWS } from './content';
 import { at, haven } from './grid';
 import events from './content/events.json';
@@ -34,7 +35,7 @@ export function mend(c: Campaign): string[] {
   const b = r.battle; if (b) {
     if (b.lead && !LEADS[b.lead.k]) { out.push('veteran ' + b.lead.k); delete b.lead; } if (b.lead?.it && !item(b.lead.it)) { out.push('stolen ' + b.lead.it.id); delete b.lead.it; }
     if (b.cond && !CONDS[b.cond]) { out.push('weather ' + b.cond); delete b.cond; } if (b.challenge && !CHALLENGES[b.challenge.id]) { out.push('challenge ' + b.challenge.id); delete b.challenge; }
-    if (b.odd && !ODDS[b.odd]) delete b.odd; if (b.coming) { b.coming = b.coming.filter(q => at(r.scene.map, q.x, q.y)); if (!b.coming.length) delete b.coming; }
+    if (b.hot && b.hot.u && !r.units.some(u => u.id === b.hot!.u)) { b.tele = b.tele.filter(t => t.by !== HOT); delete b.hot; } if (b.odd && !ODDS[b.odd]) delete b.odd; if (b.coming) { b.coming = b.coming.filter(q => at(r.scene.map, q.x, q.y)); if (!b.coming.length) delete b.coming; }
     if (b.back) b.back = keep(b.back, q => !!ENEMIES[q.id], 'reflection');
     if (!OBJ.includes(b.obj?.k) || (b.obj.k === 'boss' && !r.units.some(u => u.id === (b.obj as any).id)) || (b.obj.k === 'escape' && !haven(r.scene.map, b.obj).length)) { out.push('goal ' + b.obj?.k); b.obj = { k: 'rout' }; }
   }
