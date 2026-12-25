@@ -138,7 +138,7 @@ export class Rooms {
       let code = String(m.code || '').toUpperCase().replace(/[^A-Z]/g, ''); if (code.length !== 5) return err('The code is 5 letters'); let r = this.get(code); if (!r) return err('That room doesn’t exist');
       const o = m.own, own = o && typeof o === 'object' && typeof o.code === 'string' && /^[A-Z]{5}$/.test(o.code) && typeof o.token === 'string' && o.token ? { code: o.code as string, token: o.token.slice(0, 64) as string } : undefined, on = r.c.to, next = on && this.get(on.code);
       // an old link to a room that both of them left for another one: whoever shows a key to either of them gets their seat there
-      if (next) { const k = r.c.players.findIndex(p => p && p.token === m.token), had = k >= 0 ? next.c.players[on.flip ? 1 - k : k]?.token : own?.code === on.code ? own.token : undefined; m = { ...m, token: had, claim: undefined }; r = next; code = on.code; }
+      if (next) { const k = r.c.players.findIndex(p => p && p.token === m.token), had = k >= 0 ? next.c.players[on.flip ? 1 - k : k]?.token : own?.code === on.code && next.c.players.some(p => p?.token === own.token) ? own.token : undefined; if (!had) return err('They’ve moved to another room. Ask them for the new link'); /* without a key, not even its code */ m = { ...m, token: had, claim: undefined }; r = next; code = on.code; }
       const ps = r.c.players; let i = m.token ? ps.findIndex(p => p && p.token === m.token) : -1;
       // somebody with another name sat down here while this phone was asleep: whoever had the seat first gets it back
       if (i < 0 && m.token) { i = ps.findIndex(p => p && p.old === mark(m.token)); if (i >= 0) { const p = ps[i]!; p.old = undefined; p.token = tok(); if (name) p.name = name; } }
