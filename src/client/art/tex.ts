@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Pix } from './pix';
-import { person, FRAMES, FW, FH, FOOT, CX, UP, Dress, Frame } from './people';
+import { person, FRAMES, FW, FH, FOOT, CX, UP, Dress, Frame, ON_FACE } from './people';
 import { beast, beastSize } from './beasts';
 import { TOPS, TS, tileSide, tileTop } from './scenery';
 import { ITEMS, SETS } from '../../shared/content';
@@ -21,7 +21,7 @@ export function dressOf(u: Partial<Unit> & Partial<Npc>): { key: string; dress?:
   const fl = (u as Unit).flakes || 0; if (u.snow || fl > 2) { const d = dressOf({ ...u, snow: undefined, flakes: undefined }); return { ...d, key: 'snow|' + d.key, snow: true }; }
   if (u.sprite?.startsWith('h:')) { const [, pr, sp, c] = u.sprite.split(':'), n = +c; const d: Dress = u.look ? { look: u.look, prof: pr, weapon: ENEMY_WEAPON[pr], metal: '#b8dcff', big: night.heads } /* somebody we know */ : { look: { species: sp, skin: n % 5, hair: (n * 3) % 8, hairColor: n % 8, c1: 7, c2: n % 10 }, prof: pr, weapon: ENEMY_WEAPON[pr], metal: '#c87a6a', big: night.heads }; return { key: u.sprite + (u.look ? '|' + Object.values(u.look).join() : '') + (night.heads ? '|B' : ''), dress: d }; }
   const own = u.sprite || COMP_ART[(u as Unit).comp || '']; if (own) return { key: own, beast: own };
-  const on = fl > 1 ? 'snowman' : (u as Unit).boot ? 'boot' : (u as Unit).silly, L = on === 'beard' || on === 'moustache' ? { ...u.look!, hat: `${u.look!.hat || ''}+${on}` } : on ? { ...u.look!, hat: on } : u.look!, w = u.gear?.weapon ? ITEMS[u.gear.weapon.id] : null, wi = w ? w.icon : u.gear ? 'dagger' : '', metal = w?.set ? SETS[w.set].color : undefined;
+  const on = fl > 1 ? 'snowman' : (u as Unit).boot ? 'boot' : (u as Unit).silly, L = on && ON_FACE[on] ? { ...u.look!, hat: `${u.look!.hat || ''}+${on}` } : on ? { ...u.look!, hat: on } : u.look!, w = u.gear?.weapon ? ITEMS[u.gear.weapon.id] : null, wi = w ? w.icon : u.gear ? 'dagger' : '', metal = w?.set ? SETS[w.set].color : undefined;
   return { key: ['p', u.prof, L.species, L.skin, L.hair, L.hairColor, L.c1, L.c2, wi, metal || '', L.hat || '', night.heads ? 'B' : ''].join('|'), dress: { look: L, prof: u.prof!, weapon: wi, metal, big: night.heads } };
 }
 /** The same person without anything on their head. Animals and those who wear nothing give nothing. */

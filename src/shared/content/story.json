@@ -645,6 +645,7 @@
     "Placeholder defeat."
   ],
   "together": {
+  "treat": {"name": "Treat", "title": "A treat for {b}", "how": "Sample rules.", "hold": "Hold", "wait": "Wait", "again": "One each", "good": {"own": "Sample.", "to": "Sample.", "say": ["Sample line."]}, "low": {"own": "Sample.", "to": "Sample.", "say": ["Sample line."]}, "high": {"wear": "sample", "own": "Sample.", "to": "Sample.", "say": ["Sample line."]}},
   "out": {"boss_a": ["Sample line about the first guardian.", "Sample line about meeting it again."], "boss_b": ["Sample line about the second guardian.", "Sample line about meeting it again."], "bye": "Sample line."},
     "snow": {
       "hit": [
@@ -705,6 +706,8 @@
       "none": "A tie."
     },
     "replies": {
+      "treat": {"title": "Sample question", "options": [{"text": "Answer 1", "say": ["Sample answer."], "back": ["Sample comeback."]}, {"text": "Answer 2", "say": ["Sample answer."], "back": ["Sample comeback."]}]},
+      "spoilt": {"title": "Sample question", "options": [{"text": "Answer 1", "say": ["Sample answer."], "back": ["Sample comeback."]}, {"text": "Answer 2", "say": ["Sample answer."], "back": ["Sample comeback."]}]},
       "told": {
         "title": "Sample question",
         "options": [

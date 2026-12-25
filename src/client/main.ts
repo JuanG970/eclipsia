@@ -13,6 +13,7 @@ import { Handlers, Link, Local, Online, soloSave } from './net';
 import { World } from './render/world';
 import { refugeScene } from '../shared/mapgen';
 import { fishing, fishingOpen, fishTick } from './ui/fish';
+import { treatOpen, treatTick } from './ui/treat';
 import { close as closeDuel, duelTick } from './ui/duel';
 import { market, who } from './ui/bits';
 import { namingTick } from './ui/naming';
@@ -29,7 +30,7 @@ import { hints } from './ui/hints';
 const $i = (id: string) => document.getElementById(id)!, w = (G.world = new World($i('mundo'))), D = new Director(); let link: Link | null = null, stage = '';
 w.autoQuality = cfg.quality < 0; w.setQuality(cfg.quality < 0 ? defaultQuality() : cfg.quality); w.tilt = cfg.tilt; applyCrt();
 const pans = bindInput(w, () => cineOpen() || winOpen() || !run()); let spin = 0;
-w.onFrame = dt => { tick(dt); X.frame(dt); updateTags(dt); bossBar(); lifeBars(); facePad(); fishTick(); edges(); pans(dt); w.lazy = document.body.classList.contains('hogar') || (!!run() && !D.busy && Date.now() - G.touched > 30_000); /* nobody is looking that closely */ if (!run() || document.body.classList.contains('hogar')) { spin += dt; w.yaw = w.yawT = (run() ? w.yawT : 0) + (run() ? 0 : Math.sin(spin * 0.05) * 0.35); } };
+w.onFrame = dt => { tick(dt); X.frame(dt); updateTags(dt); bossBar(); lifeBars(); facePad(); fishTick(); treatTick(); edges(); pans(dt); w.lazy = document.body.classList.contains('hogar') || (!!run() && !D.busy && Date.now() - G.touched > 30_000); /* nobody is looking that closely */ if (!run() || document.body.classList.contains('hogar')) { spin += dt; w.yaw = w.yawT = (run() ? w.yawT : 0) + (run() ? 0 : Math.sin(spin * 0.05) * 0.35); } };
 
 /** Behind the menus there is a quiet view of the village. */
 function backdrop() { const sc = refugeScene(0); clearTags(); w.setRoom(sc as any); w.zoom = w.zoomT = w.fitZoom() * 0.92; w.yawT = w.yaw = 0; music('nieve'); }
@@ -56,7 +57,7 @@ function refresh() {
   const s = G.s; if (!s || quitting) return; const settled = !D.block && !cineOpen();
   if (s.stage !== stage) { stage = s.stage; closeAll(); closeDuel(); if (stage !== 'end') dusk(); if (stage === 'run') { $i('sala').hidden = $i('portada').hidden = $i('final').hidden = true; } else if (stage === 'lobby') { $i('final').hidden = true; backdrop(); } }
   if (s.stage === 'lobby') { lobby(go); redrawAll(); $i('hud').hidden = true; return; } if (s.stage === 'end') { $i('hud').hidden = $i('portada').hidden = true; B.settle(false); if (dawn(refresh)) return; ending(go); redrawAll(); music(s.end!.win ? 'victoria' : 'derrota'); return; }
-  { const q = s.run?.prompt; if (q && (q.kind === 'travel' || q.kind === 'depart') && !q.votes[G.you] && asked !== q.id && !document.body.classList.contains('hogar')) { asked = q.id; if (wins.length || fishingOpen()) toast(`${who(q.by ?? 1 - G.you)} wants to go on`, 'boots'); sfx('ping'); } }
+  { const q = s.run?.prompt; if (q && (q.kind === 'travel' || q.kind === 'depart') && !q.votes[G.you] && asked !== q.id && !document.body.classList.contains('hogar')) { asked = q.id; if (wins.length || fishingOpen() || treatOpen()) toast(`${who(q.by ?? 1 - G.you)} wants to go on`, 'boots'); sfx('ping'); } }
   B.settle(settled); drawHud(); redrawAll(); watchChat(); hearthUpd?.(); if (settled) watchQuit(); if (!settled || D.busy) return;
   const r = s.run!; duelTick(); if (r.prompt && !r.prompt.duel && r.prompt.kind !== 'travel' && r.prompt.kind !== 'depart' && !winOpen('suceso')) eventPrompt();
   if (r.n === 1 && !r.area && r.place === 'refuge' && r.pending.some(p => p.kind === 'relic' && (p.player === G.you || G.solo)) && told() !== (G.code || 'solo')) { try { localStorage.setItem('eclipsia_told', G.code || 'solo'); } catch { return; } void cine(story.intro).then(refresh); return; } // the phone was reloaded in the middle of the beginning
