@@ -1,6 +1,7 @@
 import { sfx } from '../audio';
-import { cfg, G, run } from '../game/app';
+import { cfg, G, run, saveCfg } from '../game/app';
 import { gestures } from '../game/tags';
+import story from '../../shared/content/story.json';
 import { PRANKS } from '../../shared/session';
 import type { Ev } from '../../shared/types';
 import type { Spot } from '../render/world';
@@ -93,4 +94,6 @@ const names_ = () => G.s!.players.map(q => q?.hero?.name || q?.name).filter(Bool
 export function album(which: (q: Photo) => boolean, lines?: string[]): HTMLElement {
   const el = h('div.album', { hidden: true }), code = G.code; void photos().then(l => { const mine = l.filter(q => q.code === code && which(q)).reverse(); if (!mine.length) return; el.hidden = false; el.append(...mine.map(q => { const u = URL.createObjectURL(q.blob); return h('button', { onclick: () => { sfx('elige'); show(q); }, 'aria-label': q.title }, h('img', { src: u, alt: '', onload: () => URL.revokeObjectURL(u) })); })); if (lines && mine.length > 1) el.after(h('div.tira', null, btn('Make a photo strip', () => { sfx('objeto'); void strip([...mine].reverse(), lines); }, 'n'))); }); return el;
 }
-export const cameraButton = () => h('button.redondo', { onclick: () => G.send({ a: 'photo' }), 'aria-label': 'Take a picture', tip: 'A picture of the group', 'data-k': 'photo' }, icon('camera', 26));
+/** Somebody looks a way that they won't look for long. */
+export const sight = () => run()?.units.find(u => u.team === 0 && u.kind === 'hero' && !!u.silly && u.silly !== story.together.treat.high.wear);
+export const cameraButton = () => h('button.redondo' + (sight() && !cfg.seen.retrato && !G.solo ? '.pulso' : ''), { onclick: () => { cfg.seen.retrato = 1; saveCfg(); G.send({ a: 'photo' }); }, 'aria-label': 'Take a picture', tip: 'A picture of the group', 'data-k': 'photo' }, icon('camera', 26));

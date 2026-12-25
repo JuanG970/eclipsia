@@ -551,7 +551,7 @@ export class Session {
   /** What was said on the way in, until the fight begins. */
   private vowed?: (string | null)[];
   /** Three ways of saying yes for each of them. */
-  private brave(): string[][] { const l = this.rng.shuffle([...story.together.words]), b = (p: number) => (this.c.solo ? this.run.units.find(u => u.kind === 'comp')?.name : this.c.players[1 - p]?.name) || 'somebody'; return this.c.players.map((_, p) => l.slice(p * 3, p * 3 + 3).map(t => t.replace('{b}', b(p)))); }
+  private brave(): string[][] { const l = this.rng.shuffle(story.together.words.filter(t => this.c.meta.runs > 1 || !/remember/.test(t)) /* they haven't met yet */), b = (p: number) => (this.c.solo ? this.run.units.find(u => u.kind === 'comp')?.name : this.c.players[1 - p]?.name) || 'somebody'; return this.c.players.map((_, p) => l.slice(p * 3, p * 3 + 3).map(t => t.replace('{b}', b(p)))); }
   /** What there is to know before walking in on a guardian. */
   private readiness() { const r = this.run, us = r.units.filter(u => u.team === 0), low = us.filter(u => u.hp < maxHp(u) * 0.6), fire = r.floor!.rooms.some(n => this.burning(n) && n.seen && !n.shut); return low.length ? `${low.map(u => u.name).join(', ').replace(/, ([^,]*)$/, ' and $1')} ${low.length > 1 ? 'aren’t' : 'isn’t'} in great shape.${fire ? ' There’s still a campfire you haven’t used.' : ''}` : fire ? 'You’re in good shape, and there’s still a campfire you haven’t used. Once you go in, there’s no coming back out.' : 'Once you go in, there’s no coming back out until it’s over.'; }
   private burning(n: { id: string; kind: string }) { return n.kind === 'camp' && !this.run.flags['camp_' + this.run.area + '_' + n.id]; }
@@ -719,7 +719,8 @@ export class Session {
   /** After a fight, what the companions have learned goes on the ribbon that is already there. */
   giveXp(n: number, alone = false, won?: { sub?: string }) {
     const up = new Map<Unit, string[]>(); for (const u of this.run.units.filter(q => q.team === 0)) { u.xp += Math.round(n * (u.species === 'aureliano' ? 1.1 : 1)); while (u.xp >= 100) { u.xp -= 100; const own = this.levelUp(u, up.has(u), alone); up.set(u, [...(up.get(u) || []), ...(own ? [own] : [])]); } }
-    const own = [...up].filter(([u, l]) => u.kind === 'comp' || l.length).map(([u, l]) => `${u.name}, level ${u.lvl}${l.length ? `: ${l.join(', ')}` : ''}`); if (!own.length) return; if (won) won.sub = [won.sub, ...own].filter(Boolean).join('\n'); else this.ev.push({ e: 'banner', text: 'Level up!', sub: own.join('\n'), kind: 'level' });
+    const same = new Map<string, string[]>(); for (const [u, l] of up) if (u.kind === 'comp' || l.length) { const k = `, level ${u.lvl}${l.length ? `: ${l.join(', ')}` : ''}`; same.set(k, [...(same.get(k) || []), u.name]); }
+    const own = [...same].map(([k, n]) => (n.length > 1 ? `${n.slice(0, -1).join(', ')} and ${n.at(-1)}` : n[0]) + k); if (!own.length) return; if (won) won.sub = [won.sub, ...own].filter(Boolean).join('\n'); else this.ev.push({ e: 'banner', text: 'Level up!', sub: own.join('\n'), kind: 'level' });
   }
   /** Heroes get to choose, once: a second level at the same time makes them tougher and nothing else. Companions have ideas of their own, except every third level, and always when there is something bigger to look at. Returns what they went for. */
   private levelUp(u: Unit, again = false, alone = false): string | null {
@@ -978,7 +979,7 @@ export class Session {
       const far = ambush || intro ? null : farSide(sc, R), goals = ([['rout', 40], ['seals', 20], ['survive', 20], ['escape', far && this.c.meta.runs > 1 ? 20 : 0]] as const).filter(q => q[1] && q[0] !== r.last?.obj), k = ambush ? (was === 'rout' ? 'survive' : 'rout') : first && !T && done < 2 ? 'rout' : R.weighted(goals.map(q => ({ w: q[1], v: q[0] }))); // never the same thing twice in a row
       if (k === 'rout' && !intro) budget *= T ? 1.2 : first && done < 2 ? 0.8 : 1.1; /* the second fight of a first evening is still about hitting things */
       if (k === 'seals') b.obj = { k, total: SEALS }; else if (k === 'survive') { b.obj = { k, turns: 3 }; budget *= 0.75; } else if (k === 'escape' && far) { b.obj = { k, ...far }; budget *= 0.8; }
-      if (!r.road && R.chance(!T && done === 0 ? 0 : 0.45)) b.cond = R.pick(Object.keys(CONDS));
+      if (!r.road && R.chance(!T && done < (first ? 2 : 1) ? 0 : 0.45)) b.cond = R.pick(Object.keys(CONDS));
     } if (r.road && (kind !== 'fight' || R.chance(0.65))) b.cond = ROADS[r.road]?.cond;
     b.from = structuredClone(r.stats.by || {}); r.battle = b; const c = this.ctx(); r.units.forEach(u => { u.st = []; u.moved = u.acted = false; if (u.down) { u.down = false; u.hp = Math.max(1, Math.round(maxHp(u) * 0.3)); } });
     if (kind === 'boss') {

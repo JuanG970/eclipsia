@@ -9,6 +9,7 @@ import { cfg, G, online, run, saveCfg } from '../game/app';
 import { B } from '../game/battle';
 import { h, icon, wins } from './dom';
 import { moveName, novice, other, who } from './bits';
+import { sight } from './photo';
 import { cineOpen } from './show';
 /** Nothing of their own left to choose. */
 const free = () => !run()!.pending.some(p => p.kind !== 'dare' && (p.player === G.you || G.solo));
@@ -43,6 +44,7 @@ const T: [string, () => boolean, string | (() => string)][] = [
   ['abajo', () => !!run()!.battle && run()!.battle!.phase === 0 && !!run()!.units.find(u => u.kind === 'hero' && u.owner === G.you)?.down && !G.solo, 'You’re down, but you can still throw snowballs. Whoever you hit turns to face you.'],
   ['pesca', () => run()!.place === 'refuge' && !run()!.battle && (run()!.area > 0 || G.s!.meta.runs > 1), () => `There’s a fishing rod by the water in every refuge. Tap it${G.solo ? '.' : ' and see which of you lands the biggest one.'}`],
   ['regalo', () => !G.solo && run()!.place === 'refuge' && run()!.area > 0, 'You can wrap something from the bag as a present for the other player. It comes out better than it went in.'],
+  ['retrato', () => !G.solo && !run()!.battle && !run()!.prompt && run()!.scene.cleared && free() && !!sight(), () => `${sight()?.owner === G.you ? 'You' : who(other())} won’t look like this for long. The camera is up on the right.`],
   ['salidas', () => run()!.place === 'dungeon' && run()!.scene.exits.some(e => { const n = run()!.floor?.rooms.find(z => z.id === e.to); return !!n && !n.visited && detour(n); }) && run()!.scene.cleared && !run()!.battle && free(), 'Gold is the way on. Detours are side rooms with a bit more loot.'],
   ['conjunto', () => run()!.bag.filter(i => ITEMS[i.id]?.kind !== 'use').length > 1 && !run()!.battle && !run()!.prompt && run()!.scene.cleared, 'Check the bag. Glowing pieces are an upgrade for that character, and sets are worth far more together.'],
 ];
