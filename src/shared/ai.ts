@@ -1,6 +1,6 @@
 import { act, alive, area, breakProp, canStop, conducts, Ctx, dropStatus, addStatus, endPhase, forecast, has, healAmount, hurt, inRange, maxHp, moveRange, moveUnit, num, push, setTile, skillOf, startPhase, stats, targetsOf, tickSurfaces, validAct, weapon } from './combat';
 import { ENEMIES } from './content';
-import { bossTurn } from './content/bosses';
+import { bossTurn, follow, remark } from './content/bosses';
 import { fallWorth, harmless, ownTurn, returning } from './content/tricks';
 import { at, DIRS, dirTo, dist, flood, key, walkable } from './grid';
 import type { Pt, Telegraph, Unit } from './types';
@@ -24,7 +24,10 @@ export function plan(c: Ctx, u: Unit): Plan {
     base += t.h * (ai === 'sniper' || ai === 'kite' ? 0.9 : 0.35); if (t.o === 'bush') base += 1.2;
     if (t.s === 'fire') base -= 7; if (t.s === 'poison') base -= 4; if (t.o === 'shroom' && !ENEMIES[u.prof]?.spores && foes.length) base -= 3; if (t.t === 'water') base -= 1.5; if (t.o === 'trap' && u.team === 0) base -= 0;
     if (t.o === 'bloom') base += hurtF * 6;
-    if (c.battle?.tele.length) for (const g of c.battle.tele) if (u.team === 0 && g.tiles.some(p => p.x === n.x && p.y === n.y)) base -= g.dmg * 1.6;
+    if (c.battle?.tele.length) for (const g of c.battle.tele) if (u.team === 0) {
+      if (g.on === u.id) { if (g.how === 'near') for (const q of c.units) if (q !== u && alive(q) && dist(q, n) === 1) base += q.team === 0 ? -g.dmg * 1.6 : q.id === g.by ? 0 : g.dmg * 0.8; } // whoever they are after can't get away from them, only choose the company
+      else if (g.tiles.some(p => p.x === n.x && p.y === n.y)) base += g.how === 'share' && u.hp > g.dmg ? 3 : -g.dmg * 1.6;
+    }
     if (['sniper', 'kite', 'caster', 'healer'].includes(ai) || (u.team === 0 && w.max > 1)) base += Math.min(near, w.max) * 0.8; 
     if (u.team === 0 && hurtF > 0.6) base += near * 0.6;
     if (pals.some(p => p !== u && dist(p, n) === 1)) base += u.team === 0 ? 0.8 : 0.3;
@@ -60,6 +63,7 @@ function evalAct(c: Ctx, u: Unit, id: string, p: Pt, ai: string): number {
       if (f.lethal) s += fallWorth(c, u, t);
       if (f.pincer) s += f.pincer.dmg; if (f.pass) s += 3; if (f.push === 'Falls into the void') s += t.team === 1 ? 25 : 6; else if (f.push?.startsWith('Falls')) s += 6;
       if (sk.status && !has(t, sk.status)) s += { root: 2, slow: 2, burn: 3, poison: 3, acid: 2.5, mark: 1.5, stun: 7 }[sk.status as string] ?? 1;
+      if (u.team === 0 && t.boss && c.battle?.hush !== undefined && !f.lethal) s -= 40; // not now
       if (u.boss && t === soreOf(c, u)) s += 9;
       if (ai === 'assassin') s += (t.kind === 'hero' ? 1 : 0) + (stats(t, c).def < 5 ? 3 : 0) + (f.side === 'back' ? 4 : 0);
       if (ai === 'flank') s += f.side === 'back' ? 4 : f.side === 'side' ? 1.5 : 0; // packs come round the back
@@ -144,8 +148,9 @@ export function enemyPhase(c: Ctx, over: () => boolean) {
     if (u.flags?.idle) { const heroes = c.units.filter(o => o.team === 0 && alive(o)); if (b.turn < 3 && !heroes.some(h => dist(h, u) <= stats(u, c).mov + weapon(u).max)) { u.moved = u.acted = true; continue; } u.flags.idle = 0; }
     if (u.flags?.late) { u.flags.late = 0; u.moved = u.acted = true; continue; }
     if (u.flags?.dazed) { u.flags.dazed = 0; u.moved = u.acted = true; c.ev.push({ e: 'float', u: u.id, text: 'Blinded', color: '#ffe08a' }); continue; }
+    if (u.flags?.asleep) { u.moved = u.acted = true; continue; }
     if (u.boss) bossTurn(c, u); if (ownTurn(c, u)) { if (over()) return; continue; }
-    const seen = c.ev.length; runUnit(c, u); if (over()) return;
+    const seen = c.ev.length; runUnit(c, u); if (over()) return; if (u.boss) follow(c);
     if (alive(u)) unstick(c, u, c.ev.slice(seen).some(e => e.e === 'act'));
     if (u.boss && b.turn % 2 === 0 && u.phase2 && alive(u)) { u.acted = u.moved = false; runUnit(c, u); if (over()) return; }
   }
@@ -168,7 +173,7 @@ function resolveTelegraphs(c: Ctx) {
     c.ev.push({ e: 'banner', text: t.name, kind: 'small' }); for (const p of t.tiles) c.ev.push({ e: 'fx', k: 'tele:' + (t.el || ''), x: p.x, y: p.y }); c.ev.push({ e: 'shake', n: 6 });
     const set = new Set(t.tiles.map(p => key(p.x, p.y)));
     for (const u of [...c.units]) if ((u.team === 0 || (t.all && u !== by)) && alive(u) && set.has(key(u.x, u.y))) { hurt(c, u, blow(c, t, u), { src: by, el: t.el }); if (t.push && alive(u)) push(c, u, dirTo(by, u), t.push, by); if (t.st) addStatus(c, u, t.st, 2); }
-    for (const p of t.tiles) if (at(c.map, p.x, p.y)?.o === 'crystal' && t.el) breakProp(c, p.x, p.y, by);
+    for (const p of t.tiles) if (at(c.map, p.x, p.y)?.o === 'crystal' && t.el) breakProp(c, p.x, p.y, by); remark(c, t, by);
   }
 }
 export const spawnNear = (c: Ctx, p: Pt, r = 5): Pt | null => { const f: Pt[] = []; for (let y = 0; y < c.map.h; y++) for (let x = 0; x < c.map.w; x++) { const t = at(c.map, x, y)!; if (dist(p, { x, y }) <= r && dist(p, { x, y }) > 1 && walkable(t) && !t.o && t.t !== 'water' && !c.units.some(u => u.x === x && u.y === y)) f.push({ x, y }); } return f.length ? c.rng.pick(f) : null; };

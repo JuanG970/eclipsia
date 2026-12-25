@@ -7,7 +7,7 @@ import { CLOTH, HAIR, HAIR_NAMES, SKINS } from '../art/people';
 import { PROPS } from '../art/scenery';
 import { canvasOf, portrait } from '../art/tex';
 import { sfx } from '../audio';
-import { cfg, G, present, saveCfg } from '../game/app';
+import { cfg, G, present, saveCfg, View } from '../game/app';
 import { soloDrop, soloSave } from '../net';
 import { btn, who, other } from './bits';
 import { away, cap } from './hud';
@@ -20,17 +20,25 @@ export interface Go { create(name: string): void; join(code: string, name: strin
 
 // ───────── title ─────────
 let typed = ''; // one wrong letter is no reason to write all five again
-export async function title(go: Go, code = '') {
+export function title(go: Go, code = '') {
   const el = $i('portada'); el.hidden = false; $i('sala').hidden = true; $i('final').hidden = true; const name = h('input', { type: 'text', maxLength: 16, value: cfg.name, placeholder: 'Your name', autocomplete: 'nickname', 'aria-label': 'Your name', oninput: () => { cfg.name = name.value.trim(); saveCfg(); } }) as HTMLInputElement, room = h('input.codigo', { type: 'text', maxLength: 5, value: code, placeholder: 'CODE', autocapitalize: 'characters', autocomplete: 'off', spellcheck: false, 'aria-label': 'Room code' }) as HTMLInputElement;
   const need = (f: () => void) => () => { if (!name.value.trim()) { name.focus(); name.classList.add('falta'); toast('Tell us your name first'); setTimeout(() => name.classList.remove('falta'), 900); return; } cfg.name = name.value.trim(); saveCfg(); sfx('confirma'); f(); };
   const back = !code && cfg.codes.length > 0; if (!code) room.value = typed;
-  const saved = await Promise.race([soloSave().catch(() => null), new Promise<null>(r => setTimeout(() => r(null), 1500))]); /* some browsers never answer, and only the solo buttons need to know */ const join = need(() => { const c = room.value.toUpperCase().replace(/[^A-Z]/g, ''); if (c.length !== 5) { room.focus(); toast('The code is 5 letters'); return; } typed = c; go.join(c, cfg.name); });
+  // The browser can take its time to answer, or never do it, and only these two buttons need to know.
+  let saved: View | null | undefined; const found = soloSave().catch(() => null), soon = <T>(p: Promise<T>) => Promise.race([p, new Promise<null>(r => setTimeout(() => r(null), 3000))]);
+  const solo = h('div.fila'), fresh = async () => {
+    if (saved === undefined) { saved = await soon(found); if (saved?.run) { solos(); toast('You have a solo run waiting'); return; } }
+    if (saved?.run && !confirmSolo) { confirmSolo = true; toast('This will erase your solo run. Tap again to confirm'); setTimeout(() => { confirmSolo = false; }, 4000); return; }
+    await soon(soloDrop().catch(() => {})); go.solo(cfg.name, true);
+  };
+  const solos = () => solo.replaceChildren(...(saved ? [btn('Continue solo', need(() => go.solo(cfg.name, false)), 'gris')] : []), btn(saved ? 'New solo run' : 'Play solo', need(() => void fresh()), 'gris')); solos(); void found.then(s => { saved = s; if (s) solos(); });
+  const join = need(() => { const c = room.value.toUpperCase().replace(/[^A-Z]/g, ''); if (c.length !== 5) { room.focus(); toast('The code is 5 letters'); return; } typed = c; go.join(c, cfg.name); });
   const cards = () => cfg.codes.length ? h('div.salas', null, h('small', null, 'Go back to'), cfg.codes.slice(0, 3).map((c, i) => btn(c.code + (c.who ? ` with ${c.who}` : ''), need(() => go.join(c.code, cfg.name)), back && !i ? 'oro' : 'n'))) : null;
   el.replaceChildren(h('div.logo', null, h('h1', null, 'Eclipsia'), h('p', null, 'Chronicles of the broken world')), h('div.panel.entrada', null, h('label', null, 'Your name', name),
     back ? cards() : null,
     code ? btn(`Join room ${code}`, join, 'oro') : btn('Create a room for two', need(() => go.create(cfg.name)), back ? 'n' : 'oro'), code ? btn('Another room', () => { history.replaceState(null, '', location.pathname); void title(go); }, 'gris') : h('form.fila', { onsubmit: (e: Event) => { e.preventDefault(); join(); } }, room, h('button.boton.n', { type: 'submit' }, 'Join')),
     back ? null : cards(),
-    h('div.fila', null, saved ? btn('Continue solo', need(() => go.solo(cfg.name, false)), 'gris') : null, btn(saved ? 'New solo run' : 'Play solo', need(() => { if (saved?.run && !confirmSolo) { confirmSolo = true; toast('This will erase your solo run. Tap again to confirm'); setTimeout(() => { confirmSolo = false; }, 4000); return; } void soloDrop().then(() => go.solo(cfg.name, true)); }), 'gris')),
+    solo,
     h('div.fila', null, btn('How to play', help, 'gris'), btn('Settings', () => openWin('ajustes', 'Settings', { cls: 'chica', draw: b => b.append(...settingsBody()) }), 'gris'))), h('p.dedica', null, 'Made for two. Merry Christmas.'));
 }
 let confirmSolo = false;

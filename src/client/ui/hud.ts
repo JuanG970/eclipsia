@@ -7,13 +7,14 @@ import type { Prompt, Pt, Unit } from '../../shared/types';
 import { cfg, G, hero, mine, online, present, run, saveCfg, unit } from '../game/app';
 import { sfx } from '../audio';
 import { blow, soreOf } from '../../shared/ai';
-import { moodOf } from '../../shared/content/bosses';
+import { coming, mindset, moodOf } from '../../shared/content/bosses';
 import { harmless, harmNote, leadHurry } from '../../shared/content/tricks';
 import { Aim, B, Row } from '../game/battle';
 import { X } from '../game/explore';
 import { foes } from '../game/brace';
 import { add, h, icon, wait4tap, wins } from './dom';
 import { cineOpen, toast } from './show';
+import { floatText } from '../game/tags';
 import { cameraButton } from './photo';
 import { fishingOpen } from './fish';
 import { bar, face, itemTip, market, novice, moveName, other, skillTip, unitCard, who } from './bits';
@@ -68,20 +69,20 @@ function battleBar(): (HTMLElement | null)[] {
 }
 /** What an enemy could do to each of ours on its next turn. */
 function fears(e: Unit): HTMLElement {
-  const tl = run()!.battle!.tele.filter(t => t.by === e.id), us = run()!.units.filter(u => u.team === 0 && alive(u));
+  const tl = run()!.battle!.tele.filter(t => t.by === e.id && (t.how !== 'scales' || t.tiles.length)), us = run()!.units.filter(u => u.team === 0 && alive(u));
   if (harmless(e)) return h('p.desc', null, harmNote(e));
   const l = B.dread(e), next = l.length ? h('ul.temor', null, h('li.tit', null, 'Next turn it could hit'), l.map(q => h('li', null, face(q.u, 1), h('b', null, q.u.name), h('span', null, h('strong', null, q.dmg), q.hits > 1 ? ` ×${q.hits}` : '', ` of ${q.u.hp}`), h('span', null, `${Math.round(q.hit)}%`), q.dmg * q.hits >= q.u.hp + (q.u.st.find(s => s.id === 'shield')?.p || 0) ? icon('danger', 18, 'mal') : null))) : h('p.desc', null, 'It can’t reach anybody next turn.');
-  return tl.length ? h('div', null, ...tl.map(t => h('ul.temor', null, h('li.tit', null, `${t.name}, to whoever stays on orange`), us.map(u => h('li' + (t.tiles.some(p => p.x === u.x && p.y === u.y) ? '.ahi' : ''), null, face(u, 1), h('b', null, u.name), h('span', null, h('strong', null, blow(B.ctx(), t, u)), ` of ${u.hp}`), t.tiles.some(p => p.x === u.x && p.y === u.y) ? icon('danger', 18, 'mal') : null)))), next) : next;
+  return tl.length ? h('div', null, ...tl.map(t => h('ul.temor', null, h('li.tit', null, `${t.name}, to whoever stays on ${t.how === 'share' ? 'pink' : 'orange'}`), us.map(u => h('li' + (t.tiles.some(p => p.x === u.x && p.y === u.y) ? '.ahi' : ''), null, face(u, 1), h('b', null, u.name), h('span', null, h('strong', null, blow(B.ctx(), t, u)), ` of ${u.hp}`), t.tiles.some(p => p.x === u.x && p.y === u.y) ? icon('danger', 18, 'mal') : null)))), next) : next;
 }
 /** The guardian's own bar, across the top. Runs every frame, so it follows each blow instead of the end of the turn. */
-let bossKey = '';
+let bossKey = '', snore = 0;
 /** Their portraits follow each blow too. */
 export function lifeBars() { const r = run(); if (!r?.battle) return; for (const v of G.world.units.values()) { if (v.team || v.npc) continue; const e = document.getElementById('chip-' + v.id)?.querySelector('.barra.hp') as HTMLElement | null, k = String(v.hpShown); if (!e || e.dataset.v === k) continue; e.dataset.v = k; const q = Math.max(0, Math.min(1, v.hpShown / Math.max(1, v.maxShown))); (e.lastElementChild as HTMLElement).style.width = `${q * 100}%`; e.classList.toggle('baja', q < 0.35); } }
 export function bossBar() {
-  const el = $i('jefe'), b = run()?.battle, v = b?.kind === 'boss' ? [...G.world.units.values()].find(q => q.team === 1 && (q.u as Unit).boss && !q.dead) : undefined, on = b?.spots?.filter(p => run()!.units.some(u => u.team === 0 && alive(u) && u.x === p.x && u.y === p.y)).length || 0, held = b?.hold && run()!.units.find(u => u.id === b.hold!.u), tele = v && b ? (b.spots || held ? [held ? `${story.together.hold.label} ${held.name}: ${b.hold!.dmg} damage. Stand next to them${b.hold!.left ? ` or deal ${b.hold!.left}` : ''}` : '', b.spots ? `${story.together.lights.label}: ${on} of ${b.spots.length}` : ''].filter(Boolean).join('  ·  ') : [...new Set(b.tele.filter(t => t.by === v.id).map(t => t.name))].join(' and ')) : '', bu = v?.u as Unit | undefined, sore = bu && soreOf(B.ctx(), bu), mood = bu && moodOf(bu) ? (sore ? `${moodOf(bu).name} of ${sore.name}` : moodOf(bu).name) : '', sh = bu?.st.find(s => s.id === 'shield')?.p || 0, k = v ? [v.id, v.hpShown, v.maxShown, tele, mood, sh].join('|') : ''; if (k === bossKey) return;
+  const el = $i('jefe'), b = run()?.battle, v = b?.kind === 'boss' ? [...G.world.units.values()].find(q => q.team === 1 && (q.u as Unit).boss && !q.dead) : undefined, on = b?.spots?.filter(p => run()!.units.some(u => u.team === 0 && alive(u) && u.x === p.x && u.y === p.y)).length || 0, held = b?.hold && run()!.units.find(u => u.id === b.hold!.u), tele = v && b ? (b.spots || held ? [held ? `${story.together.hold.label} ${held.name}: ${b.hold!.dmg} damage. Stand next to them${b.hold!.left ? ` or deal ${b.hold!.left}` : ''}` : '', b.spots ? `${story.together.lights.label}: ${on} of ${b.spots.length}` : ''].filter(Boolean).join('  ·  ') : coming(B.ctx(), v.id).join('  ·  ')) : '', bu = v?.u as Unit | undefined, sore = bu && soreOf(B.ctx(), bu), mood = bu && moodOf(bu) ? (sore ? `${moodOf(bu).name} of ${sore.name}` : moodOf(bu).name) : '', sh = bu?.st.find(s => s.id === 'shield')?.p || 0, mind = bu ? mindset(B.ctx(), bu) : '', k = v ? [v.id, v.hpShown, v.maxShown, tele, mood, sh, mind].join('|') : ''; if (v?.nap && Date.now() - snore > 3600) { snore = Date.now(); floatText(v.id, story.together.ways.hush.z, 'texto', '#c8d8ff'); } if (k === bossKey) return;
   const first = !bossKey; bossKey = k; el.hidden = !k; if (!v) { el.replaceChildren(); return; } const pc = `${Math.max(0, (v.hpShown / v.maxShown) * 100)}%`;
   if (first || !el.childElementCount || el.dataset.id !== v.id) { el.dataset.id = v.id; el.replaceChildren(h('b', null, v.u.name.split(',')[0], ' ', h('span')), h('div.vidaj', null, h('b', { style: `width:${pc}` }), h('i', { style: `width:${pc}` }), MARKS.map(m => h('u', { style: `left:${m * 100}%` }))), h('small')); }
-  el.querySelector('b > span')!.replaceChildren(String(Math.max(0, v.hpShown)), ...(sh ? [h('em', null, `+${sh}`)] : [])); const bars = el.children[1].children; (bars[0] as HTMLElement).style.width = (bars[1] as HTMLElement).style.width = pc; el.lastElementChild!.replaceChildren(...(mood ? [h('em', null, mood)] : []), ...(tele ? (b!.spots || held ? [icon(held ? 'danger' : 'star', 16), ' ' + tele] : [icon('danger', 16), ` Next: ${tele}`]) : []));
+  el.querySelector('b > span')!.replaceChildren(String(Math.max(0, v.hpShown)), ...(sh ? [h('em', null, `+${sh}`)] : [])); const bars = el.children[1].children; (bars[0] as HTMLElement).style.width = (bars[1] as HTMLElement).style.width = pc; el.lastElementChild!.replaceChildren(...(mood ? [h('em', null, mood)] : []), ...(mind ? [h('b.animo', null, mind)] : []), ...(tele ? (b!.spots || held ? [icon(held ? 'danger' : 'star', 16), ' ' + tele] : [icon('danger', 16), ` Next: ${tele}`]) : []));
 }
 /** Guardians have names. Everybody else is one of many. */
 const the = (n: string) => (n.includes(',') ? n.split(',')[0] : n.startsWith('Last night’s ') ? `l${n.slice(1)}` : `the ${n[0].toLowerCase()}${n.slice(1)}`);

@@ -1072,6 +1072,10 @@
       "none": [
         "was there",
         "was there too"
+      ],
+      "stir": [
+        "did a sample thing",
+        "did another sample thing"
       ]
     },
     "hurry": [
@@ -1258,7 +1262,92 @@
     "below": [
       "Sample remark.",
       "Another sample remark."
-    ]
+    ],
+    "ways": {
+      "near": {
+        "name": "Sample name.",
+        "one": "Sample one {who}.",
+        "two": "Sample two {who}."
+      },
+      "share": {
+        "name": "Sample name.",
+        "alone": "Sample alone {who} {n}.",
+        "split": "Sample split {who} {n} {k}."
+      },
+      "scales": {
+        "name": "Sample name.",
+        "odd": "Sample odd {a} {b}.",
+        "even": "Sample even {a} {b}."
+      },
+      "toss": "Sample toss.",
+      "lane": "Sample lane.",
+      "order": "Sample order.",
+      "hush": {
+        "title": "Sample title.",
+        "sub": "Sample sub.",
+        "done": "Sample done.",
+        "doneSub": "Sample doneSub.",
+        "z": "Sample z.",
+        "up": "Sample up.",
+        "note": "Sample note.",
+        "bar": "Sample bar.",
+        "nap": "Sample nap.",
+        "who": "Sample who {a}.",
+        "you": "Sample you.",
+        "said": [
+          "Sample said.",
+          "Sample said."
+        ]
+      },
+      "turns": {
+        "again": "Sample again.",
+        "fair": "Sample fair.",
+        "any": "Sample any.",
+        "who": "Sample who {who}.",
+        "solo": [
+          "Sample solo.",
+          "Sample solo."
+        ]
+      },
+      "says": {
+        "again": [
+          "Sample again.",
+          "Sample again."
+        ],
+        "fair": [
+          "Sample fair.",
+          "Sample fair."
+        ],
+        "fine": [
+          "Sample fine.",
+          "Sample fine."
+        ],
+        "both": [
+          "Sample both.",
+          "Sample both."
+        ],
+        "left": [
+          "Sample left.",
+          "Sample left."
+        ]
+      },
+      "habits": {
+        "oso": "Sample oso.",
+        "juez": "Sample juez.",
+        "solo": "Sample solo."
+      },
+      "hints": {
+        "near": "Sample near.",
+        "share": "Sample share.",
+        "scales": "Sample scales.",
+        "hush": "Sample hush.",
+        "turns": [
+          "Sample turns.",
+          "Sample turns."
+        ]
+      }
+    },
+    "trophiesOf": {}
   },
   "toys": {
     "rockets": {

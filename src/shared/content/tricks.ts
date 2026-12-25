@@ -29,3 +29,6 @@ export function returning(_c: Ctx) {}
 export function ownTurn(_c: Ctx, _u: Unit): boolean { return false; }
 export const STANDIN: Record<string, string> = {}, KNOWS: string[] = [], SINCE: Record<string, number> = {};
 export const turnOf = (_runs: number) => 'sample';
+export const halfOf = (_c: Ctx, u: Unit): 0 | 1 => (u.owner ? 1 : 0);
+export function manners(_c: Ctx, _a: Unit, _d: Unit): { mult?: number; open?: boolean; note?: string } { return {}; }
+export function struck(_c: Ctx, _u: Unit, _d: Unit, _both: boolean) {}

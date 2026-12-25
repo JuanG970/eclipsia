@@ -2,11 +2,13 @@ import { spawn, spawnNear } from '../ai';
 import { addStatus, alive, Ctx, maxHp, stats } from '../combat';
 import { at, DIRS, inside } from '../grid';
 import type { Rng } from '../rng';
-import type { Ev, Pt, Run, Unit } from '../types';
+import type { Battle, Ev, Pt, Run, Telegraph, Unit } from '../types';
 import story from './story.json';
 
 /** One boss per area, in order. */
 export const BOSS_IDS = ['boss_a', 'boss_b', 'boss_c'];
+/** Another one that may stand in for each of them. Nobody does here. */
+export const OTHERS: Record<string, string> = {};
 /** What happened during the run may change how a boss starts. */
 export function prepareBoss(r: Run, bu: Unit) { if (r.flags.final_talk) bu.base.str -= 1; }
 /** A small change of rules, announced before the fight. */
@@ -39,3 +41,20 @@ export function callHold(_c: Ctx, _two: boolean, _rng: Rng) {}
 export function settleHold(_c: Ctx, _two: boolean, _over: boolean): Unit | null { return null; }
 /** The tiles that light up on the map this turn. */
 export const beacons = (c: Ctx, _u?: Unit): Pt[] => c.battle?.spots || [];
+/** Works out again where a telegraph lands when it depends on where somebody stands (`how`). None does here. */
+export function follow(_c: Ctx) {}
+/** Tiles that are good to stand on this turn. */
+export const shelter = (_c: Ctx): Pt[] => [];
+/** Telegraphs that only ask people to get out of the way. */
+export const plain = (_t: Telegraph) => true;
+/** What the guardian `by` is about to do, one line for each thing. */
+export const coming = (c: Ctx, by: string): string[] => [...new Set((c.battle?.tele || []).filter(t => t.by === by).map(t => t.name))];
+/** What a guardian has on its mind this turn, and what its card says about it. */
+export const mindset = (_c: Ctx, _u: Unit): string => '';
+export const habit = (_u: Unit, _solo = false): string => '';
+/** Runs after one of its telegraphs has landed. */
+export function remark(_c: Ctx, _t: Telegraph, _by: Unit) {}
+/** Something that starts with the players' turn (`callHush`), that a blow can spoil (`stirs`) and that is settled when the turn ends (`settleHush`). */
+export function callHush(_c: Ctx) {}
+export function stirs(_b: Battle, _u: Unit): boolean { return false; }
+export function settleHush(_c: Ctx) {}

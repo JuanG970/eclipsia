@@ -1,7 +1,7 @@
 import { BEATS, BLENDS, CONDS, DUOS, ENEMIES, ITEMS, ODDS, PROFS, SETS, SKILLS, SPECIES, TWISTS } from './content';
 import { at, BREAKABLE, dirTo, DIRS, dist, FLAMMABLE, flood, inside, key, los, Node, pathOf, SOFT, walkable } from './grid';
 import type { Rng } from './rng';
-import { fallNote, fell, harmless, leadGuard, leadHit, leadMove } from './content/tricks';
+import { fallNote, fell, harmless, leadGuard, leadHit, leadMove, manners, struck } from './content/tricks';
 import type { Battle, Element, Ev, GameMap, Pt, SetBonus, SkillDef, Slot, Stat, Stats, Status, StatusId, Tile, TwistDef, Unit } from './types';
 
 export interface Ctx { map: GameMap; units: Unit[]; battle: Battle | null; rng: Rng; ev: Ev[]; /** how full the shared gauge is */ spark?: number; /** how hard the scenery hits enemies here */ rough?: number; loot?: (kind: string, u: Unit, x: number, y: number) => void; gold?: (n: number) => number; /** somebody left with their purse */ onFlee?: (u: Unit, gold: number) => void; onHurt?: (u: Unit, n: number, src: Unit | null) => void; onHelp?: (kind: 'pass' | 'heal' | 'pinz' | 'own' | 'push' | 'up' | 'broke', by: Unit, n: number) => void; onKill?: (killer: Unit | null, dead: Unit, how: string) => void }
@@ -201,7 +201,7 @@ export function forecast(c: Ctx, a: Unit, d: Unit, sk: SkillDef, from: Pt = a, i
   if (BEATS[w.aspect] === da) { adv = 1; atk += 2; hit += 15; } else if (BEATS[da] === w.aspect) { adv = -1; atk -= 2; hit -= 15; }
   let side = sideOf(from, d);
   if (d.boss && !isCounter && dist(from, d) === 1 && c.units.some(u => u !== a && u.team === a.team && alive(u) && u.x === d.x * 2 - from.x && u.y === d.y * 2 - from.y)) side = 'back'; // a guardian only shows its back when it has someone on each side
-  const off = !isCounter && reeling(c, a, d); if (off) side = 'back';
+  const off = !isCounter && reeling(c, a, d), way = isCounter || sk.duo ? {} : manners(c, a, d); if (off || way.open) side = 'back';
   if (side === 'side') hit += 10; if (side === 'back') { const more = grown(c, a, odd(c, 'backs') ? BACK * 2 : BACK); atk += more; hit += 25; crit += 10; notes.push(`${off ? 'Off balance' : 'From behind'} +${more}`); if (a.passives.includes('oportunista')) crit += 30; }
   if (odd(c, 'planted') && !a.flags?.walked && !isCounter) { atk += PLANTED; notes.push(`${ODDS.planted.name} +${PLANTED}`); }
   if (has(d, 'frozen') && a.team !== d.team && c.units.some(u => u.team === a.team && alive(u) && stats(u).flags.has('chill'))) { atk += SHATTER; notes.push(`Shatters +${SHATTER}`); }
@@ -227,6 +227,7 @@ export function forecast(c: Ctx, a: Unit, d: Unit, sk: SkillDef, from: Pt = a, i
   if (el === 'fuego' && ENEMIES[d.prof]?.weak === 'fuego') { mult *= 1.4; notes.push('Weak to fire'); }
   if (el === 'luz' && (c.map.biome === 'grieta') && d.team === 1 && !d.boss) { mult *= 1.3; notes.push('Weak to light'); }
   if (sk.special === 'backstab' && side === 'back') { mult *= 2; }
+  if (way.mult) mult *= way.mult; if (way.note) notes.unshift(way.note);
   if (sk.special === 'crescendo') atk += 3 * c.units.filter(u => u !== a && u.team === a.team && alive(u) && dist(u, from) <= 2).length;
   let guard = useMag ? D.res : D.def; if (sk.special === 'pierce' || sk.sure) guard = Math.floor(guard / 2); const wall = leadGuard(c, d); if (wall) { guard += wall; notes.push(`Shield-bearer −${wall}`); }
   if (odd(c, 'huddle') && c.units.some(u => u !== d && u.team === d.team && alive(u) && dist(u, d) === 1)) { guard += HUDDLE; notes.push(`Huddled −${HUDDLE}`); }
@@ -234,7 +235,7 @@ export function forecast(c: Ctx, a: Unit, d: Unit, sk: SkillDef, from: Pt = a, i
   let hits = sk.hits ?? 1;
   if (doubles(sk) && !isCounter) { const diff = A.spd - D.spd; if (diff >= (a.passives.includes('gemela') ? 2 : 4)) hits = 2; if (A.flags.has('triple') && diff >= 12) hits = 3; }
   hits += sk.bites || 0;
-  if (isCounter && a.reaction === 'sombra') crit += 20;
+  if (isCounter && a.reaction === 'sombra') crit += 20; if (way.open) crit = 100;
   const f: Forecast = { dmg: dmg + (isCounter && a.reaction === 'contragolpe' ? 7 : 0), hits, hit: sk.sure ? 100 : Math.max(5, Math.min(100, hit)), crit: Math.max(0, Math.min(100, crit)), big: 0, side, adv, el, notes, lethal: false }; f.big = f.dmg * A.critMult; const sure = f.crit >= 100 ? f.big : f.dmg;
   const left = d.hp + (DUOS[sk.id] ? 0 : has(d, 'shield')?.p || 0), floor = brink(d, c.battle?.turn); f.lethal = !floor && sure * f.hits >= left;
   if (!isCounter && sk.shape === 'single' && !sk.duo) {
@@ -513,7 +514,7 @@ export function act(c: Ctx, u: Unit, id: string, x: number, y: number) {
   if (x !== u.x || y !== u.y) u.f = dirTo(u, to);
   if (sk.special === 'dash') { const p = dashPath(c, u, u, to)!; if (p.length > 1) { u.x = p[p.length - 1].x; u.y = p[p.length - 1].y; c.ev.push({ e: 'move', u: u.id, path: p, f: u.f }); } }
   if (sk.special === 'blink') { const p = blinkSpot(c, u, to)!; c.ev.push({ e: 'fx', k: 'blink', x: u.x, y: u.y }); u.x = p.x; u.y = p.y; u.f = dirTo(u, to); c.ev.push({ e: 'move', u: u.id, path: [p], f: u.f }); }
-  const targets = targetsOf(c, u, sk, u, to), cells = area(c, sk, u, to); if (targets.length || sk.kind === 'terrain') train(); // practising on thin air teaches nothing
+  const targets = targetsOf(c, u, sk, u, to), cells = area(c, sk, u, to), chief = sk.kind === 'attack' && targets.find(t => t.boss); if (targets.length || sk.kind === 'terrain') train(); // practising on thin air teaches nothing
   if (sk.special === 'leap') { u.x = x; u.y = y; c.ev.push({ e: 'move', u: u.id, path: [{ x, y }], f: u.f }); }
   if (sk.duo) { const by = duos(c, u).find(d => d.sk.id === id)!.by; if (by.x !== x || by.y !== y) { by.f = dirTo(by, to); c.ev.push({ e: 'face', u: by.id, f: by.f }); } c.ev.push({ e: 'duo', u: u.id, by: by.id, skill: id }); }
   c.ev.push({ e: 'act', u: u.id, skill: id, x, y, name: id === 'attack' || sk.duo ? undefined : sk.name, f: u.f, el: sk.el ?? stats(u).el });
@@ -522,7 +523,7 @@ export function act(c: Ctx, u: Unit, id: string, x: number, y: number) {
   if (sk.kind === 'attack') {
     const single = sk.shape === 'single';
     if (single && !targets.length) { breakProp(c, x, y, u); elementOnTile(c, x, y, sk.el ?? stats(u).el, sk); finish(c, u); return; }
-    const conduct = conducts(c, sk, targets[0]);
+    const conduct = conducts(c, sk, targets[0]); let joint = !!sk.duo;
     for (const t of targets) {
       const f = forecast(c, u, t, sk, u); let landed = false; const side = f.side; if (sk.shape === 'fork') c.ev.push({ e: 'fx', k: 'bolt', x: t.x, y: t.y });
       const pin = f.pincer && c.units.find(q => q.id === f.pincer!.by), mel = melee(t);
@@ -534,7 +535,7 @@ export function act(c: Ctx, u: Unit, id: string, x: number, y: number) {
         if (!alive(t) || !alive(u)) break;
         if (i + 1 < f.hits) c.ev.push({ e: 'act', u: u.id, skill: id, x, y, f: u.f, el: f.el });
       }
-      if (pin && alive(pin) && alive(t)) { pin.f = dirTo(pin, t); c.ev.push({ e: 'act', u: pin.id, skill: 'attack', x: t.x, y: t.y, f: pin.f, name: f.pincer!.duet ? 'Duet!' : 'Pincer!' }); if (f.pincer!.duet) c.ev.push({ e: 'fx', k: 'duet', x: t.x, y: t.y }); hurt(c, t, f.pincer!.dmg, { src: pin }); harvest(c, pin); c.onHelp?.(f.pincer!.duet ? 'pinz' : 'own', pin, 1); if (c.battle && u.team === 0) { (c.battle as any).pinz = ((c.battle as any).pinz || 0) + 1; if (c.battle.challenge?.id === 'pinza' && (c.battle as any).pinz >= 2) c.battle.challenge.ok = true; } }
+      if (pin && alive(pin) && alive(t)) { pin.f = dirTo(pin, t); c.ev.push({ e: 'act', u: pin.id, skill: 'attack', x: t.x, y: t.y, f: pin.f, name: f.pincer!.duet ? 'Duet!' : 'Pincer!' }); if (f.pincer!.duet) { joint = true; c.ev.push({ e: 'fx', k: 'duet', x: t.x, y: t.y }); } hurt(c, t, f.pincer!.dmg, { src: pin }); harvest(c, pin); c.onHelp?.(f.pincer!.duet ? 'pinz' : 'own', pin, 1); if (c.battle && u.team === 0) { (c.battle as any).pinz = ((c.battle as any).pinz || 0) + 1; if (c.battle.challenge?.id === 'pinza' && (c.battle as any).pinz >= 2) c.battle.challenge.ok = true; } }
       for (const q of [u, t]) if (q.flags?.chill) { q.flags.chill = 0; addStatus(c, q, 'frozen', 1); } // after every blow, or the counterattack itself would thaw it
       if (landed && sk.special === 'steal') { const g = c.rng.int(4, 9) + (side === 'back' ? 10 : 0); c.gold?.(g); c.ev.push({ e: 'float', u: u.id, text: `+${g} gold`, color: '#ffd76a' }); }
       if (landed && alive(t)) {
@@ -542,6 +543,7 @@ export function act(c: Ctx, u: Unit, id: string, x: number, y: number) {
       }
       if (alive(t) && side !== 'front' && alive(u) && t.team !== u.team && landed && !has(t, 'frozen')) { t.f = dirTo(t, u); c.ev.push({ e: 'face', u: t.id, f: t.f }); }
     }
+    if (chief) struck(c, u, chief, joint);
     for (const o of conduct) { const f = forecast(c, u, o, sk, u); c.ev.push({ e: 'fx', k: 'bolt', x: o.x, y: o.y }); hurt(c, o, Math.ceil(f.dmg / 2), { src: u, el: 'rayo' }); }
     if (sk.special === 'warmth') for (const t of c.units) if (t.team === u.team && alive(t)) heal(c, t, maxHp(t) / 3, u);
     const el = sk.el ?? stats(u).el;

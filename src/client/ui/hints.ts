@@ -1,5 +1,8 @@
 
 import { ITEMS } from '../../shared/content';
+import { mindset, plain } from '../../shared/content/bosses';
+import story from '../../shared/content/story.json';
+import type { Unit } from '../../shared/types';
 import { cfg, G, online, run, saveCfg } from '../game/app';
 import { B } from '../game/battle';
 import { h, icon, wins } from './dom';
@@ -9,6 +12,8 @@ import { cineOpen } from './show';
 const free = () => !run()!.pending.some(p => p.kind !== 'dare' && (p.player === G.you || G.solo));
 /** The two of them, the first time they stand in the snow. */
 const begin = () => !G.solo && online(other()) && novice() && run()!.place === 'refuge' && !run()!.prompt && free();
+const boss = () => (run()!.battle?.kind === 'boss' ? run()!.units.find(u => (u as Unit).boss) : undefined), W = story.together.ways.hints;
+const tells = (k: string) => !!run()!.battle?.tele.some(t => t.how === k);
 /** One short tip at a time, the first time each thing matters. */
 const T: [string, () => boolean, string | (() => string)][] = [
   ['bola', () => begin() && G.you === 0 && !cfg.seen.nieve, () => `${who(other())} isn’t looking, and there’s plenty of snow. The button is up on the right.`],
@@ -21,7 +26,12 @@ const T: [string, () => boolean, string | (() => string)][] = [
   ['flechas', () => !!B.aim && B.aim.rows.some(q => q.f?.adv), 'The ▲ arrow means your kind of weapon beats theirs. Blades beat reach, reach beats magic, and magic beats blades. A ▼ is the other way round.'],
   ['volver', () => !!run()!.battle && !!B.me?.prev, 'You’ve moved. Now you can attack, use a skill, wait, or undo the move.'],
   ['mirar', () => B.mode === 'face', 'Face the danger. You can’t hit back at attacks from behind.'],
-  ['amenaza', () => !!run()!.battle?.tele.length && !run()!.battle!.hold, 'The orange tiles will be hit on the next enemy turn. Get out of there.'],
+  ['jefe1', () => !!B.me && !B.aim && run()!.battle?.hush === undefined && !!boss() && !boss()!.flags?.asleep && !!mindset(B.ctx(), boss()!), () => W.turns[G.solo ? 1 : 0]],
+  ['jefe2', () => run()!.battle?.hush !== undefined && !!B.me && !B.aim, W.hush],
+  ['jefe3', () => tells('near') && !!B.me && !B.aim, W.near],
+  ['jefe4', () => tells('share') && !!B.me && !B.aim, W.share],
+  ['jefe5', () => tells('scales') && !!B.me && !B.aim, W.scales],
+  ['amenaza', () => !!run()!.battle?.tele.some(plain) && !run()!.battle!.hold, 'The orange tiles will be hit on the next enemy turn. Get out of there.'],
   ['espalda', () => run()!.battle?.kind === 'boss' && run()!.battle!.turn > 1 && !!B.me && !B.aim && !B.mode, 'You can’t get behind a guardian alone. With somebody on the opposite side, you both count as behind it.'],
   ['lanzar', () => !!run()!.battle && run()!.battle!.turn > 1 && !!B.me && !B.mode && !B.aim && B.tossable().length > 0, 'There’s a friend next to you. Toss throws them up to three tiles, over anything. It takes your turn, but they keep theirs.'],
   ['dueto', () => !!run()!.battle && !G.solo && !!B.me && !B.aim && !B.mode && run()!.units.some(e => e.team === 1 && run()!.units.some(p => p.team === 0 && p.owner !== G.you && !p.down && Math.abs(p.x - e.x) + Math.abs(p.y - e.y) === 1 && B.reach.has((e.y * 2 - p.y) * 64 + e.x * 2 - p.x))), 'The other player is next to an enemy. Attack it from the golden tile, on the opposite side, and you both hit at full strength. That’s a Duet.'],

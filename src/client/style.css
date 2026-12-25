@@ -271,3 +271,4 @@ i.cosa,i.ecos-n{display:flex;align-items:center;justify-content:center;width:60p
 /* a note from the other one can't be missed */
 .esta-noche.carta{border:2px solid var(--oro);background:linear-gradient(#4a3a78,#2a2050);animation:pulso 1.6s infinite}
 @media (max-height:700px){.notas .que{display:none}.notas .nota{padding-top:5px;padding-bottom:5px}.cuerpo:has(>.notas)>.desc{display:none}}
+#jefe small .animo{display:block;font-weight:400;color:#ffb0e0}
