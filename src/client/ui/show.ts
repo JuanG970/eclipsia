@@ -8,7 +8,7 @@ const top = () => document.getElementById('avisos')!;
 const waiting: HTMLElement[] = []; let due = 0, after = 0;
 /** One short line. They wait for their turn: never more than fit, and never over the ribbon that announces something big. */
 export function toast(text: string, ic?: string, cls = '') {
-  if ([...waiting, ...document.getElementById('toasts')!.children].some(e => e.textContent === text && !e.classList.contains('fuera'))) return; const e = h('div.aviso.' + (cls || 'n'), { role: 'status' }, ic ? icon(ic, 24) : null, h('span', null, text)); e.dataset.born = String(Date.now()); if (waiting.length > 7) waiting.shift(); waiting.push(e); clearTimeout(due); flow();
+  if (!text || [...waiting, ...document.getElementById('toasts')!.children].some(e => e.textContent === text && !e.classList.contains('fuera'))) return; const e = h('div.aviso.' + (cls || 'n'), { role: 'status' }, ic ? icon(ic, 24) : null, h('span', null, text)); e.dataset.born = String(Date.now()); if (waiting.length > 7) waiting.shift(); waiting.push(e); clearTimeout(due); flow();
 }
 /** What was said over there has nothing to do with here. */
 export function hushToasts() { waiting.length = 0; document.getElementById('toasts')!.replaceChildren(); }

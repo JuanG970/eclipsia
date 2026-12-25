@@ -141,7 +141,7 @@ export class Director {
       case 'cast': { if (v) { v.sitting = true; v.rest = 9; } sfx('cinta'); if (v?.owner === G.you) bite(e.ms, e); return; }
       case 'catch': fx.puff(w, e, 0x9ad8ff, 18, { speed: 1, up: 3, grav: 6 }); sfx('objeto'); if (v?.owner === G.you) caught(e); return;
       case 'lob': sfx('golpe', 0.6); if (e.p === G.you) { buzz(20); splat(); jolt(); } return;
-      case 'toast': if (!G.solo && e.own?.[G.you] === '') return; if (e.tip && cfg.hints && !cfg.seen[e.tip]) return; /* a tip is about to say the same */ if (e.late) { setTimeout(() => void this.one({ ...e, late: 0 }, s, inBattle), e.late); return; } toast((!G.solo && e.own?.[G.you]) || e.text, e.icon, e.keep ? 'logro' : ''); if (e.keep) sfx('bien'); if (e.icon) sfx('objeto'); return;
+      case 'toast': if (!G.solo && e.own?.[G.you] === '') return; if (e.tip && cfg.hints && !cfg.seen[e.tip]) return; /* a tip is about to say the same */ if (e.late) { setTimeout(() => void this.one({ ...e, late: 0 }, s, inBattle), e.late); return; } if (!((!G.solo && e.own?.[G.you]) || e.text)) return; /* only for the other one */ toast((!G.solo && e.own?.[G.you]) || e.text, e.icon, e.keep ? 'logro' : ''); if (e.keep) sfx('bien'); if (e.icon) sfx('objeto'); return;
       case 'shake': w.shakeAmt = cfg.calm ? 0 : Math.min(0.5, e.n / 20); return;
       case 'fx': return this.fx(e.k, e);
       case 'back': if (e.p === G.you) await cine([{ who: 'While you were away', text: e.text }]); return;

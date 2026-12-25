@@ -60,9 +60,9 @@ describe('choosing together', () => {
   });
   it('a present that was never opened is still there at the end', () => { const { s, c } = started(); s.run.pending = []; s.give('casco'); s.handle(0, { a: 'wrap', uid: s.run.bag.at(-1)!.uid, note: 'For you' }); s.handle(0, { a: 'abandon' }); s.handle(1, { a: 'abandon' }); expect(c.end!.gifts).toMatchObject([{ from: 0, to: 1, note: 'For you', item: { id: 'casco' } }]); });
   it('nobody is ready for rules that they haven’t seen', () => {
-    const { s, c } = started(); s.finish(true); for (const p of [0, 1]) s.handle(p, { a: 'again' }); expect(c.stage).toBe('lobby'); s.handle(0, { a: 'diff', v: 0 }); (s as any).ruled = undefined; const old = rules(c);
+    const { s, c, ev } = started(); s.finish(true); for (const p of [0, 1]) s.handle(p, { a: 'again' }); expect(c.stage).toBe('lobby'); s.handle(0, { a: 'diff', v: 0 }); (s as any).ruled = undefined; const old = rules(c);
     s.handle(1, { a: 'ready', v: true, seen: old }); expect(c.players[1]!.ready).toBe(true); s.handle(1, { a: 'ready', v: false });
-    expect(s.handle(0, { a: 'diff', v: 2 })).toBeNull(); s.handle(1, { a: 'ready', v: true, seen: old }); expect(c.players[1]!.ready).toBe(false); s.handle(0, { a: 'ready', v: true, seen: old }); expect(c.players[0]!.ready).toBe(true); // whoever changed them knows
+    expect(s.handle(0, { a: 'diff', v: 2 })).toBeNull(); s.handle(1, { a: 'ready', v: true, seen: old }); expect(last(ev).find(e => e.e === 'toast')?.own?.[1]).toMatch(/changed the plan/); expect(c.players[1]!.ready).toBe(false); s.handle(0, { a: 'ready', v: true, seen: old }); expect(c.players[0]!.ready).toBe(true); // whoever changed them knows
     s.handle(1, { a: 'ready', v: true, seen: rules(c) }); expect(c.stage).toBe('run'); expect(c.diff).toBe(2);
   });
   it('a win makes up for wanting to give up', () => { const { s, c } = started(); out(s); goTo(s, 'fight'); expect(s.run.battle).toBeTruthy(); s.handle(0, { a: 'abandon' }); expect(c.players[0]!.quit).toBe(true); (s as any).endBattle('win'); expect(c.stage).toBe('run'); expect(c.players[0]!.quit).toBeUndefined(); });
