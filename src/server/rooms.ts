@@ -7,7 +7,7 @@ import { newCampaign, SAVE_VERSION, Session, short } from '../shared/session';
 import type { Campaign, Ev } from '../shared/types';
 
 const ALPHA = 'BCDFGHJKLMNPQRSTVWXZ'; // no vowels: codes never spell anything
-const GRACE = 15_000, BEAT = 6000, NOD = 1500, IDLE = 3600_000, MAX_ROOMS = 200;
+const GRACE = 15_000, AGAIN = 5000, BEAT = 6000, NOD = 1500, IDLE = 3600_000, MAX_ROOMS = 200;
 interface Client { ws: WebSocket; room?: Room; slot: number; budget: number; alive: boolean; last: number; /** beats in a row without an answer */ miss: number; /** said by itself that nobody is looking */ out?: boolean }
 
 /** One JSON file per campaign: checksum, atomic rename and a previous copy in case the last one is damaged. */
@@ -37,7 +37,7 @@ class Room {
     this.s = new Session(c, { emit: ev => this.broadcast(ev), save: () => this.save() }); this.s.resume(); this.s.ev = [];
   }
   save() { this.dirty = true; this.touched = Date.now(); this.timer ??= setTimeout(() => { this.timer = null; this.flush(); }, 250); }
-  flush() { if (!this.dirty) return; try { this.store.write(this.c); this.dirty = false; } catch (e) { console.error('save failed', this.c.code, e); } }
+  flush() { if (!this.dirty) return; try { this.store.write(this.c); this.dirty = false; } catch (e) { console.error('save failed', this.c.code, e); this.timer ??= setTimeout(() => { this.timer = null; this.flush(); }, AGAIN).unref(); } } // a full disk may have room again in a moment
   broadcast(ev: Ev[]) { const m = JSON.stringify({ t: 'state', ev, state: this.s.view() }); for (const c of this.clients) if (c.ws.readyState === 1) c.ws.send(m); }
   enter(cl: Client, slot: number) {
     this.calm(slot); this.letGo(slot);
@@ -78,7 +78,7 @@ export class Rooms {
   rooms = new Map<string, Room>(); store: Store; made: number[] = [];
   constructor(dir: string, private graceMs = GRACE, private beatMs = BEAT) {
     this.store = new Store(join(dir, 'campaigns'));
-    setInterval(() => { for (const [k, r] of this.rooms) if (!r.clients.size && Date.now() - r.touched > IDLE) { r.flush(); this.rooms.delete(k); } }, 60_000).unref();
+    setInterval(() => { for (const [k, r] of this.rooms) if (!r.clients.size && Date.now() - r.touched > IDLE) { r.flush(); if (!r.dirty) this.rooms.delete(k); } }, 60_000).unref();
   }
   flush() { this.rooms.forEach(r => r.flush()); }
   private get(code: string): Room | null { let r = this.rooms.get(code); if (!r) { const c = this.store.read(code); if (!c) return null; r = new Room(c, this.store, this.graceMs); this.rooms.set(code, r); } return r; }
@@ -107,8 +107,10 @@ export class Rooms {
     if (m.t === 'join') {
       const code = String(m.code || '').toUpperCase().replace(/[^A-Z]/g, ''); if (code.length !== 5) return err('The code is 5 letters'); const r = this.get(code); if (!r) return err('That room doesn’t exist');
       const ps = r.c.players; let i = m.token ? ps.findIndex(p => p && p.token === m.token) : -1;
+      // somebody with another name sat down here while this phone was asleep: whoever had the seat first gets it back
+      if (i < 0 && m.token) { i = ps.findIndex(p => p && p.old === m.token); if (i >= 0) { const p = ps[i]!; p.old = undefined; p.token = tok(); if (name) p.name = name; } }
       const here = (p: Campaign['players'][0]) => !!p?.online && !p.dozing; // a page that nobody is looking at doesn't keep a seat from whoever is asking for it
-      const seat = (k: number) => { i = k; ps[k]!.token = tok(); if (name) ps[k]!.name = name; };
+      const seat = (k: number) => { i = k; ps[k]!.old = name && name.toLowerCase() !== ps[k]!.name.toLowerCase() ? ps[k]!.token : undefined; ps[k]!.token = tok(); if (name) ps[k]!.name = name; };
       if (i < 0 && Number.isInteger(m.claim) && ps[m.claim] && !here(ps[m.claim])) seat(m.claim);
       // the same person opening the link from another app or browser goes back to their own seat instead of taking the free one
       if (i < 0 && name) { const k = ps.findIndex(p => p && !here(p) && p.name.toLowerCase() === name.toLowerCase()); if (k >= 0) seat(k); }

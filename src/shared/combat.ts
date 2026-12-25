@@ -201,7 +201,8 @@ export function forecast(c: Ctx, a: Unit, d: Unit, sk: SkillDef, from: Pt = a, i
   if (BEATS[w.aspect] === da) { adv = 1; atk += 2; hit += 15; } else if (BEATS[da] === w.aspect) { adv = -1; atk -= 2; hit -= 15; }
   let side = sideOf(from, d);
   if (d.boss && !isCounter && dist(from, d) === 1 && c.units.some(u => u !== a && u.team === a.team && alive(u) && u.x === d.x * 2 - from.x && u.y === d.y * 2 - from.y)) side = 'back'; // a guardian only shows its back when it has someone on each side
-  const off = !isCounter && reeling(c, a, d), way = isCounter || sk.duo ? {} : manners(c, a, d); if (off || way.open) side = 'back';
+  const mate = !isCounter && sk.shape === 'single' && !sk.duo && dist(from, d) === 1 ? c.units.find(u => u !== a && u.team === a.team && alive(u) && u.x === d.x * 2 - from.x && u.y === d.y * 2 - from.y && !has(u, 'frozen') && !has(u, 'stun')) : undefined, duet = !!mate && a.team === 0 && mate.owner !== a.owner;
+  const off = !isCounter && reeling(c, a, d), way = isCounter || (sk.duo && !d.flags?.asleep) ? {} : manners(c, a, d, duet); if (off || way.open) side = 'back';
   if (side === 'side') hit += 10; if (side === 'back') { const more = grown(c, a, odd(c, 'backs') ? BACK * 2 : BACK); atk += more; hit += 25; crit += 10; notes.push(`${off ? 'Off balance' : 'From behind'} +${more}`); if (a.passives.includes('oportunista')) crit += 30; }
   if (odd(c, 'planted') && !a.flags?.walked && !isCounter) { atk += PLANTED; notes.push(`${ODDS.planted.name} +${PLANTED}`); }
   if (has(d, 'frozen') && a.team !== d.team && c.units.some(u => u.team === a.team && alive(u) && stats(u).flags.has('chill'))) { atk += SHATTER; notes.push(`Shatters +${SHATTER}`); }
@@ -240,10 +241,7 @@ export function forecast(c: Ctx, a: Unit, d: Unit, sk: SkillDef, from: Pt = a, i
   const left = d.hp + (DUOS[sk.id] ? 0 : has(d, 'shield')?.p || 0), floor = brink(d, c.battle?.turn); f.lethal = !floor && sure * f.hits >= left;
   if (!isCounter && sk.shape === 'single' && !sk.duo) {
     if (canCounter(c, d, a, from, side) && !f.lethal) f.counter = forecast(c, d, a, skillOf(d, 'attack')!, d, true);
-    if (dist(from, d) === 1) {
-      const o = { x: d.x * 2 - from.x, y: d.y * 2 - from.y }, p = c.units.find(u => u !== a && u.team === a.team && alive(u) && u.x === o.x && u.y === o.y && !has(u, 'frozen') && !has(u, 'stun'));
-      if (p) { const pf = forecast(c, p, d, skillOf(p, 'attack')!, p, true); const duet = a.team === 0 && p.owner !== a.owner; f.pincer = { by: p.id, dmg: Math.max(1, duet ? pf.dmg : Math.ceil(pf.dmg / 2)), duet }; }
-    }
+    if (mate) { const pf = forecast(c, mate, d, skillOf(mate, 'attack')!, mate, true), one = d.flags?.asleep ? pf.big : pf.dmg; f.pincer = { by: mate.id, dmg: Math.max(1, duet ? one : Math.ceil(one / 2)), duet }; }
   }
   if (!isCounter && a.team !== d.team && dist(from, d) === 1) {
     if (d.reaction === 'espinas') { const one = rough(c, a, THORNS), need = f.lethal ? Math.ceil(left / sure) : f.hits; f.thorns = one * need; notes.push(`Thorns: ${f.thorns} back at you`); if (f.lethal && one * (need - 1) >= a.hp + (has(a, 'shield')?.p || 0)) f.lethal = false; } // whoever falls on the first thorn doesn't get to land the second blow
@@ -277,9 +275,11 @@ const grown = (c: Ctx, a: Unit, n: number) => { const k = (c.rough || 1) - 1; re
 export const doubles = (sk: SkillDef) => sk.id === 'attack' || (sk.kind === 'attack' && sk.stat === 'weapon' && sk.shape === 'single' && !sk.hits && !sk.duo);
 /** A guardian's light holds at each of these parts of its health until the turn is over. */
 export const MARKS = [0.5, 0.2];
+/** How many of those are behind it. Fast asleep, it doesn't notice the first one going by. */
+const stage = (u: Unit) => u.flags?.broke ?? (u.phase2 || u.flags?.asleep ? 1 : 0);
 /** The health that nothing can take from a guardian this turn; 0 for everybody else, and for a guardian on its last legs. */
 export function brink(u: Unit, turn = 0): number {
-  if (!u.boss || u.team !== 1 || !u.flags?.whole) return 0; const i = u.flags.broke ?? (u.phase2 ? 1 : 0), m = i && u.flags.held === turn ? MARKS[i - 1] : MARKS[i];
+  if (!u.boss || u.team !== 1 || !u.flags?.whole) return 0; const i = stage(u), m = i && u.flags.held === turn ? MARKS[i - 1] : MARKS[i];
   return m ? Math.min(u.hp, Math.ceil(maxHp(u) * m)) : 0;
 }
 /** Who would be there to receive an enemy shoved by `a`: somebody of the other player's, awake. */
@@ -347,9 +347,9 @@ export function hurt(c: Ctx, u: Unit, n: number, o: { src?: Unit | null; el?: El
   if (u.hp - n <= 0 && u.reaction === 'ultima_luz' && !u.flags?.ultima && u.hp > 1) { (u.flags ??= {}).ultima = 1; n = u.hp - 1; c.ev.push({ e: 'float', u: u.id, text: 'Last light!', color: '#ffe08a' }); }
   const turn = c.battle?.turn, mark = brink(u, turn);
   if (mark && u.hp - n < mark) { // whatever is left of the blow is lost
-    const f = u.flags!, i = f.broke ?? (u.phase2 ? 1 : 0); n = u.hp - mark; if (!(i && f.held === turn)) { f.broke = i + 1; f.held = turn || 0; f.half = 1; } if (!n) { c.ev.push({ e: 'float', u: u.id, text: 'Its light holds', color: '#ffe08a' }); return 0; }
+    const f = u.flags!, i = stage(u); n = u.hp - mark; if (!(i && f.held === turn)) { f.broke = i + 1; f.held = turn || 0; f.half = 1; } if (!n) { c.ev.push({ e: 'float', u: u.id, text: 'Its light holds', color: '#ffe08a' }); return 0; }
   }
-  u.hp = Math.max(0, u.hp - n);
+  u.hp = Math.max(0, u.hp - n); if (u.flags?.asleep && u.flags.whole && !u.flags.broke && !u.phase2 && u.hp <= Math.ceil(maxHp(u) * MARKS[0])) { u.flags.broke = 1; u.flags.half = 1; }
   c.ev.push({ e: 'dmg', u: u.id, n, crit: o.crit, hp: u.hp, el: o.el }); c.onHurt?.(u, n, o.src || null);
   if (has(u, 'frozen')) dropStatus(c, u, 'frozen');
   if (u.flags) u.flags.idle = 0;

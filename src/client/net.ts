@@ -4,7 +4,8 @@ import { newCampaign, SAVE_VERSION, Session } from '../shared/session';
 import { cfg, saveCfg, View } from './game/app';
 declare const __BUILD__: string;
 
-export interface Handlers { joined(code: string, you: number): void; state(ev: Ev[], s: View): void; err(m: string): void; net(k: 'on' | 'lost'): void; sel(m: { u?: string; x?: number; y?: number; w?: string }): void; full(code: string, slots: { i: number; name: string; online: boolean }[]): void; kicked(): void }
+export interface Seat { i: number; name: string; online: boolean }
+export interface Handlers { joined(code: string, you: number): void; state(ev: Ev[], s: View): void; err(m: string): void; net(k: 'on' | 'lost'): void; sel(m: { u?: string; x?: number; y?: number; w?: string }): void; full(code: string, slots: Seat[]): void; kicked(): void }
 export interface Link { a(a: Action): void; close(): void; free?(): void; poke?(): void; /** tells the other phone who is in hand and what they are aiming at */ sel?(u?: string, x?: number, y?: number, w?: string): void; /** nobody has touched this phone for a while, or somebody just did */ idle?(v: boolean): void }
 /** The server was updated while this page was open: load the new one, once. The room and the seat are remembered. */
 function fresh(b: string): boolean { try { if (sessionStorage.getItem('build') === b) return false; sessionStorage.setItem('build', b); } catch { return false; } location.reload(); return true; }
@@ -12,6 +13,7 @@ function fresh(b: string): boolean { try { if (sessionStorage.getItem('build') =
 /** What somebody has decided or written: it's sent again if the line was dead. */
 const KEPT = ['vote', 'pick', 'chat', 'pin', 'post'];
 export const tokenOf = (code: string) => { try { return localStorage.getItem('eclipsia:' + code) || undefined; } catch { return undefined; } };
+const address = () => `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
 /** Connection to the room. Reconnects by itself and gets its seat back with a private token. */
 export class Online implements Link {
   private ws: WebSocket | null = null; private code = ''; private tries = 0; private dead = false; private last = 0; private queue: string[] = []; private beat = 0; /** what has been chosen or written here, until the server has said something */ private kept: { m: string; at: number }[] = []; private mute = 0;
@@ -29,7 +31,7 @@ export class Online implements Link {
   poke() { this.wake(); }
   private again() { this.away = 0; this.tries = 0; const old = this.ws; this.ws = null; try { old?.close(); } catch { /* already gone */ } if (this.code) this.on.net('lost'); this.open(); }
   private open() {
-    if (this.dead) return; const ws = this.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`); this.last = Date.now(); let inside = false;
+    if (this.dead) return; const ws = this.ws = new WebSocket(address()); this.last = Date.now(); let inside = false;
     setTimeout(() => { if (!inside && ws === this.ws && !this.dead) { this.ws = null; try { ws.close(); } catch { /* never opened */ } this.retry(); } }, 6000 + 4000 * Math.min(this.tries, 4)); // some networks accept the call and never answer, and some only need longer
     ws.onopen = () => { const f = this.first; const code = this.code || f.code; ws.send(JSON.stringify(code ? { t: 'join', code, name: f.name, token: tokenOf(code), claim: this.code ? undefined : f.claim } : { t: 'create', name: f.name })); if (document.hidden || this.quiet) ws.send('{"t":"away"}'); };
     ws.onmessage = e => { if (ws !== this.ws) return;
@@ -55,6 +57,16 @@ export class Online implements Link {
     if (ws?.readyState === 1 && this.code) { if (KEPT.includes(a.a)) this.kept = [...this.kept.slice(-7), { m, at: t }]; ws.send(m); setTimeout(() => { if (ws === this.ws && this.last < t && !document.hidden && !this.dead) this.wake(null); }, 2500); } else if (a.a === 'chat') this.queue.push(m); else { if (KEPT.includes(a.a) && this.code) this.kept = [...this.kept.slice(-7), { m, at: t }]; this.on.err('Reconnecting, one moment'); }
   }
   close() { this.dead = true; clearInterval(this.beat); removeEventListener('online', this.wake); removeEventListener('pageshow', this.wake); document.removeEventListener('visibilitychange', this.wake); this.ws?.close(); }
+}
+
+/** Asks every few seconds who is sitting in a full room, without taking anybody's seat. `null`: there is a seat that nobody has ever used. Returns how to stop. */
+export function watchSeats(code: string, on: (slots: Seat[] | null) => void): () => void {
+  let ws: WebSocket | null = null;
+  const ask = () => {
+    if (document.hidden) return; if (ws?.readyState === 1) { ws.send(JSON.stringify({ t: 'join', code })); return; } if (ws && ws.readyState < 1) return;
+    ws = new WebSocket(address()); ws.onopen = ask; ws.onmessage = e => { let m: any; try { m = JSON.parse(e.data); } catch { return; } if (m.t === 'full') on(m.slots); else if (m.t === 'err') on(null); };
+  };
+  const t = setInterval(ask, 3000); return () => { clearInterval(t); ws?.close(); };
 }
 
 // ───────── solo games live in this browser ─────────

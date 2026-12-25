@@ -645,6 +645,7 @@
     "Placeholder defeat."
   ],
   "together": {
+  "out": {"boss_a": ["Sample line about the first guardian.", "Sample line about meeting it again."], "boss_b": ["Sample line about the second guardian.", "Sample line about meeting it again."], "bye": "Sample line."},
     "snow": {
       "hit": [
         "Sample hit line."

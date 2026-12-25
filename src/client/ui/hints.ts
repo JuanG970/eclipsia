@@ -1,7 +1,9 @@
 
+import { weapon } from '../../shared/combat';
 import { ITEMS } from '../../shared/content';
 import { mindset, plain } from '../../shared/content/bosses';
 import story from '../../shared/content/story.json';
+import { detour } from '../../shared/mapgen';
 import type { Unit } from '../../shared/types';
 import { cfg, G, online, run, saveCfg } from '../game/app';
 import { B } from '../game/battle';
@@ -34,7 +36,7 @@ const T: [string, () => boolean, string | (() => string)][] = [
   ['amenaza', () => !!run()!.battle?.tele.some(plain) && !run()!.battle!.hold, 'The orange tiles will be hit on the next enemy turn. Get out of there.'],
   ['espalda', () => run()!.battle?.kind === 'boss' && run()!.battle!.turn > 1 && !!B.me && !B.aim && !B.mode, 'You can’t get behind a guardian alone. With somebody on the opposite side, you both count as behind it.'],
   ['lanzar', () => !!run()!.battle && run()!.battle!.turn > 1 && !!B.me && !B.mode && !B.aim && B.tossable().length > 0, 'There’s a friend next to you. Toss throws them up to three tiles, over anything. It takes your turn, but they keep theirs.'],
-  ['dueto', () => !!run()!.battle && !G.solo && !!B.me && !B.aim && !B.mode && run()!.units.some(e => e.team === 1 && run()!.units.some(p => p.team === 0 && p.owner !== G.you && !p.down && Math.abs(p.x - e.x) + Math.abs(p.y - e.y) === 1 && B.reach.has((e.y * 2 - p.y) * 64 + e.x * 2 - p.x))), 'The other player is next to an enemy. Attack it from the golden tile, on the opposite side, and you both hit at full strength. That’s a Duet.'],
+  ['dueto', () => !!run()!.battle && !G.solo && !!B.me && !B.aim && !B.mode && !B.going && weapon(B.me).min <= 1 && B.duets(B.me).some(p => p.x !== B.me!.x || p.y !== B.me!.y), 'The other player is next to an enemy. Attack it from the tile that glows gold, on the opposite side, and you both hit at full strength. That’s a Duet.'],
   ['chispa', () => !!run()!.battle && !!B.me && !B.aim && !B.going && B.pairs().length > 0, () => `Together is ready: “${moveName(B.pairs()[0]?.sk.id || 'duo_ff')}” is something ${G.solo ? 'two of your people' : 'the two of you'} can only do together. It uses up one turn, and the gauge.`],
   ['tambalea', () => !!run()!.battle && !!B.me && !B.aim && run()!.units.some(e => e.team === 1 && !!e.flags?.off && (G.solo || e.flags.off !== G.you + 1)), () => `Somebody is off balance. Until the end of the turn, ${G.solo ? 'anybody' : 'you'} can hit them as if from behind, and they can’t hit back.`],
   ['caido', () => !!run()!.battle && run()!.units.some(u => u.team === 0 && u.down), 'Someone fell. Stand next to them and tap them to help them up. It takes the helper’s turn.'],
@@ -42,7 +44,7 @@ const T: [string, () => boolean, string | (() => string)][] = [
   ['peligro', () => !!run()!.battle && run()!.battle!.turn === 2 && !!B.me, 'Tap an enemy to see who it could hit next turn, and how hard. The red triangle shows everything they can all reach.'],
   ['pesca', () => run()!.place === 'refuge' && !run()!.battle && (run()!.area > 0 || G.s!.meta.runs > 1), () => `There’s a fishing rod by the water in every refuge. Tap it${G.solo ? '.' : ' and see which of you lands the biggest one.'}`],
   ['regalo', () => !G.solo && run()!.place === 'refuge' && run()!.area > 0, 'You can wrap something from the bag as a present for the other player. It comes out better than it went in.'],
-  ['salidas', () => run()!.place === 'dungeon' && run()!.scene.exits.length > 1 && run()!.scene.cleared && !run()!.battle && free(), 'The golden button is the way on. A detour is a side room: a bit more loot, and then back here.'],
+  ['salidas', () => run()!.place === 'dungeon' && run()!.scene.exits.some(e => { const n = run()!.floor?.rooms.find(z => z.id === e.to); return !!n && !n.visited && detour(n); }) && run()!.scene.cleared && !run()!.battle && free(), 'The golden button is the way on. A detour is a side room: a bit more loot, and then back here.'],
   ['conjunto', () => run()!.bag.filter(i => ITEMS[i.id]?.kind !== 'use').length > 1 && !run()!.battle && !run()!.prompt && run()!.scene.cleared, 'Check the bag. Glowing pieces are an upgrade for that character, and sets are worth far more together.'],
 ];
 let shown = 0, cur: HTMLElement | null = null, still: () => boolean = () => true;

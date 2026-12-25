@@ -38,10 +38,11 @@ export function genRoom(seed: number, o: GenOpts): Scene {
 }
 function tryRoom(r: Rng, o: GenOpts, simple: boolean, flat = false): Scene | null {
   const th = THEMES[BIOMES[o.area]], small = ['camp', 'treasure', 'event', 'start'].includes(o.kind);
+  const base = o.kind === 'boss' && th.base.includes('sand') ? th.base.map((): Terrain => 'stone') : th.base; // where so much depends on the color of a tile, the floor keeps out of it
   const w = o.kind === 'boss' ? 14 : small ? r.int(9, 10) : r.int(11, 13), h = o.kind === 'boss' ? 14 : small ? r.int(9, 10) : r.int(10, 12);
   const n1 = noise(r, w, h, 4), n2 = noise(r, w, h, 2.3), tiles: Tile[] = [];
   const amp = flat ? 0 : simple ? 2 : o.kind === 'boss' ? 2.4 : small ? 2.2 : r.pick([3.4, 4.4, 5]);
-  for (let i = 0; i < w * h; i++) { const hh = Math.max(1, Math.round(1 + (n1[i] * 0.75 + n2[i] * 0.25 - 0.22) * amp)); tiles.push({ h: hh, t: n2[i] > 0.62 ? th.base[2] : n1[i] > 0.7 ? th.high : th.base[Math.floor(n2[i] * 1.9)] }); }
+  for (let i = 0; i < w * h; i++) { const hh = Math.max(1, Math.round(1 + (n1[i] * 0.75 + n2[i] * 0.25 - 0.22) * amp)); tiles.push({ h: hh, t: n2[i] > 0.62 ? base[2] : n1[i] > 0.7 ? th.high : base[Math.floor(n2[i] * 1.9)] }); }
   const m: GameMap = { w, h, tiles, biome: BIOMES[o.area], dark: th.dark, weather: th.weather };
   const T = (x: number, y: number) => at(m, x, y)!;
   const exits: Exit[] = o.exits.map(e => ({ ...e, ...edgeSpot(w, h, e.dir, r) }));

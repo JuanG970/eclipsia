@@ -1,6 +1,6 @@
 import { act, alive, area, breakProp, canStop, conducts, Ctx, dropStatus, addStatus, endPhase, forecast, has, healAmount, hurt, inRange, maxHp, moveRange, moveUnit, num, push, setTile, skillOf, startPhase, stats, targetsOf, tickSurfaces, validAct, weapon } from './combat';
 import { ENEMIES } from './content';
-import { bossTurn, follow, remark } from './content/bosses';
+import { bossTurn, dazedNote, follow, remark } from './content/bosses';
 import { fallWorth, harmless, ownTurn, returning } from './content/tricks';
 import { at, DIRS, dirTo, dist, flood, key, walkable } from './grid';
 import type { Pt, Telegraph, Unit } from './types';
@@ -147,7 +147,7 @@ export function enemyPhase(c: Ctx, over: () => boolean) {
     if (!alive(u) || !c.units.includes(u)) continue;
     if (u.flags?.idle) { const heroes = c.units.filter(o => o.team === 0 && alive(o)); if (b.turn < 3 && !heroes.some(h => dist(h, u) <= stats(u, c).mov + weapon(u).max)) { u.moved = u.acted = true; continue; } u.flags.idle = 0; }
     if (u.flags?.late) { u.flags.late = 0; u.moved = u.acted = true; continue; }
-    if (u.flags?.dazed) { u.flags.dazed = 0; u.moved = u.acted = true; c.ev.push({ e: 'float', u: u.id, text: 'Blinded', color: '#ffe08a' }); continue; }
+    if (u.flags?.dazed) { u.flags.dazed = 0; u.moved = u.acted = true; c.ev.push({ e: 'float', u: u.id, text: dazedNote(u), color: '#ffe08a' }); continue; }
     if (u.flags?.asleep) { u.moved = u.acted = true; continue; }
     if (u.boss) bossTurn(c, u); if (ownTurn(c, u)) { if (over()) return; continue; }
     const seen = c.ev.length; runUnit(c, u); if (over()) return; if (u.boss) follow(c);

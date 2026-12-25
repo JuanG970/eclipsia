@@ -2,7 +2,7 @@ import { spawn, spawnNear } from '../ai';
 import { addStatus, alive, Ctx, maxHp, stats } from '../combat';
 import { at, DIRS, inside } from '../grid';
 import type { Rng } from '../rng';
-import type { Battle, Ev, Pt, Run, Telegraph, Unit } from '../types';
+import type { Battle, Campaign, Ev, Pt, Run, Telegraph, Unit } from '../types';
 import story from './story.json';
 
 /** One boss per area, in order. */
@@ -50,11 +50,17 @@ export const plain = (_t: Telegraph) => true;
 /** What the guardian `by` is about to do, one line for each thing. */
 export const coming = (c: Ctx, by: string): string[] => [...new Set((c.battle?.tele || []).filter(t => t.by === by).map(t => t.name))];
 /** What a guardian has on its mind this turn, and what its card says about it. */
-export const mindset = (_c: Ctx, _u: Unit): string => '';
+export const mindset = (_c: Ctx, _u: Unit, _me?: number): string => '';
 export const habit = (_u: Unit, _solo = false): string => '';
 /** Runs after one of its telegraphs has landed. */
 export function remark(_c: Ctx, _t: Telegraph, _by: Unit) {}
 /** Something that starts with the players' turn (`callHush`), that a blow can spoil (`stirs`) and that is settled when the turn ends (`settleHush`). */
 export function callHush(_c: Ctx) {}
 export function stirs(_b: Battle, _u: Unit): boolean { return false; }
-export function settleHush(_c: Ctx) {}
+export function settleHush(_c: Ctx, _two: boolean): boolean { return false; }
+/** Which one stands at the end of area `a` on night `n` (0 or 1, see OTHERS), and how it went every time they met it. */
+export const outThere = (_book: Campaign['meta']['book'], _n: number, _a: number) => 0;
+export const faced = (_book: Campaign['meta']['book'], _a: number, _id: string, _name: string): ('won' | 'lost')[] => [];
+/** Which player went first last time, if that matters to it, and what floats over it when it loses its turn. */
+export const goesFirst = (_id: string, _was?: string): 0 | 1 | undefined => undefined;
+export const dazedNote = (_u: Unit): string => 'Dazed';

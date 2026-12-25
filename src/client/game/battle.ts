@@ -39,7 +39,7 @@ class BattleCtl {
   private see_(p: Pt) { const w = G.world, q = w.screen(w.wx3(p.x, p.y)), W = w.el.clientWidth, H = w.el.clientHeight; if (q.x < (W >= 900 && H >= 560 ? 200 : H < 500 ? 118 : 84) || q.x > W * 0.9 || q.y < H * 0.14 || q.y > H * 0.67) w.lookAt(p.x, p.y); }
   private moves(u: Unit) { if (u.moved || u.acted) return new Map([[key(u.x, u.y), { x: u.x, y: u.y, cost: 0, prev: -1 }]]); return moveRange(this.ctx(), u); }
   /** Where that one would be on the other side of an enemy from one of the other player's people. */
-  private duets(u: Unit): Pt[] {
+  duets(u: Unit): Pt[] {
     const c = this.ctx(), out: Pt[] = []; if (G.solo || this.look || this.danger) return out; const l = [{ x: u.x, y: u.y }, ...(u.moved ? [] : this.stops(u))];
     for (const e of c.units) if (e.team === 1 && alive(e)) for (const p of c.units) if (p.team === 0 && p.owner !== u.owner && alive(p) && !has(p, 'frozen') && !has(p, 'stun') && Math.abs(p.x - e.x) + Math.abs(p.y - e.y) === 1) { const t = { x: e.x * 2 - p.x, y: e.y * 2 - p.y }; if (l.some(q => same(q, t)) && !out.some(q => same(q, t))) out.push(t); }
     return out;
@@ -188,7 +188,7 @@ class BattleCtl {
 
   // ───────── drawing ─────────
   draw() {
-    const w = G.world, r = run(), u = this.me; if (!r || !w?.room) return; const K = ['move', 'attack', 'prop', 'heal', 'path', 'area', 'areaheal', 'select', 'dim', 'gold'] as const; if (!r.battle) { w.clearOverlays([...K, 'mate']); this.onChange(); return; }
+    const w = G.world, r = run(), u = this.me; if (!r || !w?.room) return; const K = ['move', 'attack', 'prop', 'heal', 'path', 'area', 'areaheal', 'select', 'dim', 'gold', 'risk'] as const; if (!r.battle) { w.clearOverlays([...K, 'mate']); this.onChange(); return; }
     let mv: Pt[] = [], at_: Pt[] = [], hl: Pt[] = [], path: Pt[] = [], ar: Pt[] = [], ah: Pt[] = [], se: Pt[] = [], dim: Pt[] = [], gold: Pt[] = [];
     if (u && this.open && !u.acted) {
       se = [u]; const sk = this.item ? null : skillOf(u, this.mode || 'attack'), good = this.mode === 'toss' || (this.item ? !ITEMS[this.item.id].use!.throwDmg : sk && sk.kind !== 'attack' && sk.target !== 'enemy' && sk.target !== 'tile');
@@ -198,7 +198,7 @@ class BattleCtl {
       if (this.mode === 'face') { mv = []; at_ = []; }
     }
     const L = unit(this.look); if (L && L.team === 1) { at_ = this.threat(L); mv = []; hl = []; } else if (this.danger && !this.mode && !this.aim) { const d = new Map<number, Pt>(); r.units.filter(q => q.team === 1).forEach(e => this.threat(e).forEach(p => d.set(key(p.x, p.y), p))); at_ = [...d.values()]; }
-    const thing = (p: Pt) => !L && !this.danger && !unitOn(p) && !!BREAKABLE[at(r.scene.map, p.x, p.y)?.o as 'crate']; w.setOverlay('move', mv); w.setOverlay('attack', at_.filter(p => !thing(p))); w.setOverlay('prop', at_.filter(thing)); w.setOverlay('heal', hl); w.setOverlay('path', path); w.setOverlay('area', ar); w.setOverlay('areaheal', ah); w.setOverlay('select', se); w.setOverlay('dim', dim); w.setOverlay('gold', gold);
+    const thing = (p: Pt) => !L && !this.danger && !unitOn(p) && !!BREAKABLE[at(r.scene.map, p.x, p.y)?.o as 'crate']; const hot = new Set((r.battle.tele || []).flatMap(t => (t.how === 'share' || t.on === u?.id ? [] : t.tiles.map(p => key(p.x, p.y))))); w.setOverlay('move', mv.filter(p => !hot.has(key(p.x, p.y)))); w.setOverlay('risk', mv.filter(p => hot.has(key(p.x, p.y)))); if (gold.length && !this.aim) se = []; /* one golden tile at a time */ w.setOverlay('attack', at_.filter(p => !thing(p))); w.setOverlay('prop', at_.filter(thing)); w.setOverlay('heal', hl); w.setOverlay('path', path); w.setOverlay('area', ar); w.setOverlay('areaheal', ah); w.setOverlay('select', se); w.setOverlay('dim', dim); w.setOverlay('gold', gold);
     setTargets(new Set(this.aim ? this.aim.rows.map(q => q.u.id) : [])); this.tell(); this.mate(); this.onChange();
   }
   /** Called whenever a new state settles on screen. */
@@ -206,7 +206,7 @@ class BattleCtl {
     const back = ready && !this.ready; this.ready = ready; const b = this.b; if (!b) { this.sel = null; this.aim = null; this.mode = ''; this.going = null; this.look = null; this.item = null; this.turn = ''; this.draw(); return; }
     const u = this.me; if (this.look && !unit(this.look)) this.look = null; const t = run()!.scene.id + '/' + b.turn + '/' + b.phase;
     if (!this.open) { this.draw(); return; }
-    if (t !== this.turn) { this.turn = t; this.acted = null; const l = this.todo(); this.select(l[0]?.id || null, G.world.byHand); return; }
+    if (t !== this.turn) { this.turn = t; this.acted = null; const l = this.todo(); const w = G.world, hid = l[0] && w.screen(w.wx3(l[0].x, l[0].y)).x < 62; this.select(l[0]?.id || null, w.byHand || hid); return; } // nobody starts their turn behind the portraits
     if (this.sel && (!u || !alive(u) || u.acted || !mine(u))) { const auto = this.acted === this.sel; this.acted = null; const l = this.todo(); if (auto && l.length) calm('#abajo .fila', 500); /* whoever was still tapping was not talking to the next one */ this.select(auto && l.length ? l[0].id : null); return; }
     if (u && this.mode === 'toss') { // whatever the other one was doing, this throw is still on unless its friend has gone
       const at_ = this.aim, id = this.tossed; this.mode = ''; this.aim = null; this.reach = this.moves(u); if (this.tossable().some(q => q.id === id)) { this.startToss(id!, true); if (at_ && this.targets.some(q => same(q, at_))) this.planToss(at_, true); return; } toast(`${unit(id)?.name || 'Your friend'} isn’t next to you anymore`, 'boots');
