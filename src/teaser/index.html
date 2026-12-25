@@ -4,7 +4,7 @@
 @font-face{font-family:Px;src:url(/espera/fonts/jersey-15-latin-400-normal.woff2)}
 @font-face{font-family:Al;src:url(/espera/fonts/alegreya-sans-latin-400-normal.woff2);font-weight:400}@font-face{font-family:Al;src:url(/espera/fonts/alegreya-sans-latin-700-normal.woff2);font-weight:700}
 @font-face{font-family:Jq;src:url(/espera/fonts/jacquard-24-latin-400-normal.woff2)}
-*{box-sizing:border-box;margin:0}body{background:#0b1026;color:#e9e4d4;font:18px/1.5 Al,sans-serif;min-height:100dvh}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}body{background:#0b1026;color:#e9e4d4;font:18px/1.5 Al,sans-serif;min-height:100dvh}
 #sky{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;z-index:-1}
 header{min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:7dvh 20px 0;text-align:center}
 h1{font:400 clamp(72px,17vw,170px)/.9 Jq,serif;color:#ffe3a3;text-shadow:0 3px 0 #7a4a1c,0 0 40px #ffb84d66}
@@ -21,9 +21,9 @@ button{font:400 25px Px;color:#2a1a08;background:#ffce6b;border:0;box-shadow:0 4
 #res{list-style:none;padding:0;margin-top:20px}#res li{padding:8px 0;border-top:2px solid #2a3470;display:flex;justify-content:space-between;gap:16px}#res b{text-align:right}#near{min-height:3.2em;margin-top:3dvh;font-size:clamp(18px,2.4vw,22px);color:#ffe3a3;white-space:pre-line}#near.toca{font-size:clamp(23px,3vw,28px);animation:toca .8s infinite alternate}@keyframes toca{to{color:#fff;text-shadow:0 0 14px #ffc46a}}@media(prefers-reduced-motion:reduce){#near.toca{animation:none}}.telon{position:fixed;inset:0;background:#100c22;opacity:0;pointer-events:none;transition:opacity .8s}.bye .telon{opacity:1}
 .ok{color:#9fe8b0}.no{color:#ff9d8a}.mid{color:#ffd98a}
 </style></head><body><canvas id="sky" aria-hidden="true"></canvas><i class="telon"></i>
-<header><h1>Eclipsia</h1><p class="sub">The bell rings on December 25 at 7 in the evening, Mexico City time.</p>
+<header onclick="void(0)"><h1>Eclipsia</h1><p class="sub">The bell rings on December 25 at 7 in the evening, Mexico City time.</p>
 <div id="clock" role="timer" aria-label="Countdown"><div><b id="d">–</b><span>days</span></div><div><b id="h">–</b><span>hours</span></div><div><b id="m">–</b><span>minutes</span></div><div><b id="s">–</b><span>seconds</span></div></div><p id="near" role="status"></p></header>
-<main><div class="wrap"><section><h2>What we know so far</h2><div id="teasers"></div></section>
+<main onclick="void(0)"><div class="wrap"><section><h2>What we know so far</h2><div id="teasers"></div></section>
 <section><h2>Is your phone ready?</h2><p style="margin-bottom:18px;max-width:56ch">It takes ten seconds. Do it on the phone you’ll play on, with the sound up. If you both do it at the same time, you’ll see each other.</p><button id="test">Test now</button><ul id="res" aria-live="polite"></ul><p id="fin" class="ok" style="font:400 25px/1.2 Px;margin-top:18px" role="status"></p></section></div></main>
 <script>
 let off=0,unlock=0,total=1,opened=false;const $=i=>document.getElementById(i),pad=n=>String(n).padStart(2,'0');
@@ -42,10 +42,10 @@ async function fetchAll(t){const all=(re,x)=>[...x.matchAll(re)].map(m=>m[1]),ge
 function tick(){if(!unlock)return;const l=Math.max(0,unlock-(Date.now()+off)),s=Math.floor(l/1e3);$('d').textContent=Math.floor(s/86400);$('h').textContent=pad(Math.floor(s/3600)%24);$('m').textContent=pad(Math.floor(s/60)%60);$('s').textContent=pad(s%60);if(l<=0&&s%3===0)estado();if(l>0&&l<15*6e4)eve()}
 // The last quarter of an hour: the screen stays on, a tap makes sure that the bell will be heard, and it shows whether somebody else is waiting too.
 let lock,asked=0,armed=0,here=1,live;
-function eve(){if(!lock&&!document.hidden&&Date.now()-asked>8000){asked=Date.now();navigator.wakeLock?.request('screen').then(w=>{lock=w;w.onrelease=()=>{lock=null}}).catch(()=>{})}
+function eve(){armed=ac?.state==='running'; /* a call or a locked screen can take the sound away again */ if(!lock&&!document.hidden&&Date.now()-asked>8000){asked=Date.now();navigator.wakeLock?.request('screen').then(w=>{lock=w;w.onrelease=()=>{lock=null}}).catch(()=>{})}
  if(!live){live=1;try{const w=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws-prueba');w.onmessage=e=>{const d=JSON.parse(e.data);if(d.t==='n')here=d.n};w.onclose=()=>{here=1;setTimeout(()=>{live=0},5000)}}catch{}}
  $('near').classList.toggle('toca',!armed&&!rung&&unlock-(Date.now()+off)<6e4);const t=(armed?'You’ll hear the bell from here.':'Tap the screen, and you’ll hear the bell when it rings.')+(here>1?`\n${here===2?'Two':here} screens are waiting for it.`:'');if($('near').textContent!==t&&!rung)$('near').textContent=t}
-addEventListener('click',e=>{const l=unlock-(Date.now()+off);if(!unlock||l<=0||l>15*6e4||e.target.closest('button'))return;asked=0;try{if(!armed)strike(0,.16);armed=1}catch{}eve()});
+let tapped=0;for(const k of ['click','touchend'])addEventListener(k,e=>{if(Date.now()-tapped<700)return;tapped=Date.now();const l=unlock-(Date.now()+off);if(!unlock||l<=0||l>15*6e4||e.target.closest('button'))return;asked=0;try{const was=armed;sound();ac.resume().then(()=>{if(!was&&ac.state==='running')strike(0,.16);eve()}).catch(()=>{})}catch{}eve()});
 addEventListener('visibilitychange',()=>{if(!document.hidden){asked=0;ac?.resume();estado()}});addEventListener('pageshow',e=>{if(e.persisted)estado()});addEventListener('online',()=>estado());
 estado();setInterval(estado,60000);setInterval(tick,250);
 // scene

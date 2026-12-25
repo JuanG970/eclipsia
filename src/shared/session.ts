@@ -107,7 +107,7 @@ export class Session {
   }
   /** One wish each, down a well. The other one only gets to know that there is one, until the night is over. */
   private wish(p: number, text: string): string | null {
-    const r = this.c.run, t = short(text, 40), T = story.together.wish; if (!r || r.battle || !r.scene.map.tiles.some(q => q.o === 'well')) return 'There’s no well here'; if (!t) return 'Empty'; if (r.wish?.[p]) return 'One each'; (r.wish ??= [null, null])[p] = t;
+    const r = this.c.run, t = short(text, 40), T = story.together.wish; const m = r?.scene.map; if (!r || !m || r.battle || !m.tiles.some((q, i) => q.o === 'well' && dist(this.hero(p), { x: i % m.w, y: Math.floor(i / m.w) }) <= 2)) return 'There’s no well here'; if (!t) return 'Empty'; if (r.wish?.[p]) return 'One each'; (r.wish ??= [null, null])[p] = t;
     this.ev.push({ e: 'toast', text: T.told.replace('{a}', this.c.players[p]!.name), own: { [p]: T.made }, icon: 'star' }); if (r.wish.every(Boolean)) this.ev.push({ e: 'toast', text: T.both, icon: 'star' }); return null;
   }
   /** The best thing that anybody shouted tonight, and the last one to hear it. Guardians count for more. */

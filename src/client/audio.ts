@@ -129,7 +129,7 @@ const session = () => { try { const s = (navigator as any).audioSession; if (s) 
 export function unlockAudio() {
   if (document.hidden) return; if (!ac) { const C = window.AudioContext || (window as any).webkitAudioContext; if (!C) return; session();
     ac = new C({ latencyHint: 'interactive' }); const out = ac.createDynamicsCompressor(); out.threshold.value = -14; out.ratio.value = 5; out.attack.value = 0.004; out.release.value = 0.2; out.connect(ac.destination); muG = ac.createGain(); fxG = ac.createGain(); muG.connect(out); fxG.connect(out); fxS = new Synth(ac, fxG, 1.2); muS = new Synth(ac, muG, 1.9); volumes(); setInterval(pump, 180); }
-  if (ac.state !== 'running') void ac.resume().then(() => { if (want) change(want); }).catch(() => {}); else if (want && !deck) change(want);
+  if (ac.state !== 'running') void ac.resume().then(() => { if (want) change(want); }).catch(() => {}); else if (want && deck?.key !== want) change(want); /* the place may have changed while a call had the sound */
 }
 /** Lowers the music for a moment so a fanfare or a silence can be heard. */
 let ducked = 0;

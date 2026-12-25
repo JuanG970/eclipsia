@@ -11,7 +11,7 @@ const NEAR = 15 * 60e3;
 
 const ALPHA = 'BCDFGHJKLMNPQRSTVWXZ'; // no vowels: codes never spell anything
 const GRACE = 15_000, AGAIN = 5000, BEAT = 6000, NOD = 1500, IDLE = 3600_000, MAX_ROOMS = 200;
-interface Client { ws: WebSocket; room?: Room; slot: number; budget: number; alive: boolean; last: number; /** beats in a row without an answer */ miss: number; /** said by itself that nobody is looking */ out?: boolean; from: string }
+interface Client { ws: WebSocket; room?: Room; slot: number; budget: number; alive: boolean; last: number; /** beats in a row without an answer */ miss: number; /** said by itself that nobody is looking */ out?: boolean; from: string; /** a seat that this phone has in another room, as it says. Worth nothing until the key fits */ own?: { code: string; token: string } }
 
 /** One JSON file per campaign: checksum, atomic rename and a previous copy in case the last one is damaged. */
 export class Store {
@@ -97,15 +97,13 @@ export class Rooms {
     return [...this.rooms.values()].some(q => q.from === from && now - q.born < NEAR && q.born < me && q.c.stage === 'lobby' && !q.c.players[1] && !q.c.meta.runs && q.c.players[0]?.online && !q.c.players[0].dozing);
   }
   /** Both opened a room, both sent the link, and each of them went to the other one's: two people waiting for each other in two rooms.
-   * Nobody has set out in either, so whoever is found first goes back to the room where the other one is. */
+   * Whoever is found first goes back to their own room, where the other one is. Names prove nothing, so each phone has to have shown
+   * the key of a seat in the room where the other one is sitting now. The room that is left behind only points to the other one. */
   private crossed(cl: Client): boolean {
-    const r = cl.room, i = cl.slot, me = r?.c.players[i], him = r?.c.players[1 - i], fresh = (q: Room) => q.c.stage === 'lobby' && !q.c.meta.runs, same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase(), there = (q: Room, k: number) => [...q.clients].some(o => o.slot === k && !o.out);
-    if (!r || cl.out || !me || !him || !fresh(r) || same(me.name, him.name) || there(r, 1 - i)) return false;
-    for (const q of this.rooms.values()) {
-      const k = q === r || !fresh(q) ? -1 : q.c.players.findIndex(p => p && same(p.name, him.name)), mine = q.c.players[1 - k]; if (k < 0 || !mine || !same(mine.name, me.name) || !there(q, k) || there(q, 1 - k)) continue;
-      r.leave(cl); q.enter(cl, 1 - k); q.broadcast([{ e: 'toast', text: 'You had both opened a room. Now you’re in the same one', icon: 'link' }]); return true;
-    }
-    return false;
+    const r = cl.room, i = cl.slot, own = cl.own, q = own && this.rooms.get(own.code), fresh = (z: Room) => z.c.stage === 'lobby' && !z.c.meta.runs, there = (z: Room, k: number) => [...z.clients].some(o => o.slot === k && !o.out);
+    if (!r || !q || q === r || cl.out || !fresh(r) || !fresh(q) || r.c.to || q.c.to) return false; const s = q.c.players.findIndex(p => p?.token === own.token); if (s < 0 || there(r, 1 - i) || there(q, s)) return false;
+    if (![...q.clients].some(o => o.slot === 1 - s && !o.out && o.own?.code === r.c.code && r.c.players[1 - i]?.token === o.own.token)) return false;
+    r.leave(cl); r.c.to = { code: q.c.code, flip: i !== s }; r.save(); q.enter(cl, s); q.broadcast([{ e: 'toast', text: `You had both opened a room. Now you’re in the same one: ${q.c.code}`, icon: 'link' }]); return true;
   }
   private meet() { for (const r of this.rooms.values()) if (r.c.stage === 'lobby') for (const cl of r.clients) if (this.crossed(cl)) return; }
   connect(ws: WebSocket, from = '') {
@@ -134,10 +132,13 @@ export class Rooms {
     if (m.t === 'create') {
       if (!name) return err('Type your name'); const now = Date.now(); this.made = this.made.filter(t => now - t < 3600e3); if (this.made.length > 60 || this.rooms.size > MAX_ROOMS) return err('Too many rooms right now');
       let code = ''; do code = Array.from({ length: 5 }, () => ALPHA[randomInt(ALPHA.length)]).join(''); while (this.store.exists(code) || this.rooms.has(code)); this.made.push(now);
-      const c = newCampaign(code, false); c.players[0] = { name, token: tok(), hero: null, comp: null, ready: false }; const r = new Room(c, this.store, this.graceMs); this.rooms.set(code, r); r.born = now; r.from = cl.from; if (cl.room) cl.room.leave(cl); r.enter(cl, 0); return;
+      const c = newCampaign(code, false); c.players[0] = { name, token: tok(), hero: null, comp: null, ready: false }; const r = new Room(c, this.store, this.graceMs); this.rooms.set(code, r); r.born = now; r.from = cl.from; if (cl.room) cl.room.leave(cl); cl.own = undefined; r.enter(cl, 0); return;
     }
     if (m.t === 'join') {
-      const code = String(m.code || '').toUpperCase().replace(/[^A-Z]/g, ''); if (code.length !== 5) return err('The code is 5 letters'); const r = this.get(code); if (!r) return err('That room doesn’t exist');
+      let code = String(m.code || '').toUpperCase().replace(/[^A-Z]/g, ''); if (code.length !== 5) return err('The code is 5 letters'); let r = this.get(code); if (!r) return err('That room doesn’t exist');
+      const o = m.own, own = o && typeof o === 'object' && typeof o.code === 'string' && /^[A-Z]{5}$/.test(o.code) && typeof o.token === 'string' && o.token ? { code: o.code as string, token: o.token.slice(0, 64) as string } : undefined, on = r.c.to, next = on && this.get(on.code);
+      // an old link to a room that both of them left for another one: whoever shows a key to either of them gets their seat there
+      if (next) { const k = r.c.players.findIndex(p => p && p.token === m.token), had = k >= 0 ? next.c.players[on.flip ? 1 - k : k]?.token : own?.code === on.code ? own.token : undefined; m = { ...m, token: had, claim: undefined }; r = next; code = on.code; }
       const ps = r.c.players; let i = m.token ? ps.findIndex(p => p && p.token === m.token) : -1;
       // somebody with another name sat down here while this phone was asleep: whoever had the seat first gets it back
       if (i < 0 && m.token) { i = ps.findIndex(p => p && p.old === mark(m.token)); if (i >= 0) { const p = ps[i]!; p.old = undefined; p.token = tok(); if (name) p.name = name; } }
@@ -150,7 +151,7 @@ export class Rooms {
       // maybe it is the same person and their old phone has not hung up yet: ask that phone for a sign of life, so the seat is free on the next try
       if (i < 0) for (const q of r.clients) if (name && ps[q.slot]?.name.toLowerCase() === name.toLowerCase()) { let ok = false; q.ws.once('pong', () => { ok = true; }); q.ws.ping(); setTimeout(() => { if (!ok) q.ws.terminate(); }, 2500); }
       if (i < 0) { cl.ws.send(JSON.stringify({ t: 'full', code, slots: ps.map((p, k) => ({ i: k, name: p!.name, online: here(p) })) })); return; }
-      if (cl.room && cl.room !== r) cl.room.leave(cl); r.enter(cl, i, i >= 0 && ps[i]!.token === m.token ? m.sign : undefined); this.meet(); return;
+      if (cl.room && cl.room !== r) cl.room.leave(cl); cl.own = own && own.code !== code ? own : undefined; r.enter(cl, i, i >= 0 && ps[i]!.token === m.token ? m.sign : undefined); this.meet(); return;
     }
     if (m.t === 'free') { const r = cl.room, k = 1 - cl.slot, p = r?.c.players[k]; if (r && r.c.stage === 'lobby' && p && !p.online) { r.c.players[k] = null; r.broadcast([{ e: 'toast', text: `${p.name}’s seat is free` }]); r.save(); } return; }
     if (m.t === 'a') { if (!cl.room || typeof m.a !== 'object' || !m.a) return err('Join a room first'); if (!cl.out || !['duel', 'posed', 'tear'].includes(m.a.a)) cl.room.here(cl); /* those are said by the phone itself, with nobody around */ const e = cl.room.s.handle(cl.slot, m.a); if (e) err(e); return; }
