@@ -303,3 +303,6 @@ i.cosa,i.ecos-n{display:flex;align-items:center;justify-content:center;width:60p
 .cuerpo.sigue{-webkit-mask-image:linear-gradient(#000 calc(100% - 34px),transparent);mask-image:linear-gradient(#000 calc(100% - 34px),transparent)}.panel.info::after{content:'';display:none;position:sticky;bottom:-14px;height:30px;margin-top:-30px;background:linear-gradient(transparent,#130e26);pointer-events:none}.panel.info.sigue::after{display:block}
 .accion.libre::before{content:'+';position:absolute;top:1px;left:5px;font:20px/1 var(--tit);color:#9ff0b0}
 .sorpresa .fila{width:100%;max-width:420px}.sorpresa .fila .boton{flex:1;width:auto}.sorpresa .esta-noche{width:100%;max-width:420px;text-align:left}
+.leccion{margin-top:6px;color:var(--papel2)}.fila.fondo{flex-wrap:wrap}
+.reparto:empty{display:none}.reparto{margin:10px 0 0;text-align:center}.reparto p{margin:0 0 6px}.grito{align-items:center;margin-top:10px}.grito p{flex:1;margin:0}.grito small{display:block;opacity:.7}
+.panel.info .tarjeta .cab b{padding-right:38px}

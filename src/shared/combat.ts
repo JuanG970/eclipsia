@@ -4,7 +4,7 @@ import type { Rng } from './rng';
 import { fallNote, fell, harmless, leadGuard, leadHit, leadMove, manners, struck } from './content/tricks';
 import type { Battle, Element, Ev, GameMap, Pt, SetBonus, SkillDef, Slot, Stat, Stats, Status, StatusId, Tile, TwistDef, Unit } from './types';
 
-export interface Ctx { map: GameMap; units: Unit[]; battle: Battle | null; rng: Rng; ev: Ev[]; /** how full the shared gauge is */ spark?: number; /** how hard the scenery hits enemies here */ rough?: number; loot?: (kind: string, u: Unit, x: number, y: number) => void; gold?: (n: number) => number; /** somebody left with their purse */ onFlee?: (u: Unit, gold: number) => void; onHurt?: (u: Unit, n: number, src: Unit | null) => void; onHelp?: (kind: 'pass' | 'crack' | 'gift' | 'heal' | 'pinz' | 'own' | 'push' | 'up' | 'broke', by: Unit, n: number) => void; onKill?: (killer: Unit | null, dead: Unit, how: string) => void }
+export interface Ctx { map: GameMap; units: Unit[]; battle: Battle | null; rng: Rng; ev: Ev[]; /** how full the shared gauge is */ spark?: number; /** how hard the scenery hits enemies here */ rough?: number; loot?: (kind: string, u: Unit, x: number, y: number) => void; gold?: (n: number) => number; /** somebody left with their purse */ onFlee?: (u: Unit, gold: number) => void; onHurt?: (u: Unit, n: number, src: Unit | null) => void; onHelp?: (kind: 'pass' | 'crack' | 'gift' | 'heal' | 'pinz' | 'own' | 'push' | 'up' | 'broke', by: Unit, n: number) => void; onKill?: (killer: Unit | null, dead: Unit, how: string) => void; onCrit?: (by: Unit) => void }
 export type FullStats = Stats & { crit: number; eva: number; dmg: number; critMult: number; el?: Element; flags: Set<string>; heal: number };
 
 export const has = (u: Unit, id: StatusId) => u.st.find(s => s.id === id);
@@ -462,9 +462,9 @@ function strike(c: Ctx, a: Unit, d: Unit, sk: SkillDef, f: Forecast, melee: bool
     if (g) { const h = Math.floor(n / 2); n -= h; c.ev.push({ e: 'float', u: g.id, text: 'Steps in', color: '#a8c8ff' }); hurt(c, g, Math.max(1, h - Math.floor(stats(g, c).def / 3)), { src: a, el: f.el }); }
   }
   const wet = has(tgt, 'wet') || at(c.map, tgt.x, tgt.y)?.t === 'water';
-  const dealt = hurt(c, tgt, n, { src: a, el: f.el, crit, through: !!DUOS[sk.id] }); if (dealt && S.flags.has('sip')) heal(c, a, Math.max(1, dealt / 4));
+  if (crit) c.onCrit?.(a); const dealt = hurt(c, tgt, n, { src: a, el: f.el, crit, through: !!DUOS[sk.id] }); if (dealt && S.flags.has('sip')) heal(c, a, Math.max(1, dealt / 4));
   if (alive(tgt)) {
-    if (f.el === 'hielo' && wet) { dropStatus(c, tgt, 'wet'); addStatus(c, tgt, 'frozen', 1); }
+    if (f.el === 'hielo' && wet) { dropStatus(c, tgt, 'wet'); (tgt.flags ??= {}).chill = 1; /* once every blow has landed, or the next one would thaw it */ }
     else if (sk.status && sk.kind === 'attack') addStatus(c, tgt, sk.status, sk.turns || 1, sk.sp);
     if (S.flags.has('ignite')) addStatus(c, tgt, 'burn', 2);
     if (sk.special === 'pierce') { tgt.mp = Math.max(0, tgt.mp - 3); a.mp = Math.min(maxMp(a), a.mp + 3); c.ev.push({ e: 'mp', u: a.id, mp: a.mp }); }

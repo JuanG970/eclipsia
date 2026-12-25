@@ -74,11 +74,11 @@ export const EL_NAME: Record<string, string> = { fuego: 'Fire', hielo: 'Ice', ra
 export const BEATS = { filo: 'alcance', alcance: 'arcano', arcano: 'filo' } as const;
 export const STATUS: Record<string, { name: string; good: boolean; desc: string }> = {
   burn: { name: 'Burning', good: false, desc: '3 damage each turn' }, poison: { name: 'Poisoned', good: false, desc: '2 damage each turn' },
-  wet: { name: 'Wet', good: false, desc: 'Lightning deals double and ice freezes' }, frozen: { name: 'Frozen', good: false, desc: 'Loses their turn. Damage breaks the ice' },
+  wet: { name: 'Wet', good: false, desc: 'Lightning deals double and ice freezes' }, frozen: { name: 'Frozen', good: false, desc: 'Loses a turn, unless somebody hurts them' },
   slow: { name: 'Slowed', good: false, desc: '−2 movement, −3 speed' }, guard: { name: 'Bulwark', good: true, desc: '+4 defense and resistance' },
   haste: { name: 'Swift', good: true, desc: '+2 movement, +3 speed' }, bless: { name: 'Inspired', good: true, desc: '+3 attack' },
   shield: { name: 'Shield', good: true, desc: 'Absorbs damage' }, mark: { name: 'Marked', good: false, desc: '+3 damage and +20 hit chance against them' },
-  taunt: { name: 'Taunted', good: false, desc: 'Can only attack whoever taunted them' }, stun: { name: 'Stopped', good: false, desc: 'Loses their turn' },
+  taunt: { name: 'Taunted', good: false, desc: 'Can only attack whoever taunted them' }, stun: { name: 'Stopped', good: false, desc: 'Loses a turn' },
   regen: { name: 'Regenerating', good: true, desc: 'Heals 4 each turn' }, root: { name: 'Pinned', good: false, desc: 'Can’t move' }, acid: { name: 'Corroded', good: false, desc: '−4 defense and resistance' },
   cheer: { name: 'Cheered on', good: true, desc: '+15 hit and +15 crit until the end of the turn' },
 };

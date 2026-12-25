@@ -9,7 +9,7 @@ import { buzz, sfx, volumes } from '../audio';
 import { applyCrt, cfg, G, hero, mine, online, present, run, saveCfg, unit } from '../game/app';
 import { B } from '../game/battle';
 import { cine, toast } from './show';
-import { moveList } from './naming';
+import { cryLine, moveList } from './naming';
 import { leadHurry } from '../../shared/content/tricks';
 import { bar, blendLine, btn, deltaRow, face, itemTip, market, mixHint, modText, novice, other, twistsOf, setLine, statGrid, statusRow, who, worth } from './bits';
 import { calm, h, icon, openWin, pixels, wins, winOpen } from './dom';
@@ -28,6 +28,7 @@ function drawSheet(b: HTMLElement) {
   b.append(h('div.fichacab', null, h('div', null, h('h3', null, u.name), h('small', null, `${PROFS[u.prof].name} · ${SPECIES[u.species].name} · Level ${u.lvl}`), h('div.linea', null, bar(u.hp, maxHp(u), 'hp'), h('span', null, `${u.hp}/${maxHp(u)}`)), h('div.linea', null, bar(u.mp, maxMp(u) || 1, 'mp'), h('span', null, `${u.mp}/${maxMp(u)}`)), h('div.linea', null, bar(u.xp, 100, 'xp'), h('span', null, `${u.xp}/100 exp`))), statGrid(u)));
   b.append(h('div.pestanas.dos', null, [['equipo', 'Gear'], ['habilidades', 'Skills']].map(([k, l]) => h('button' + (tab === k ? '.on' : ''), { onclick: () => { tab = k; redraw('ficha'); }, 'data-k': k }, l))));
   if (u.st.length) b.append(statusRow(u)); if (tab === 'equipo') gearTab(b, u, own, fight); else skillTab(b, u, own, fight);
+  const l = cryLine(u); if (l) b.append(l);
 }
 const redraw = (id: string) => wins.find(w => w.id === id)?.redraw?.();
 export const redrawAll = () => wins.forEach(w => w.redraw?.());

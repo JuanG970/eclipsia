@@ -1,7 +1,9 @@
 import { DUOS } from '../../shared/content';
+import story from '../../shared/content/story.json';
+import type { Unit } from '../../shared/types';
 import { G, run } from '../game/app';
 import { sfx } from '../audio';
-import { btn, moveName } from './bits';
+import { btn, moveName, other, who } from './bits';
 import { h, icon, openWin, wins } from './dom';
 
 /** Moves for two deserve better names than the ones they come with. */
@@ -14,6 +16,20 @@ export function nameMove(id: string) {
     const inp = h('input', { type: 'text', maxLength: 22, value: text, placeholder: d.name, 'data-k': 'nombre', enterKeyHint: 'done', oninput: (e: Event) => { text = (e.target as HTMLInputElement).value; } }) as HTMLInputElement, close = () => wins.find(w => w.id === 'nombre')?.close();
     b.append(h('div.jugada', null, icon(d.icon, 56)), h('p.desc', null, `${d.name} is what everybody calls it. What do the two of you call it?`), h('form.fila', { onsubmit: (e: Event) => { e.preventDefault(); if (text.trim() !== had) G.send({ a: 'name', skill: id, text }); sfx('confirma'); close(); } }, inp, h('button.boton.oro', { type: 'submit' }, 'That’s it')), h('div.fila', null, btn('Surprise me', () => { text = `${pick(A)} ${pick(B)}`; inp.value = text; sfx('elige'); }, 'n'), btn('Leave it', close, 'gris')));
   } });
+}
+/** What the other one's hero shouts when it goes well. It stays a secret until it's out. */
+let cry = '', last = '';
+export function writeCry() {
+  const T = story.together.cry, b = who(G.solo ? G.you : other()), old = G.s!.meta.cry?.[G.solo ? G.you : other()]?.t || last; cry = old;
+  openWin('grito', T.title.replace('{b}', b), { cls: 'chica', live: false, draw: w => {
+    const inp = h('input', { type: 'text', maxLength: 40, value: cry, placeholder: T.hint, 'data-k': 'grito', enterKeyHint: 'done', oninput: (e: Event) => { cry = (e.target as HTMLInputElement).value; } }) as HTMLInputElement, give = () => { if (!cry.trim()) return; last = cry; G.send({ a: 'cry', text: cry }); sfx('confirma'); wins.find(q => q.id === 'grito')?.close(); };
+    w.append(h('div.jugada', null, icon('shout', 56)), h('p.desc', null, (G.solo ? T.alone : T.how).replace('{b}', b)), h('form.fila', { onsubmit: (e: Event) => { e.preventDefault(); give(); } }, inp, h('button.boton.oro', { type: 'submit' }, T.give)), h('div.fila', null, btn(T.random, () => { cry = pick(T.picks.filter(t => t !== cry)); inp.value = cry; sfx('elige'); }, 'n')));
+  } });
+}
+/** The way in from a character's page, with what the reader's own hero has been made to shout. */
+export function cryLine(u: Unit): HTMLElement | null {
+  const T = story.together.cry, q = G.s!.meta.cry?.[u.owner]; if (u.kind !== 'hero') return null; const own = u.owner === G.you;
+  return h('div.fila.grito', null, q?.t ? h('p', null, h('small', null, own && !G.solo ? T.mine.replace('{b}', who(other())) : T.over), `“${q.t}”`) : null, own && !G.solo ? null : btn(q || (last && !own) ? T.again : G.solo ? T.own : T.write, writeCry, 'n'));
 }
 /** Once a fight is over, the first time they have used a move that still has its old name. */
 let used = ''; const asked = new Set<string>();

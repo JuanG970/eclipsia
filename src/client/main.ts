@@ -33,7 +33,7 @@ import { hints } from './ui/hints';
 const $i = (id: string) => document.getElementById(id)!, w = (G.world = new World($i('mundo'))), D = new Director(); let link: Link | null = null, stage = '';
 w.autoQuality = cfg.quality < 0; w.setQuality(cfg.quality < 0 ? defaultQuality() : cfg.quality); w.tilt = cfg.tilt; applyCrt();
 const pans = bindInput(w, () => cineOpen() || winOpen() || !run()); let spin = 0;
-w.onFrame = dt => { tick(dt); X.frame(dt); updateTags(dt); drift(w); bossBar(); lifeBars(); facePad(); fishTick(); treatTick(); edges(); pans(dt); w.lazy = document.body.classList.contains('hogar') || (!!run() && !D.busy && Date.now() - G.touched > 30_000); /* nobody is looking that closely */ if (!run() || document.body.classList.contains('hogar')) { spin += dt; w.yaw = w.yawT = (run() ? w.yawT : 0) + (run() ? 0 : Math.sin(spin * 0.05) * 0.35); } };
+w.onFrame = dt => { tick(dt); X.frame(dt); updateTags(dt); drift(w); bossBar(); lifeBars(); facePad(); fishTick(); treatTick(); edges(); pans(dt); w.lazy = document.body.classList.contains('hogar') || (!D.busy && Date.now() - G.touched > 30_000) || (wins.length > 0 && !treatOpen() && !fishingOpen()); /* nobody is looking that closely */ if (!run() || document.body.classList.contains('hogar')) { spin += dt; w.yaw = w.yawT = (run() ? w.yawT : 0) + (run() ? 0 : Math.sin(spin * 0.05) * 0.35); } };
 
 /** Behind the menus there is a quiet view of the village. */
 function backdrop() { const sc = refugeScene(0); clearTags(); w.setRoom(sc as any); w.zoom = w.zoomT = w.fitZoom() * 0.92; w.yawT = w.yaw = 0; music('nieve'); }
@@ -75,16 +75,16 @@ function refresh() {
 five.over = () => { if (G.s?.stage === 'run') refresh(); }; B.onChange = () => { if (G.s?.stage === 'run') { drawHud(); showAim(); } }; D.onState = refresh; G.busy = () => D.busy; X.onOpen = k => { if (k === 'hearth') act.hearth(); else if (k === 'fish') fishing(); else if (k === 'dare') picks(); else if (market()) shop(k === 'smith' ? 'smith' : 'shop'); };
 bindActs(() => goHome()); Object.assign(keys, { menu: () => act.menu(), chat: () => { if (!G.solo) chat(); }, bag: () => B.setMode('bolsa'), danger: () => { B.danger = !B.danger; B.draw(); }, end: () => (document.querySelector('[data-k="fin"]') as HTMLElement | null)?.click(), sheet: () => act.sheet(), map: () => act.map(), journal: () => act.map(), help: () => act.help() });
 /** Keeps the phone awake by the fire, and anywhere else until nobody has touched it for a while. */
-let since = Date.now(), quiet = false; for (const e of ['pointerdown', 'keydown']) document.addEventListener(e, () => { G.touched = Date.now(); if (quiet) { quiet = false; link?.idle?.(false); } }, { passive: true, capture: true });
+let since = Date.now(), quiet = false; const awakeNow = () => { G.touched = Date.now(); if (quiet) { quiet = false; link?.idle?.(false); } }; for (const e of ['pointerdown', 'keydown']) document.addEventListener(e, awakeNow, { passive: true, capture: true });
 /** Is the other one waiting for something that only this phone can do? */
 const owed = () => { const s = G.s, r = run(); if (!s || !r || G.solo || !online(1 - G.you)) return false; const b = r.battle; if (b) return b.phase === 0 && !D.busy && (pressing(r)?.owner === G.you || r.units.some(u => u.team === 0 && u.owner === G.you && !u.down && !u.acted)); return r.prompt ? !r.prompt.duel && !r.prompt.votes[G.you] : r.pending.some(p => p.due && p.player === G.you); };
 /** A phone left on the table with its screen on counts as one that has been put away, so the other one is never stuck waiting for it. */
 setInterval(() => { if (!owed()) since = Date.now(); else if (!quiet && !document.hidden && Date.now() - Math.max(since, G.touched) > (run()?.battle ? 80_000 : 150_000)) { quiet = true; link?.idle?.(true); } }, 5000);
 async function awake() { const r = run(), want = !!r && !document.hidden && (document.body.classList.contains('hogar') || Date.now() - G.touched < 240_000); try { if (want && !wake) { wake = await (navigator as any).wakeLock?.request('screen'); wake?.addEventListener('release', () => { wake = null; }); } else if (!want && wake) { await wake.release(); wake = null; } } catch { /* not allowed in low power mode */ if (want && r!.stats.rooms > 1 && !cfg.seen.sueno) { cfg.seen.sueno = 1; saveCfg(); toast('Your phone is saving battery and may lock its screen. Everything is saved', 'moon'); } } }
 /** The other one can see that you have your head in a bag, a shop or a map. */
-const LOOKS: Record<string, string> = { ficha: 'bag', eleccion: 'star', ajena: 'star', tienda: 'coin', mapa: 'map', chat: 'chat', nombre: 'book' }; let looks: string | undefined;
+const LOOKS: Record<string, string> = { ficha: 'bag', eleccion: 'star', ajena: 'star', tienda: 'coin', mapa: 'map', chat: 'chat', nombre: 'book', grito: 'shout' }; let looks: string | undefined;
 setInterval(() => { const t = !G.solo && treatNow(); if (t) { looks = 'treat'; G.sel(undefined, t.x, t.y, 'treat'); return; } const k = run() && !run()!.battle ? (cineOpen() ? 'hymn' : wins.map(q => LOOKS[q.id]).find(Boolean)) : undefined; if (k !== looks) { looks = k; if (!run()?.battle) G.sel(undefined, undefined, undefined, k); } }, 500);
-setInterval(awake, 5000); document.addEventListener('visibilitychange', () => { unlockAudio(); void awake(); });
+setInterval(awake, 5000); document.addEventListener('visibilitychange', () => { if (!document.hidden) awakeNow(); /* somebody has picked it up again */ unlockAudio(); void awake(); });
 w.renderer.domElement.addEventListener('webglcontextlost', e => {
   e.preventDefault(); w.paused = true;
   // Some phones never give the graphics back: after a few visible seconds, a reload does (everything is saved)

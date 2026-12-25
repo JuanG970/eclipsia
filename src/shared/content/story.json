@@ -144,6 +144,13 @@
       "ends": [
         "Placeholder {n}."
       ]
+    },
+    "split": {
+      "want": "{a} one way, {b} the other.",
+      "go": "Sample",
+      "wait": "Sample wait for {b}",
+      "agree": "Sample: {b} agrees",
+      "won": "Sample: {a} wins, not {b}"
     }
   },
   "lostLine": [
@@ -1088,6 +1095,56 @@
             ]
           }
         ]
+      },
+      "quiet": {
+        "title": "Sample question about {who}",
+        "options": [
+          {
+            "text": "Answer 1",
+            "cry": 1,
+            "say": [],
+            "back": []
+          },
+          {
+            "text": "Answer 2",
+            "say": [
+              "Sample answer."
+            ],
+            "back": [
+              "Sample comeback."
+            ]
+          }
+        ]
+      },
+      "cried": {
+        "title": "Sample question from {who}",
+        "options": [
+          {
+            "text": "Answer 1",
+            "say": [
+              "Sample answer."
+            ],
+            "back": [
+              "Sample comeback."
+            ]
+          },
+          {
+            "text": "Answer 2",
+            "cry": 1,
+            "say": [],
+            "back": []
+          },
+          {
+            "text": "Answer 3",
+            "off": 1,
+            "say": [
+              "Sample answer."
+            ],
+            "back": [
+              "Sample comeback."
+            ]
+          }
+        ]
       }
     },
     "brace": {
@@ -1588,7 +1645,31 @@
     "thanks": [
       "Placeholder.",
       "Sample."
-    ]
+    ],
+    "idle": {
+      "feather": "sample one",
+      "spark": "sample two",
+      "potion": "sample three"
+    },
+    "cry": {
+      "title": "Sample for {b}",
+      "how": "Sample help for {b}.",
+      "alone": "Sample help.",
+      "give": "Done",
+      "random": "Random",
+      "hint": "…",
+      "write": "Write",
+      "again": "Rewrite",
+      "own": "Write",
+      "over": "Sample",
+      "mine": "Sample, by {b}",
+      "kept": "Sample: kept from {b}",
+      "told": "Sample: {a} wrote something",
+      "picks": [
+        "Sample one!",
+        "Sample two!"
+      ]
+    }
   },
   "toys": {
     "rockets": {
