@@ -13,6 +13,7 @@ export const OTHERS: Record<string, string> = {};
 export function prepareBoss(r: Run, bu: Unit) { if (r.flags.final_talk) bu.base.str -= 1; }
 /** A small change of rules, announced before the fight. */
 export const MOODS = [{ name: 'Mood 1', desc: 'Hits harder and has less health.' }, { name: 'Mood 2', desc: 'Starts with a shield.' }];
+export const moodsOf = (_id: string) => MOODS.length;
 export const moodOf = (u?: Unit) => MOODS[(u?.flags?.mood || 0) - 1];
 export function moody(u: Unit) { const m = u.flags?.mood; if (m === 1) { u.base.str += 2; u.base.hp = Math.round(u.base.hp * 0.9); } if (m === 2) u.st.push({ id: 'shield', n: 99, p: Math.round(u.base.hp * 0.15) }); }
 /** Runs once everyone else is on the map. */

@@ -112,7 +112,7 @@ export class Rooms {
       const day = today(), r = typeof m.code === 'string' && /^[A-Z]{5}$/.test(m.code) ? this.get(m.code) : null, i = r && typeof m.token === 'string' ? r.c.players.findIndex(p => p?.token === m.token) : -1; if (!r || i < 0) { cl.ws.send(JSON.stringify({ t: 'daily', day })); return; }
       const whole = (v: unknown, max: number) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= max, s = m.s && m.day === day && whole(m.s.t, 99) && whole(m.s.h, 100) ? { t: m.s.t, h: m.s.h, ...(m.s.t && moves(m.s.how) ? { how: m.s.how as string } : {}) } : undefined, was = r.c.meta.daily?.day === day ? r.c.meta.daily.l[i] : null, d = dailyPage(r.c.meta, day, i, s);
       if (s) { r.save(); if (ahead(d.l[i], was)) r.broadcast([{ e: 'toast', text: `${r.c.players[i]!.name} did today’s fight in ${s.t} ${s.t === 1 ? 'turn' : 'turns'}`, icon: 'flag', own: { [i]: '' } }]); }
-      cl.ws.send(JSON.stringify({ t: 'daily', day, you: i, names: r.c.players.map(p => p?.name || ''), l: d.l, won: d.won })); return;
+      cl.ws.send(JSON.stringify({ t: 'daily', day, you: i, names: r.c.players.map(p => p?.name || ''), l: d.l, won: d.won, ...(d.last ? { last: d.last } : {}) })); return;
     }
     if (m.t === 'create') {
       if (!name) return err('Type your name'); const now = Date.now(); this.made = this.made.filter(t => now - t < 3600e3); if (this.made.length > 60 || this.rooms.size > MAX_ROOMS) return err('Too many rooms right now');
@@ -143,8 +143,16 @@ export class Rooms {
 declare const __BUILD__: string; // lets a page that is older than the server refresh itself
 /** What is kept of a key that somebody else has replaced: enough to know it again, and no use to anybody who reads it. */
 const mark = (t: string) => createHash('sha256').update(String(t)).digest('base64url').slice(0, 22);
-/** The moves of a fight, to be watched on the other phone. There they go through the rules again, so here it's enough that they are a short list. */
-const moves = (t: unknown) => { if (typeof t !== 'string' || t.length > 9000) return false; try { const l = JSON.parse(t); return Array.isArray(l) && l.length < 250 && l.every(a => a && typeof a === 'object' && typeof a.a === 'string'); } catch { return false; } };
+/** The moves of a fight, to be watched on the other phone. There they go through the rules again; here nothing gets in that isn't exactly a move. */
+const word = (v: unknown) => typeof v === 'string' && /^[\w:-]{1,32}$/.test(v), spot = (v: unknown) => Number.isInteger(v) && (v as number) >= 0 && (v as number) < 100;
+const place = (v: any) => !!v && typeof v === 'object' && Object.keys(v).length === 2 && spot(v.x) && spot(v.y);
+/** What each move is made of: everything in the first list, and maybe what is in the second. */
+const MOVES: Record<string, [string[], string[]]> = { move: [['u', 'x', 'y'], ['at']], undo: [['u'], ['at']], act: [['u', 'skill', 'x', 'y'], ['go', 'at']], item: [['u', 'uid', 'x', 'y'], ['go', 'at']], interact: [['u', 'x', 'y'], ['go', 'at']], wait: [['u', 'f'], ['at']], end: [[], ['at']], toss: [['u', 'who', 'x', 'y'], ['go', 'at']], brace: [['u'], []], snow: [[], ['u']] };
+const proper = (a: any) => {
+  const m = a && typeof a === 'object' && !Array.isArray(a) && word(a.a) && Object.hasOwn(MOVES, a.a) ? MOVES[a.a] : null, l = m ? Object.keys(a).filter(k => k !== 'a') : []; if (!m || !m[0].every(k => l.includes(k))) return false;
+  return l.every(k => (m[0].includes(k) || m[1].includes(k)) && (k === 'go' ? place(a.go) : k === 'x' || k === 'y' || k === 'f' ? spot(a[k]) : word(a[k])));
+};
+const moves = (t: unknown) => { if (typeof t !== 'string' || t.length > 9000) return false; try { const l = JSON.parse(t); return Array.isArray(l) && l.length < 250 && l.every(proper); } catch { return false; } };
 /** A day in the village begins at six in the morning, Mexico City time: the night before still counts as the same evening. */
 const today = () => new Date(Date.now() - 12 * 3600e3).toISOString().slice(0, 10);
 const tok = () => randomBytes(12).toString('base64url');

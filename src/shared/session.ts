@@ -1,9 +1,9 @@
 import { enemyPhase, setSpawner, spawn, spawnNear, tickSurfaces } from './ai';
-import { act, addStatus, alive, blendOf, breakProp, Ctx, heal, maxHp, maxMp, moveRange, moveUnit, nearestFree, hurt, rank, revive, ROUGH, setCounts, setTile, SPARK, startPhase, stats, tier, endPhase, stepOn, toss, twistFits, useItem, validAct, validToss, weapon } from './combat';
+import { act, addStatus, alive, B4, blendOf, breakProp, Ctx, heal, maxHp, maxMp, moveRange, moveUnit, nearestFree, hurt, rank, revive, ROUGH, setCounts, setTile, SPARK, startPhase, stats, tier, endPhase, stepOn, toss, twistFits, useItem, validAct, validToss, weapon } from './combat';
 import { BACKGROUNDS, BLENDS, CHALLENGES, CONDS, DARES, DUOS, ENEMIES, gender, HATS, ITEMS, KEEPS, PERSONALITIES, PROFS, REACTIONS, ROADS, SETS, SKILLS, SPECIES, TRAITS, TWISTS, ODDS, PRIZES, VOWS } from './content';
 import events from './content/events.json';
 import { alone, chooseLead, harmless, inPairs, KNOWS, leadDesc, LEADS, SINCE, STANDIN, turnOf, mark, opening, seasoned, together } from './content/tricks';
-import { BOSS_IDS, bossGuards, callHold, callHush, callSpots, change, faced, follow, goesFirst, last, OTHERS, outThere, settleHold, settleHush, settleSpots, prepareBoss, MOODS, moodOf, moody, stirs } from './content/bosses';
+import { BOSS_IDS, bossGuards, callHold, callHush, callSpots, change, faced, follow, goesFirst, last, OTHERS, outThere, settleHold, settleHush, settleSpots, prepareBoss, moodsOf, moodOf, moody, stirs } from './content/bosses';
 import story from './content/story.json';
 import unlocks from './content/unlocks.json';
 import { at, BREAKABLE, dirTo, DIRS, dist, flood, haven, key, pathOf, walkable } from './grid';
@@ -31,7 +31,7 @@ const ENEMY_BASE = [1, 5, 10];
 /** Enough to split up for, few enough not to drag. */
 const SEALS = 2;
 /** Long enough to see everything each guardian can do. */
-const BOSS_HP = [0.89, 1, 0.87];
+const BOSS_HP = [0.89, 1, 0.94];
 const AREA_NAMES = [0, 1, 2].map(i => refugeScene(i).exits[0].label);
 /** How many side rooms there is time for in each area, once they know the way. */
 export const DETOURS = 2;
@@ -69,7 +69,7 @@ export const DONE = [50, 78], SWEET = 5;
 const SETTLED = 40;
 /** How many times each of them can catch somebody in one enemy turn. */
 const BRACES = 3;
-const CHARGE: Record<string, number> = { pinz: 24, own: 10, push: 14, up: 20, toss: 10, light: 12, free: 12, strike: 16, kills: 5, falls: 6, caught: 4 };
+const CHARGE: Record<string, number> = { pinz: 24, own: 10, pass: 16, push: 14, up: 20, toss: 10, light: 12, free: 12, strike: 16, kills: 5, falls: 6, caught: 4, crack: 10 };
 /** What a veteran has learned, going by how it fights. All of it shows in the numbers before anybody attacks. */
 const VETERAN: Record<string, string> = { tank: 'espinas', flank: 'contragolpe', assassin: 'sombra', sniper: 'replica', kite: 'replica', caster: 'reflejo_acido', healer: 'contrapunto' };
 export function makeEnemy(id: string, lvl: number, p: Pt, uid: string, diff = 1, elite = false): Unit {
@@ -489,8 +489,8 @@ export class Session {
   private foes(max = 9, plain = false) { const r = this.run, l = Object.values(ENEMIES).filter(e => (r.deep || e.area === r.area) && e.w > 0 && e.cost <= max && !(plain && e.trick)), k = l.filter(e => !r.cast || r.cast.includes(e.id)); return k.length ? k : l; }
   /** Two ways into the next area. Each one has its own weather, in most of its fights. */
   private roads() {
-    const r = this.run, l = this.rng.shuffle(Object.values(ROADS).filter(o => o.id !== r.road)).slice(0, 2);
-    r.prompt = { id: this.uid('v'), kind: 'event', title: `Two ways into ${story.areas[r.area]}`, text: 'Each road has its own weather, and you’ll meet it in most of the fights along the way.', art: 'sign', votes: this.c.players.map(() => null), data: { road: 1 }, options: l.map(o => ({ id: o.id, text: `${o.name}. ${o.text}`, note: `${CONDS[o.cond].name}: ${CONDS[o.cond].desc}`, tag: this.gain(o.fx) })) };
+    const r = this.run, bent = this.c.meta.runs > 1, l = this.rng.shuffle(Object.values(ROADS).filter(o => o.id !== r.road)).slice(0, 2); // on a first night the weather is enough
+    r.prompt = { id: this.uid('v'), kind: 'event', title: `Two ways into ${story.areas[r.area]}`, text: bent ? '' : 'Each road has its own weather, and you’ll meet it in most of the fights along the way.', art: 'sign', votes: this.c.players.map(() => null), data: { road: 1, ...(bent ? { bend: 1 } : {}) }, options: l.map(o => ({ id: o.id, text: `${o.name}. ${bent ? o.way : o.text}`, note: `${CONDS[o.cond].name}: ${CONDS[o.cond].desc}`, tag: this.gain(o.fx) })) };
   }
   private gain(fx: any[]) { const n = (id: string) => fx.filter(f => f.id === id).length; return [...new Set(fx.map(f => f.k === 'item' ? `${ITEMS[f.id].name}${n(f.id) > 1 ? ' ×' + n(f.id) : ''}` : f.k === 'gear' ? 'A piece of gear' : f.k === 'gold' ? `+${f.v} gold` : f.k === 'maxhp' ? `+${f.v} max health` : f.k === 'stat' ? `Heroes: +${f.v} ${STATN[f.id]}` : ''))].filter(Boolean).join(', '); }
   /** Past the end of the road, every hour costs something, and they choose what. Or they call it a night. */
@@ -526,7 +526,7 @@ export class Session {
     if (n === 1) { if (un.includes('herencia')) each(p => this.relic(p, story.texts.trunk)); this.askDares(); } if (n === 2 && un.includes('libro')) each(p => this.borrow(p));
   }
   startArea() {
-    const r = this.run, m = this.c.meta; r.place = 'dungeon'; r.units.forEach(u => { delete u.boot; }); delete r.lines; r.floor = genFloor((r.seed + r.area * 9973 + 5 + (r.deep || 0) * 7919) >>> 0, r.area, m.runs > 1 || r.area > 0, !!r.deep); if (m.unlocks.includes('mapa')) r.floor.rooms.forEach(n => { n.seen = true; }); r.cast = this.casting(r.area); m.met = [...(m.met || []).filter(id => ENEMIES[id]?.area !== r.area), ...r.cast];
+    const r = this.run, m = this.c.meta; r.place = 'dungeon'; r.units.forEach(u => { delete u.boot; }); delete r.lines; r.floor = genFloor((r.seed + r.area * 9973 + 5 + (r.deep || 0) * 7919) >>> 0, r.area, m.runs > 1 || r.area > 0, !!r.deep, r.flags.bend && r.road && !r.deep ? ROADS[r.road]?.bend : undefined); if (m.unlocks.includes('mapa')) r.floor.rooms.forEach(n => { n.seen = true; }); r.cast = this.casting(r.area); m.met = [...(m.met || []).filter(id => ENEMIES[id]?.area !== r.area), ...r.cast];
     r.flags['alt' + r.area] = this.waits(r.area); this.enterRoom('r0', null); const been = m.book?.some(q => q.ending || q.area >= r.area), A = story.areaAgain[r.area]; this.ev.push({ e: 'cine', lines: been && m.runs % 3 ? A[m.runs % A.length] : (story.areaIntro as any)[r.area] }); if (m.runs > 1) this.ev.push({ e: 'toast', text: story.texts.detours[r.area], icon: 'snow' }); r.journal.push(`You entered ${story.areas[r.area]}.`);
   }
   node(id = this.run.room) { return this.run.floor?.rooms.find(n => n.id === id); }
@@ -678,7 +678,7 @@ export class Session {
       const won = (q.data.bout as number[]).map((k, i) => k + (i === +w ? 1 : 0)), a = won.findIndex(k => k > 1); if (a < 0) { this.bout(won, q.data.by); return; } const n = this.c.players.map(z => z!.name), T = story.together.bout;
       this.ears(1 - a); this.ev.push({ e: 'banner', text: T.over.replace('{a}', n[a]), sub: T.sub[q.data.by === a ? 1 : 0].replace('{a}', n[a]).replace('{b}', n[1 - a]), kind: 'small' }); r.journal.push(T.log.replace('{a}', n[a]).replace('{b}', n[1 - a]).replace('{n}', `${won[a]} to ${won[1 - a]}`)); this.ask(1 - a, 'bout'); return;
     }
-    if (q.kind === 'event' && q.data.road) { const o = ROADS[w]; r.road = w; const got = o.fx.flatMap(f => this.fx(f)); this.startArea(); this.ev.push({ e: 'toast', text: `${o.name}: ${got.join(', ')}`, icon: CONDS[o.cond].icon }); r.journal.push(`You took ${o.name[0].toLowerCase() + o.name.slice(1)}.`); return; }
+    if (q.kind === 'event' && q.data.road) { const o = ROADS[w]; r.road = w; r.flags.bend = q.data.bend ? 1 : 0; const got = o.fx.flatMap(f => this.fx(f)); this.startArea(); this.ev.push({ e: 'toast', text: `${o.name}: ${got.join(', ')}`, icon: CONDS[o.cond].icon }); r.journal.push(`You took ${o.name[0].toLowerCase() + o.name.slice(1)}.`); return; }
     if (q.kind === 'event') {
       const e = EVENTS[q.data.ev] as any, k = w === AGAIN ? story.back.again[q.data.again || 0] : null, o = k ? { id: AGAIN, text: k.text, out: [{ w: 1, text: k.res, fx: k.fx }] } : e.options.find((z: any) => z.id === w), out = this.rng.weighted(o.out.map((z: any) => ({ w: z.w, v: z }))) as any;
       const notes: string[] = []; const n = this.node(); if (n) { n.cleared = true; r.scene.cleared = true; }
@@ -719,7 +719,7 @@ export class Session {
     if (!u.down) u.hp += maxHp(u) - h0;
     this.ev.push({ e: 'fx', k: 'level', x: u.x, y: u.y }, { e: 'float', u: u.id, text: `Level ${u.lvl}`, color: '#ffe08a' });
     if (again && u.kind === 'hero') { this.sturdier(u, 5); return '+5 health'; } if (u.kind === 'hero' && (u.lvl > CHOOSY || this.novices()) && u.lvl % 2) { /* on a first evening every other level comes by itself: there are only so many windows between two fights */ const k = g.str! >= g.mag! ? 'str' : 'mag'; u.base[k]++; return `+1 ${STATN[k]}`; } const options = this.levelOptions(u); if (u.kind === 'comp' && (alone || u.lvl % 3 || this.novices())) { const o = this.rng.pick(options); this.learn(u, o); return o.k === 'stat' ? o.name : `learned ${o.name}`; }
-    this.run.pending.push({ id: this.uid('p'), player: u.owner, unit: u.id, kind: 'level', title: `${u.name} reached level ${u.lvl}`, options }); return null;
+    this.run.pending.push({ id: this.uid('p'), player: u.owner, unit: u.id, kind: 'level', title: `${u.name}: level ${u.lvl}`, options }); return null;
   }
   private levelOptions(u: Unit): Pending['options'] {
     const un = this.c.meta.unlocks, open = (q: string) => !PROFS[q].unlock || un.includes(q), d = PROFS[u.prof];
@@ -762,6 +762,7 @@ export class Session {
   private equip(u: Unit, it: Item) {
     const r = this.run, d = ITEMS[it.id]; const full = u.hp >= maxHp(u), fm = u.mp >= maxMp(u), sl = d.kind as Slot, old = u.gear[sl], b3 = Object.values(setCounts(u)).some(n => n >= 3), mixed = blendOf(u); r.bag.splice(r.bag.indexOf(it), 1); if (old) r.bag.push(old); u.gear[sl] = it; this.clampUnit(u); if (full) u.hp = maxHp(u); if (fm) u.mp = maxMp(u);
     const sc2 = setCounts(u); if (d.set && sc2[d.set] === 3 && !b3) { this.word(d.set); this.keep('set'); this.ev.push({ e: 'banner', text: SETS[d.set].name, sub: SETS[d.set].b3.text, kind: 'set' }); this.ev.push({ e: 'fx', k: 'set:' + d.set, x: u.x, y: u.y }); }
+    if (d.set && sc2[d.set] === 4 && (!old || ITEMS[old.id].set !== d.set)) this.ev.push({ e: 'banner', text: 'All four!', sub: `${SETS[d.set].name}. ${B4.text}`, kind: 'set' }, { e: 'fx', k: 'set:' + d.set, x: u.x, y: u.y });
     this.mixed(u, mixed, d.set);
   }
   /** Two halves of different sets have just met in somebody. */
@@ -803,7 +804,7 @@ export class Session {
       case 'use': {
         const t = at(sc.map, a.x, a.y); if (!t?.o || dist(h, a) > 2) return 'Get closer'; if (t.o === 'chestOpen') return null;
         if (t.o === 'chest') { setTile(this.ctx(), a.x, a.y, { o: 'chestOpen' }, 'open'); if (sc.kind === 'treasure') { this.c.players.forEach((s, i) => s && this.relic(i, 'A hidden treasure')); r.gold += 20; this.ev.push({ e: 'toast', text: '+20 gold' }); } else this.openChest(h); this.count(p, 'chest', 1); return null; }
-        if (t.o === 'fire' && sc.kind === 'camp') { const k = 'camp_' + r.area + '_' + r.room; if (r.flags[k]) return 'The campfire has given all it had. Stay as long as you like'; r.flags[k] = 1; if (this.novices() && (r.spark || 0) < SPARK) { r.spark = SPARK; this.ev.push({ e: 'toast', text: this.c.solo ? 'Everybody’s warm. The shared gauge is full' : 'You two are warm. Your shared gauge is full', icon: 'link' }); } // or the best thing they can do together would come too late to be seen
+        if (t.o === 'fire' && sc.kind === 'camp') { const k = 'camp_' + r.area + '_' + r.room; if (r.flags[k]) return 'The campfire has given all it had. Stay as long as you like'; r.flags[k] = 1; if (this.novices() && (r.spark || 0) < SPARK) { r.spark = SPARK; this.ev.push({ e: 'toast', text: this.c.solo ? 'Everybody’s warm. Together is ready' : 'You two are warm. Together is ready', icon: 'link' }); } // or the best thing they can do together would come too late to be seen
 
           this.c.players.forEach((s, i) => { if (!s) return; const cp = r.units.find(z => z.owner === i && z.kind === 'comp'); r.pending.push({ id: this.uid('p'), player: i, unit: this.hero(i).id, kind: 'camp', title: 'By the campfire', options: [{ id: 'descansar', k: 'camp', v: 'descansar', name: 'Rest', desc: 'You and your companion: 60% health, all your mana, a shield of 10 for the next fight, and a dawn feather.', icon: 'heal' }, ...(this.novices() ? [] : [{ id: 'entrenar', k: 'camp', v: 'entrenar', name: 'Train', desc: 'Every equipped skill gets 5 uses closer to its next rank, which makes it stronger.', icon: 'sword' }]), { id: 'forjar', k: 'camp', v: 'forjar', name: 'Sharpen', desc: '+2 power for your weapon and your companion’s.', icon: 'anvil' }, { id: 'historia', k: 'camp', v: 'historia', name: 'Listen to a story', desc: `${this.chapter(cp)} +4 max health for you and your companion.`, icon: 'hymn' }, ...(this.teaches(i) ? [{ id: 'ensenar', k: 'camp', v: 'ensenar', name: 'Teach', desc: this.c.solo ? `${cp!.name} shows you something. You learn one of their skills.` : `${this.hero(1 - i).name} learns one of your skills. They pick which one.`, icon: 'link' }] : [])] }); }); return null; }
         if (TOYS.includes(t.o)) return this.toy(p, h, t.o, a.x, a.y);
@@ -972,7 +973,7 @@ export class Session {
     } if (r.road && (kind !== 'fight' || R.chance(0.65))) b.cond = ROADS[r.road]?.cond;
     b.from = structuredClone(r.stats.by || {}); r.battle = b; const c = this.ctx(); r.units.forEach(u => { u.st = []; u.moved = u.acted = false; if (u.down) { u.down = false; u.hp = Math.max(1, Math.round(maxHp(u) * 0.3)); } });
     if (kind === 'boss') {
-      const id = this.guard(), mid = { x: Math.floor(sc.map.w / 2), y: Math.floor(sc.map.h / 2) }; const p = nearestFree(c, mid)!; const bu = this.make(id, lvl, p); const k = size / 4; bu.base.hp = Math.round(bu.base.hp * (r.diff ? BOSS_HP[r.area] * (r.diff > 1 && !r.area ? 0.9 : 1) : 0.72) * (0.35 + 0.65 * k) * (this.c.solo && !r.area ? 0.85 : 1) * grudge(this.c.meta.wins)); if (r.deep) grown(bu, r.area, r.deep); prepareBoss(r, bu); (bu.flags ??= {}).whole = 1; if (this.c.meta.runs > 1) Object.assign((bu.flags ??= {}), { beat: R.int(0, 2), mood: this.met(id) ? R.int(1, MOODS.length) : 0, form: this.c.meta.runs > 2 && R.chance(0.6) ? 1 : 0 }); if (this.vow('double')) (bu.flags ??= {}).grudge = 1; moody(bu); bu.hp = bu.base.hp; bu.f = dirTo(bu, r.units[0]); r.units.push(bu); b.obj = { k: 'boss', id: bu.id }; const fair = goesFirst(id, this.met(id)); if (fair !== undefined) b.fair = fair;
+      const id = this.guard(), mid = { x: Math.floor(sc.map.w / 2), y: Math.floor(sc.map.h / 2) }; const p = nearestFree(c, mid)!; const bu = this.make(id, lvl, p); const k = size / 4; bu.base.hp = Math.round(bu.base.hp * (r.diff ? BOSS_HP[r.area] * (r.diff > 1 && !r.area ? 0.9 : 1) : 0.72) * (0.35 + 0.65 * k) * (this.c.solo && !r.area ? 0.85 : 1) * grudge(this.c.meta.wins)); if (r.deep) grown(bu, r.area, r.deep); prepareBoss(r, bu); (bu.flags ??= {}).whole = 1; if (this.c.meta.runs > 1) Object.assign((bu.flags ??= {}), { beat: R.int(0, 2), mood: this.met(id) && moodsOf(id) ? R.int(1, moodsOf(id)) : 0, form: this.c.meta.runs > 2 && R.chance(0.6) ? 1 : 0 }); if (this.vow('double')) (bu.flags ??= {}).grudge = 1; moody(bu); bu.hp = bu.base.hp; bu.f = dirTo(bu, r.units[0]); r.units.push(bu); b.obj = { k: 'boss', id: bu.id }; const fair = goesFirst(id, this.met(id)); if (fair !== undefined) b.fair = fair;
       const extra = size >= 4 ? 2 : 1; const pool = this.foes(3, true); for (const q of enemySpots(sc, R, extra)) if (!r.units.some(u => u.x === q.x && u.y === q.y)) r.units.push(this.make(R.pick(pool).id, Math.max(1, lvl - 1), q));
       bossGuards(r, bu, this.ev);
     } else {
@@ -1106,9 +1107,16 @@ export class Session {
     const did = (u: Unit) => r.stats.by?.[u.owner]?.dmg || 0, near = r.units.filter(u => u.team === 0 && alive(u)).sort((a, z) => (a.acted ? 1 : 0) - (z.acted ? 1 : 0) || did(a) - did(z)); if (!near.length) return false;
     const p = spawnNear(c, near[0], 2); if (!p) return false; const e = spawn(c, this.rng.pick(this.foes(3, true)).id, 1, p); e.f = dirTo(e, near[0]); (e.flags ??= {}).late = 1; this.ev.push({ e: 'banner', text: 'One more in the bushes!', sub: `Right next to ${near[0].name}, and still picking leaves out of its hair.`, kind: 'battle' }); return true; // it stays put for a turn, so nobody falls before they have understood anything
   }
+  /** The last one standing, when there is nothing left to win or lose: it thinks about it, and goes home. */
+  private enough(c: Ctx): boolean {
+    const r = this.run, b = r.battle!, l = r.units.filter(u => u.team === 1), u = l[0]; if (l.length !== 1 || b.kind !== 'fight' || b.obj.k !== 'rout' || b.turn < 3 || b.coming || b.many || b.lead || b.tele.length || u.elite || u.boss || u.flags?.worn || u.flags?.past || u.flags?.foe || this.c.daily) return false;
+    if ((this.c.meta.runs <= 1 && !r.area && !r.flags.bush) || r.units.filter(q => q.team === 0 && alive(q)).length < 3) return false;
+    this.ev.push({ e: 'say', u: u.id, text: this.line(story.together.enough) }, { e: 'fx', k: 'bye', x: u.x, y: u.y }, { e: 'die', u: u.id }); r.units.splice(r.units.indexOf(u), 1); return true;
+  }
   private afterAct(c: Ctx) {
     const r = this.run, b = r.battle!; let v = this.verdict(); if (v === 'win' && this.bush(c)) v = null; if (v) return this.endBattle(v); this.turning(c); this.pulled(c);
     if (r.units.some(u => u.team === 0 && alive(u) && !u.acted)) return;
+    if (this.enough(c)) return this.endBattle('win');
     // enemy phase
     follow(c); if (settleHush(c, this.pair())) this.charge(SPARK / 2); settleSpots(c, this.pair()).forEach(i => this.count(i, 'light', 1)); this.pulled(c, true); v = this.verdict(); if (v) return this.endBattle(v); this.turning(c);
     endPhase(c, 0); b.phase = 1; this.ev.push({ e: 'phase', p: 1, turn: b.turn }); this.lit = false; enemyPhase(c, () => !!this.verdict() || this.lit); v = this.verdict(); if (v) return this.endBattle(v); this.turning(c);

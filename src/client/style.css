@@ -6,7 +6,7 @@ button,input{font:inherit;color:inherit}button{background:none;border:0;padding:
 :focus{outline:none}:focus-visible{outline:2px solid #fff3cf;outline-offset:2px}
 input{-webkit-user-select:text;user-select:text}
 img.ico{display:inline-block;vertical-align:-.22em;flex:none}
-canvas{display:block}canvas.cara,.asiento canvas,.eleg canvas{image-rendering:pixelated}
+canvas{display:block}canvas.cara,canvas.pixelado,.asiento canvas,.eleg canvas{image-rendering:pixelated}
 h1,h2,h3,h4{font-family:var(--tit);font-weight:400;margin:0;letter-spacing:.01em}h2{font-size:30px;color:var(--oro)}h3{font-size:26px;color:var(--oro);line-height:1}h4{font-size:21px;color:var(--oro);margin:14px 0 6px}
 small{font-size:15px;color:var(--papel2)}p{margin:0}
 #mundo,#tags,#hud,#avisos,#ui,#mirar{position:fixed;inset:0}#mundo canvas{touch-action:none;position:absolute;inset:0}#tags,#hud,#avisos,#ui,#mirar{pointer-events:none}#ui{z-index:26}#tags{overflow:hidden}
@@ -276,3 +276,15 @@ i.cosa,i.ecos-n{display:flex;align-items:center;justify-content:center;width:60p
 .esta-noche.carta{border:2px solid var(--oro);background:linear-gradient(#4a3a78,#2a2050);animation:pulso 1.6s infinite}
 @media (max-height:700px){.notas .que{display:none}.notas .nota{padding-top:5px;padding-bottom:5px}.cuerpo:has(>.notas)>.desc{display:none}}
 #jefe small .animo{display:block;font-weight:400;color:#ffb0e0}
+/* one family of buttons, and nothing on top of the action */
+@media (orientation:portrait){.choca{bottom:calc(var(--sb) + 8px)}}
+.ganado #tags .tag{visibility:hidden}.flota.nombre{margin-top:-30px}
+.lugares .accion{border:9px solid transparent;border-image:url(../../art/ui/boton.svg) 16 fill/9px;background:none;box-shadow:none;padding:0}.lugares .accion span{font:19px/1 var(--tit)}.lugares .accion i{margin:0 -6px}
+.lugares .accion.sigue{border-image-source:url(../../art/ui/boton-oro.svg);background:none;box-shadow:none;color:#fff6dc}.lugares .accion.vuelta{background:none;filter:saturate(.45) brightness(.86)}
+@media (min-width:900px) and (min-height:560px){#jefe{left:calc(50% - 280px);right:calc(50% - 280px);top:calc(var(--st) + 12px)}}
+@media (max-height:520px) and (orientation:landscape){.asiento>div:last-child{display:flex;flex-wrap:wrap;gap:0 10px}.asiento>div:last-child>:last-child{flex-basis:100%}}
+.sorpresa .pareja canvas{-webkit-mask-image:linear-gradient(#000 78%,#0000);mask-image:linear-gradient(#000 78%,#0000)}.logo p,.cine b{text-wrap:balance}
+#jefe .ahora{display:block}
+@media (max-height:520px) and (orientation:landscape){#jefe{right:auto;width:min(400px,calc(100vw - var(--sl) - var(--sr) - 130px))}}
+@media (max-height:520px) and (orientation:landscape){.cinta.win{left:46%;right:0;width:auto;transform:none}}
+@media (max-height:520px) and (orientation:landscape){.choca{left:78%;bottom:8px}}

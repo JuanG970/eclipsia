@@ -18,7 +18,7 @@ import vows from './content/vows.json';
 import odds from './content/odds.json';
 import prizes from './content/prizes.json';
 import twists from './content/twists.json';
-import type { SetBonus, ItemDef, ProfDef, SetDef, SkillDef, SpeciesDef, TraitDef, Stats, TwistDef } from './types';
+import type { SetBonus, ItemDef, ProfDef, SetDef, SkillDef, SpeciesDef, TraitDef, Stats, TwistDef, RoomKind } from './types';
 
 export interface EnemyDef {
   id: string; name: string; sprite: string; aspect: 'filo' | 'alcance' | 'arcano'; ai: string; boss?: boolean; stats: Stats;
@@ -40,7 +40,7 @@ export const ITEMS = idx<ItemDef>(items);
 export const ENEMIES = idx<EnemyDef>(enemies);
 export const CONDS = idx<{ id: string; name: string; desc: string; icon: string }>(conditions);
 /** Ways into an area: the weather that every fight on it will have, and what the party finds on the way. */
-export const ROADS = idx<{ id: string; cond: string; name: string; text: string; fx: any[] }>(roads);
+export const ROADS = idx<{ id: string; cond: string; name: string; text: string; fx: any[]; /** what changes on the way, from the second night on, and how it is told */ bend?: [RoomKind, RoomKind]; way?: string }>(roads as any);
 export const HATS = idx<{ id: string; name: string }>(hats);
 /** Goals that a group keeps for good. `k` and `n` count something over one run; the others are given out by name. */
 export const KEEPS = idx<{ id: string; name: string; desc: string; icon: string; k?: string; n?: number; hat?: string; /** only makes sense with somebody else */ duo?: boolean }>(keeps);

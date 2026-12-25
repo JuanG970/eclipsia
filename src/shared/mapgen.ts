@@ -128,8 +128,9 @@ export const detour = (n: RoomNode) => +n.id.slice(1) >= PATHS[0].length;
 /** Side rooms, in the order they look for a place. */
 const SIDES: RoomKind[][] = [['fight', 'treasure', 'event'], ['elite', 'treasure', 'event'], ['fight', 'treasure', 'event', 'event'], ['fight', 'fight', 'treasure']];
 /** Floor layout: a main path on a grid with optional side rooms. */
-export function genFloor(seed: number, area: number, familiar = true, hour = false): Floor {
-  const r = new Rng(seed), main = hour ? r.pick(HOURS) : familiar ? r.pick(PATHS) : PATHS[4], sides = hour ? r.pick(ASIDE) : familiar ? r.pick(SIDES) : SIDES[0];
+export function genFloor(seed: number, area: number, familiar = true, hour = false, /** what the road they chose changes on the way to the guardian: the last room of one kind becomes another */ bend?: [RoomKind, RoomKind]): Floor {
+  const r = new Rng(seed), main = [...(hour ? r.pick(HOURS) : familiar ? r.pick(PATHS) : PATHS[4])], sides = hour ? r.pick(ASIDE) : familiar ? r.pick(SIDES) : SIDES[0];
+  if (bend) { const i = main.lastIndexOf(bend[0]); if (i > 0) main[i] = bend[1]; }
   for (let tries = 0; ; tries++) {
     const pos: Pt[] = [{ x: 0, y: 0 }], used = new Set(['0,0']); let ok = true, last = -1;
     for (let i = 1; i < main.length; i++) {

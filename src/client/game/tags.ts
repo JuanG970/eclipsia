@@ -20,7 +20,7 @@ function draw(v: UnitView, t: Tag) {
 /** Labels of people who stand close together climb over each other instead of hiding one another's numbers. */
 function spread(dt: number) {
   const l = [...tags.values()].sort((a, b) => b.y - a.y), put: { x: number; y: number }[] = [];
-  for (const t of l) { let y = t.y; for (let i = 0; i < 3; i++) { const o = put.find(q => Math.abs(q.x - t.x) < 48 && Math.abs(q.y - y) < 13); if (!o) break; y = o.y - 13; } put.push({ x: t.x, y }); t.up += (t.y - y - t.up) * Math.min(1, dt * 10); t.el.style.transform = `translate(${t.x.toFixed(1)}px,${(t.y - t.up).toFixed(1)}px) translate(-50%,-100%)`; }
+  for (const t of l) { let y = t.y; for (let i = 0; i < 3; i++) { const o = put.find(q => Math.abs(q.x - t.x) < 48 && Math.abs(q.y - y) < 17); if (!o) break; y = o.y - 17; } put.push({ x: t.x, y }); t.up += (t.y - y - t.up) * Math.min(1, dt * 10); t.el.style.transform = `translate(${t.x.toFixed(1)}px,${(t.y - t.up).toFixed(1)}px) translate(-50%,-100%)`; }
 }
 /** What the other one is up to: their face over the tile they are aiming at, or a bag over their head while they look through theirs. */
 let peek: HTMLElement | null = null, peekKey = '';
@@ -40,7 +40,7 @@ export function updateTags(dt: number) {
 }
 export function floatText(id: string, text: string, cls = '', color?: string) {
   const v = G.world.units.get(id), el = h('div.flota.' + (cls || 'n'), { style: color ? `color:${color}` : '' }, h('span', null, text)); root().append(el); const near = floats.filter(f => f.t < 0.55 && (f.id === id || (cls === 'texto' && v && f.p && f.el.classList.contains('texto') && Math.abs(f.p.x - v.x) + Math.abs(f.p.y - v.y) < 3))); /* two people levelling up side by side would write over each other */ el.style.opacity = '0';
-  floats.push({ el, id, p: v ? { x: v.x, y: v.y } : undefined, t: 0, d: cls === 'nombre' ? 1 : cls === 'dano' || cls === 'crit' ? 0.95 : 1.35, slot: near.length ? Math.max(...near.map(f => f.slot)) + 1 : 0, up: NUM.has(cls) ? 2.05 : 1.6 });
+  floats.push({ el, id, p: v ? { x: v.x, y: v.y } : undefined, t: 0, d: cls === 'nombre' ? 1 : cls === 'dano' || cls === 'crit' ? 0.95 : 1.35, slot: near.length ? Math.max(...near.map(f => f.slot)) + (cls === 'texto' ? 2 : 1) : 0, up: NUM.has(cls) || near.length ? 2.05 : 1.6 });
 }
 const NUM = new Set(['dano', 'crit', 'cura']); // numbers pop over the life bar instead of on top of it
 export function say(id: string, text: string) { says.get(id)?.el.remove(); const el = h('div.globo', { style: 'transform:translate(-999px,0)', onclick: () => { const s = says.get(id); if (s) s.t = 0; } }, text); root().append(el); says.set(id, { el, t: 2.4 + text.length * 0.055 }); }

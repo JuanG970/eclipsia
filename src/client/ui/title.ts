@@ -119,10 +119,10 @@ export function unlocks(first: Shelf = 'echo') { sureOf = ''; shelf = first; ope
 
 /** One pair of sets, and what came of it if anybody has tried. */
 const recipe = (x: typeof BLENDS[string], has: boolean, by?: { p: number; at: number }) => h('div.hab.fija.receta' + (has ? '.on' : '.falta'), { style: `--c:${SETS[x.pair[0]].color};--d:${SETS[x.pair[1]].color}` }, h('i'), h('div', null, h('b', null, has ? x.name : '???'), h('small', null, `${SETS[x.pair[0]].name} and ${SETS[x.pair[1]].name}`), has ? h('small.si', null, x.b.text) : null, has && by && !G.solo ? h('small', null, `${who(by.p)} found it, ${new Date(by.at).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}`) : null));
-/** Who has been seen out there, for whoever is choosing a hat: the first one tonight that they have never met, or else the first one. */
+/** Who has been seen out there, for whoever is choosing a hat: the first one tonight that they have never met. */
 const seen = () => {
-  const m = G.s!.meta; if (!m.runs || G.s!.stage !== 'lobby') return null; const l = [0, 1].map(a => { const id = outThere(m.book, m.runs + 1, a) ? OTHERS[BOSS_IDS[a]] : BOSS_IDS[a]; return { id, met: faced(m.book, a, id, ENEMIES[id].name).length > 0 }; }), q = l.find(z => !z.met) || l[0];
-  return h('p.rumor.ronda', null, icon('eye', 18), ` ${(story.together.out as any)[q.id][q.met ? 1 : 0]}`);
+  const m = G.s!.meta; if (!m.runs || G.s!.stage !== 'lobby') return null; const l = [0, 1].map(a => { const id = outThere(m.book, m.runs + 1, a) ? OTHERS[BOSS_IDS[a]] : BOSS_IDS[a]; return { id, met: faced(m.book, a, id, ENEMIES[id].name).length > 0 }; }), q = l.find(z => !z.met); if (!q) return null; // whoever they know already is not news
+  return h('p.rumor.ronda', null, icon('eye', 18), ` ${(story.together.out as any)[q.id][0]}`);
 };
 /** What people are saying about the next night. */
 export const word = () => { const m = G.s!.meta, t = m.word && (story.back.word as Record<string, string>)[m.word]; return t ? h('p.rumor', null, icon('chat', 18), ` ${t}`) : null; };

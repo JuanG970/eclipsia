@@ -4,7 +4,7 @@ import type { Rng } from './rng';
 import { fallNote, fell, harmless, leadGuard, leadHit, leadMove, manners, struck } from './content/tricks';
 import type { Battle, Element, Ev, GameMap, Pt, SetBonus, SkillDef, Slot, Stat, Stats, Status, StatusId, Tile, TwistDef, Unit } from './types';
 
-export interface Ctx { map: GameMap; units: Unit[]; battle: Battle | null; rng: Rng; ev: Ev[]; /** how full the shared gauge is */ spark?: number; /** how hard the scenery hits enemies here */ rough?: number; loot?: (kind: string, u: Unit, x: number, y: number) => void; gold?: (n: number) => number; /** somebody left with their purse */ onFlee?: (u: Unit, gold: number) => void; onHurt?: (u: Unit, n: number, src: Unit | null) => void; onHelp?: (kind: 'pass' | 'heal' | 'pinz' | 'own' | 'push' | 'up' | 'broke', by: Unit, n: number) => void; onKill?: (killer: Unit | null, dead: Unit, how: string) => void }
+export interface Ctx { map: GameMap; units: Unit[]; battle: Battle | null; rng: Rng; ev: Ev[]; /** how full the shared gauge is */ spark?: number; /** how hard the scenery hits enemies here */ rough?: number; loot?: (kind: string, u: Unit, x: number, y: number) => void; gold?: (n: number) => number; /** somebody left with their purse */ onFlee?: (u: Unit, gold: number) => void; onHurt?: (u: Unit, n: number, src: Unit | null) => void; onHelp?: (kind: 'pass' | 'crack' | 'heal' | 'pinz' | 'own' | 'push' | 'up' | 'broke', by: Unit, n: number) => void; onKill?: (killer: Unit | null, dead: Unit, how: string) => void }
 export type FullStats = Stats & { crit: number; eva: number; dmg: number; critMult: number; el?: Element; flags: Set<string>; heal: number };
 
 export const has = (u: Unit, id: StatusId) => u.st.find(s => s.id === id);
@@ -28,9 +28,11 @@ export function setCounts(u: Unit): Record<string, number> {
 }
 /** What two halves of different sets add up to, if anything. */
 export function blendOf(u: Unit) { const l = Object.entries(setCounts(u)).filter(([, n]) => n >= 2).map(([k]) => k); if (l.length < 2) return undefined; const all = Object.values(BLENDS).filter(b => b.pair.every(k => l.includes(k))); return all.find(b => !b.pair.includes(u.fuse!)) || all[0]; }
+/** A fourth piece gives what two do once more, and a bit of everything on top. */
+export const B4: SetBonus = { mult: { str: 1.15, mag: 1.15 }, text: 'The bonus for 2 pieces again, and strength and magic ×1.15' };
 export function activeBonuses(u: Unit): SetBonus[] {
   const out: SetBonus[] = [];
-  for (const [id, n] of Object.entries(setCounts(u))) { if (n >= 2) out.push(SETS[id].b2); if (n >= 3) out.push(SETS[id].b3); }
+  for (const [id, n] of Object.entries(setCounts(u))) { if (n >= 2) out.push(SETS[id].b2); if (n >= 3) out.push(SETS[id].b3); if (n >= 4) out.push(SETS[id].b2, B4); }
   const bl = blendOf(u); if (bl) out.push(bl.b); return out;
 }
 const KEYS: Stat[] = ['hp', 'mp', 'str', 'mag', 'def', 'res', 'spd', 'skl', 'mov', 'jump'];
@@ -349,7 +351,7 @@ export function hurt(c: Ctx, u: Unit, n: number, o: { src?: Unit | null; el?: El
   if (u.hp - n <= 0 && u.reaction === 'ultima_luz' && !u.flags?.ultima && u.hp > 1) { (u.flags ??= {}).ultima = 1; n = u.hp - 1; c.ev.push({ e: 'float', u: u.id, text: 'Last light!', color: '#ffe08a' }); }
   const turn = c.battle?.turn, mark = brink(u, turn);
   if (mark && u.hp - n < mark) { // whatever is left of the blow is lost
-    const f = u.flags!, i = stage(u); n = u.hp - mark; if (!(i && f.held === turn)) { f.broke = i + 1; f.held = turn || 0; f.half = 1; } if (!n) { c.ev.push({ e: 'float', u: u.id, text: 'Its light holds', color: '#ffe08a' }); return 0; }
+    const f = u.flags!, i = stage(u); n = u.hp - mark; if (!(i && f.held === turn)) { f.broke = i + 1; f.held = turn || 0; f.half = 1; } if (o.src?.team === 0) c.onHelp?.('crack', o.src, 1); if (!n) { c.ev.push({ e: 'float', u: u.id, text: 'Its light holds', color: '#ffe08a' }); return 0; }
   }
   u.hp = Math.max(0, u.hp - n); if (u.flags?.asleep && u.flags.whole && !u.flags.broke && !u.phase2 && u.hp <= Math.ceil(maxHp(u) * MARKS[0])) { u.flags.broke = 1; u.flags.half = 1; }
   c.ev.push({ e: 'dmg', u: u.id, n, crit: o.crit, hp: u.hp, el: o.el }); c.onHurt?.(u, n, o.src || null);
@@ -537,7 +539,7 @@ export function act(c: Ctx, u: Unit, id: string, x: number, y: number) {
         if (!alive(t) || !alive(u)) break;
         if (i + 1 < f.hits) c.ev.push({ e: 'act', u: u.id, skill: id, x, y, f: u.f, el: f.el });
       }
-      if (pin && alive(pin) && alive(t)) { pin.f = dirTo(pin, t); c.ev.push({ e: 'act', u: pin.id, skill: 'attack', x: t.x, y: t.y, f: pin.f, name: f.pincer!.duet ? 'Duet!' : 'Pincer!' }); if (f.pincer!.duet) { joint = true; c.ev.push({ e: 'fx', k: 'duet', x: t.x, y: t.y }); for (const q of [u, pin]) { q.mp = Math.min(maxMp(q), q.mp + DUET_MP); c.ev.push({ e: 'mp', u: q.id, mp: q.mp }, { e: 'float', u: q.id, text: `+${DUET_MP} mana`, color: '#8fc8ff' }); } } hurt(c, t, f.pincer!.dmg, { src: pin }); harvest(c, pin); c.onHelp?.(f.pincer!.duet ? 'pinz' : 'own', pin, 1); if (c.battle && u.team === 0) { (c.battle as any).pinz = ((c.battle as any).pinz || 0) + 1; if (c.battle.challenge?.id === 'pinza' && (c.battle as any).pinz >= 2) c.battle.challenge.ok = true; } }
+      if (pin && alive(pin) && alive(t)) { pin.f = dirTo(pin, t); c.ev.push({ e: 'act', u: pin.id, skill: 'attack', x: t.x, y: t.y, f: pin.f, name: f.pincer!.duet ? 'Duet!' : 'Both sides!' }); if (f.pincer!.duet) { joint = true; c.ev.push({ e: 'fx', k: 'duet', x: t.x, y: t.y }); for (const q of [u, pin]) { q.mp = Math.min(maxMp(q), q.mp + DUET_MP); c.ev.push({ e: 'mp', u: q.id, mp: q.mp }, { e: 'float', u: q.id, text: `+${DUET_MP} mana`, color: '#8fc8ff' }); } } hurt(c, t, f.pincer!.dmg, { src: pin }); harvest(c, pin); c.onHelp?.(f.pincer!.duet ? 'pinz' : 'own', pin, 1); if (c.battle && u.team === 0) { (c.battle as any).pinz = ((c.battle as any).pinz || 0) + 1; if (c.battle.challenge?.id === 'pinza' && (c.battle as any).pinz >= 2) c.battle.challenge.ok = true; } }
       for (const q of [u, t]) if (q.flags?.chill) { q.flags.chill = 0; addStatus(c, q, 'frozen', 1); } // after every blow, or the counterattack itself would thaw it
       if (landed && sk.special === 'steal') { const g = c.rng.int(4, 9) + (side === 'back' ? 10 : 0); c.gold?.(g); c.ev.push({ e: 'float', u: u.id, text: `+${g} gold`, color: '#ffd76a' }); }
       if (landed && alive(t)) {
