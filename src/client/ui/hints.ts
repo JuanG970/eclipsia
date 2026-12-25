@@ -26,7 +26,7 @@ const T: [string, () => boolean, string | (() => string)][] = [
   ['cruzar', () => run()!.battle?.obj.k === 'escape' && !!B.me && !B.aim, () => `${G.solo ? 'Get your hero' : 'Get both heroes'} onto the glowing tiles and you all escape. You don’t have to beat anyone, and more of them keep coming from behind.`],
   ['sellos', () => run()!.battle?.obj.k === 'seals' && !!B.me, 'The glowing crystals are the seals. Tap one: your character walks over and spends their turn closing it. As long as one is open, more of them climb out.'],
   ['tictac', () => !!run()!.battle?.hot?.u && run()!.battle!.phase === 0 && !B.aim, story.together.hot.tip],
-  ['mover', () => !!run()!.battle && !!B.me && !B.me.moved && !B.aim, 'Tap blue to move, an enemy to attack. Nothing happens until you confirm.'],
+  ['mover', () => !!run()!.battle && !!B.me && !B.me.moved && !B.aim, matchMedia('(pointer:fine)').matches ? 'Click blue to move, an enemy to attack. You can undo a move.' : 'Tap blue to move, an enemy to attack. Nothing happens until you confirm.'],
   ['flechas', () => !!B.aim && B.aim.rows.some(q => q.f?.adv), '▲ good, ▼ bad. Blade beats Reach (spear, bow), Reach beats Magic, Magic beats Blade.'],
   ['mirar', () => B.mode === 'face', 'Face the enemy. You can’t hit back at attacks from behind.'],
   ['amenaza', () => !!run()!.battle?.tele.some(plain) && !run()!.battle!.hold && !B.me?.st.some(s => s.id === 'root'), 'Orange tiles get hit when your turn ends. Move!'],

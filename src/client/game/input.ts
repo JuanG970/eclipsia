@@ -27,6 +27,7 @@ export function bindInput(w: World, blocked: () => boolean) {
   const down = new Set<string>(); addEventListener('keyup', e => down.delete(e.key.toLowerCase())); addEventListener('blur', () => down.clear());
   addEventListener('keydown', e => {
     const t = e.target as HTMLElement; if (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) { if (e.key === 'Escape') t.blur(); return; } if (e.ctrlKey || e.metaKey || e.altKey) return; unlockAudio(); const k = e.key.toLowerCase();
+    if (document.body.classList.contains('hogar')) { e.preventDefault(); document.getElementById('hogar')!.click(); return; } // any key wakes the clock up, and does nothing else
     if (k === 'escape') { if (closeTop()) return; if (B.b && B.cancel()) return; keys.menu?.(); return; } if (cineOpen()) return; if (winOpen()) { if (keys['w:' + k]) keys['w:' + k](); return; } if (!run()) return;
     if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { if (B.b && B.mode === 'face') { const s = ({ w: 0, arrowup: 0, d: 1, arrowright: 1, s: 2, arrowdown: 2, a: 3, arrowleft: 3 } as Record<string, number>)[k]; const yaw = Math.round(w.yawT / (Math.PI / 2)); B.wait((((3 + s - yaw) % 4) + 4) % 4); return; } if (k === 'a' && B.b && B.me) { B.setMode('attack'); return; } down.add(k); return; }
     const n = +k; if (B.b && B.me && n >= 1 && n <= 4) { const id = B.me.skills[n - 1]; if (id) B.setMode(id); return; }

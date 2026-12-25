@@ -20,7 +20,7 @@ function sendFile(req: IncomingMessage, res: ServerResponse, base: string, rel: 
   const s = statSync(file), tag = `"${s.size.toString(36)}-${Math.floor(s.mtimeMs).toString(36)}"`;
   if (req.headers['if-none-match'] === tag) { res.writeHead(304); res.end(); return true; }
   res.writeHead(200, { 'content-type': MIME[extname(f)] || 'application/octet-stream', 'content-length': s.size, etag: tag, vary: 'accept-encoding', ...(br ? { 'content-encoding': 'br' } : {}), 'cache-control': immutable ? 'public, max-age=31536000, immutable' : 'no-cache' });
-  if (req.method === 'HEAD') res.end(); else createReadStream(file).pipe(res);
+  if (req.method === 'HEAD') res.end(); else { const f = createReadStream(file); f.on('error', () => res.destroy()); res.on('close', () => f.destroy()); /* a download that is cut off lets go of its file */ f.pipe(res); }
   return true;
 }
 /** The address of whoever is asking, as the web server in front of this one tells it. Everybody in the same house has the same one, or at least the first half of it. */

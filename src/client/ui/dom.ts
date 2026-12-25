@@ -33,8 +33,8 @@ function show(e: HTMLElement, t: Tip) {
   box.style.left = Math.max(6, Math.min(innerWidth - b.width - 6, x)) + 'px'; box.style.top = y + 'px';
 }
 export function tip(e: HTMLElement, t: Tip) {
-  let hold = 0, held = false; e.addEventListener('click', v => { if (held) { held = false; v.stopImmediatePropagation(); v.preventDefault(); } }, true); e.addEventListener('pointerenter', v => { if (v.pointerType === 'mouse') show(e, t); }); e.addEventListener('pointerleave', hide); e.addEventListener('focus', () => { if (e.matches(':focus-visible')) show(e, t); }); e.addEventListener('blur', hide);
-  e.addEventListener('touchstart', () => { held = false; const top = e.getBoundingClientRect().top; hold = window.setTimeout(() => { if (Math.abs(e.getBoundingClientRect().top - top) > 4) return; /* it is only being scrolled past */ held = true; show(e, t); }, 380); }, { passive: true }); e.addEventListener('touchend', () => { clearTimeout(hold); setTimeout(hide, 1800); });
+  let hold = 0, held = false; e.addEventListener('click', v => { if (held) { held = false; v.stopImmediatePropagation(); v.preventDefault(); } }, true); e.addEventListener('pointerenter', v => { if (v.pointerType === 'mouse') show(e, t); }); e.addEventListener('pointerleave', v => { if (v.pointerType !== 'touch') hide(); /* a finger that lifts leaves too, and the text stays a moment more */ }); e.addEventListener('focus', () => { if (e.matches(':focus-visible')) show(e, t); }); e.addEventListener('blur', hide);
+  e.addEventListener('touchstart', () => { held = false; const top = e.getBoundingClientRect().top; hold = window.setTimeout(() => { if (Math.abs(e.getBoundingClientRect().top - top) > 4) return; /* it is only being scrolled past */ held = true; show(e, t); }, 380); }, { passive: true }); e.addEventListener('touchend', () => { clearTimeout(hold); setTimeout(() => { if (owner === e) hide(); }, 1800); }); e.addEventListener('touchcancel', () => { clearTimeout(hold); if (owner === e) hide(); });
 }
 setInterval(() => { if (owner && !owner.isConnected) hide(); }, 300);
 
@@ -49,7 +49,7 @@ for (const k of ['pointerup', 'pointercancel']) document.addEventListener(k, () 
 /** Somebody who is still tapping at what was there a moment ago has not read what is there now: for an instant, and for as long as they go on, those taps don't count. */
 const still = new Map<string, number>();
 export const calm = (where: string, ms: number) => { still.set(where, Math.max(still.get(where) || 0, Date.now() + ms)); };
-document.addEventListener('click', e => { if (!e.isTrusted) return; const now = Date.now(); for (const [q, t] of still) { if (now >= t) { still.delete(q); continue; } if ((e.target as Element).closest?.(q)) { still.set(q, now + 320); e.stopPropagation(); e.preventDefault(); return; } } }, true);
+document.addEventListener('click', e => { if (!e.isTrusted) return; const now = Date.now() - Math.max(0, Math.min(1500, performance.now() - e.timeStamp)); /* when the finger was there, not when a busy phone got round to it */ for (const [q, t] of still) { if (now >= t) { still.delete(q); continue; } if ((e.target as Element).closest?.(q)) { still.set(q, Date.now() + 320); e.stopPropagation(); e.preventDefault(); return; } } }, true);
 
 // ───────── windows ─────────
 export interface Win { el: HTMLElement; body: HTMLElement; close(): void; id: string; redraw?: () => void }

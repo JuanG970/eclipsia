@@ -10,7 +10,7 @@ import type { Campaign, Ev } from '../shared/types';
 const NEAR = 15 * 60e3;
 
 const ALPHA = 'BCDFGHJKLMNPQRSTVWXZ'; // no vowels: codes never spell anything
-const GRACE = 15_000, AGAIN = 5000, BEAT = 6000, NOD = 1500, IDLE = 3600_000, MAX_ROOMS = 200;
+const GRACE = 15_000, AGAIN = 5000, BEAT = 6000, NOD = 1500, IDLE = 3600_000, MAX_ROOMS = 1000;
 interface Client { ws: WebSocket; room?: Room; slot: number; budget: number; alive: boolean; last: number; /** beats in a row without an answer */ miss: number; /** said by itself that nobody is looking */ out?: boolean; from: string; /** a seat that this phone has in another room, as it says. Worth nothing until the key fits */ own?: { code: string; token: string } }
 
 /** One JSON file per campaign: checksum, atomic rename and a previous copy in case the last one is damaged. */
@@ -83,7 +83,7 @@ class Room {
   }
 }
 export class Rooms {
-  rooms = new Map<string, Room>(); store: Store; made: number[] = [];
+  rooms = new Map<string, Room>(); store: Store; /** the rooms of the last hour, and the address that asked for each: one visitor can't use up the turn of everybody else */ made: { at: number; from: string }[] = [];
   constructor(dir: string, private graceMs = GRACE, private beatMs = BEAT) {
     this.store = new Store(join(dir, 'campaigns'));
     setInterval(() => { for (const [k, r] of this.rooms) if (!r.clients.size && Date.now() - r.touched > IDLE) { r.flush(); if (!r.dirty) this.rooms.delete(k); } }, 60_000).unref();
@@ -112,7 +112,7 @@ export class Rooms {
     const beat = setInterval(() => { if (cl.alive) { if (cl.miss && !cl.out) cl.room?.here(cl); cl.miss = 0; } else if (++cl.miss > 3) { ws.terminate(); return; } else if (cl.miss === 1 && !cl.out) cl.room?.quiet(cl); cl.alive = false; ws.ping(); }, this.beatMs);
     ws.on('pong', () => { cl.alive = true; if (cl.miss && !cl.out) { cl.miss = 0; cl.room?.here(cl); } }); ws.on('error', () => {}); ws.on('close', () => { clearInterval(beat); cl.room?.leave(cl); this.meet(); });
     ws.on('message', raw => {
-      const now = Date.now(); cl.budget = Math.min(60, cl.budget + (now - cl.last) / 1000 * 20) - 1; cl.last = now; cl.alive = true; if (cl.budget < 0) return;
+      const now = Date.now(); cl.budget = Math.min(60, cl.budget + Math.max(0, now - cl.last) / 1000 * 20) - 1; cl.last = now; cl.alive = true; if (cl.budget < 0) return;
       let m: any; try { m = JSON.parse(String(raw)); } catch { return; }
       try { this.onMsg(cl, m); } catch (e) { console.error('message failed', e); ws.send(JSON.stringify({ t: 'err', msg: 'Something went wrong' })); }
     });
@@ -130,8 +130,8 @@ export class Rooms {
       cl.ws.send(JSON.stringify({ t: 'daily', day, you: i, names: r.c.players.map(p => p?.name || ''), l: d.l, won: d.won, ...(d.last ? { last: d.last } : {}) })); return;
     }
     if (m.t === 'create') {
-      if (!name) return err('Type your name'); const now = Date.now(); this.made = this.made.filter(t => now - t < 3600e3); if (this.made.length > 60 || this.rooms.size > MAX_ROOMS) return err('Too many rooms right now');
-      let code = ''; do code = Array.from({ length: 5 }, () => ALPHA[randomInt(ALPHA.length)]).join(''); while (this.store.exists(code) || this.rooms.has(code)); this.made.push(now);
+      if (!name) return err('Type your name'); const now = Date.now(); this.made = this.made.filter(t => Math.abs(now - t.at) < 3600e3); if (this.made.filter(t => t.from === cl.from).length > 60 || this.rooms.size > MAX_ROOMS) return err('Too many rooms right now');
+      let code = ''; do code = Array.from({ length: 5 }, () => ALPHA[randomInt(ALPHA.length)]).join(''); while (this.store.exists(code) || this.rooms.has(code)); this.made.push({ at: now, from: cl.from });
       const c = newCampaign(code, false); c.players[0] = { name, token: tok(), hero: null, comp: null, ready: false }; const r = new Room(c, this.store, this.graceMs); this.rooms.set(code, r); r.born = now; r.from = cl.from; if (cl.room) cl.room.leave(cl); cl.own = undefined; r.enter(cl, 0); return;
     }
     if (m.t === 'join') {
