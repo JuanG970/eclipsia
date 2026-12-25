@@ -80,7 +80,7 @@ export const STATUS: Record<string, { name: string; good: boolean; desc: string 
   shield: { name: 'Shield', good: true, desc: 'Absorbs damage' }, mark: { name: 'Marked', good: false, desc: '+3 damage and +20 hit chance against them' },
   taunt: { name: 'Taunted', good: false, desc: 'Can only attack whoever taunted them' }, stun: { name: 'Stopped', good: false, desc: 'Loses a turn' },
   regen: { name: 'Regenerating', good: true, desc: 'Heals 4 each turn' }, root: { name: 'Pinned', good: false, desc: 'Can’t move' }, acid: { name: 'Corroded', good: false, desc: '−4 defense and resistance' },
-  cheer: { name: 'Cheered on', good: true, desc: '+15 hit and +15 crit until the end of the turn' },
+  cheer: { name: 'Cheered on', good: true, desc: '+15 hit chance and +15 crit, only this turn' },
 };
 export const PRON: Record<string, string> = { el: 'o', ella: 'a', elle: 'e' };
 /** Replaces {o/a/e} style tokens according to the pronoun. */

@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CHALLENGES, CONDS, ENEMIES, ITEMS, KEEPS, PERSONALITIES, PROFS, REACTIONS, SETS, SKILLS, SPECIES, STATUS, TRAITS } from '../src/shared/content';
 import events from '../src/shared/content/events.json';
@@ -33,5 +33,9 @@ describe('content', () => {
       for (const o of e.options) { const q = o.req || {}, x = `${w}, option ${o.id}`; q.prof?.forEach((k: string) => need(PROFS[k], `${x}: profession ${k}`)); q.pers?.forEach((k: string) => need(PERSONALITIES[k], `${x}: personality ${k}`)); q.species?.forEach((k: string) => need(SPECIES[k], `${x}: species ${k}`)); need(!q.item || ITEMS[q.item], `${x}: item ${q.item}`); need(o.out?.length, `${x}: no outcome`);
         for (const r of o.out || []) { need(r.w > 0 && r.text, `${x}: an outcome needs w and text`); for (const f of r.fx || []) { need(FX.includes(f.k), `${x}: effect ${f.k}`); if (f.k === 'item' || f.k === 'take') need(ITEMS[f.id], `${x}: item ${f.id}`); if (f.k === 'keep') need(KEEPS[f.id], `${x}: keepsake ${f.id}`); if (f.k === 'stat') need(STATS.includes(f.id), `${x}: stat ${f.id}`); if (['gold', 'hp', 'mp', 'xp', 'maxhp', 'stat', 'flag'].includes(f.k)) need(typeof f.v === 'number', `${x}: ${f.k} needs v`); } } } }
     done();
+  });
+  it('everything that floats over the board can be touched', () => { // what holds it lets fingers through to the board, so each of them has to say otherwise
+    const css = readFileSync('src/client/style.css', 'utf8'), rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(m => m[2].includes('pointer-events:auto')).flatMap(m => m[1].split(',').map(q => q.trim()));
+    for (const k of ['.choca', '.velada', '.momento', '.pesca', '.cine', '.velo', '.globo']) expect(rules.some(r => r === k || r.startsWith(k + ':') || r.endsWith('*/' + k) || r.split(/\s/).at(-1) === k), k).toBe(true);
   });
 });

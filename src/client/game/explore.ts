@@ -15,7 +15,7 @@ class ExploreCtl {
   private beside(p: Pt, max = 2): Pt | null { const f = [...this.flood().values()], h = this.me()!; for (let d = 1; d <= max; d++) { const c = f.filter(n => dist(n, p) === d && !run()!.units.some(u => u !== h && u.kind === 'hero' && u.x === n.x && u.y === n.y)).sort((a, b) => a.cost - b.cost)[0]; if (c) return { x: c.x, y: c.y }; } return null; }
   approach(p: Pt, f: () => void, max = 2) { const b = this.beside(p, max); if (!b) { toast('There’s no way there'); return; } this.go(b, f); }
   /** By the fire, or wherever they are when there’s no way to it. */
-  sit() { const m = run()!.scene.map, i = m.tiles.findIndex(t => t.o === 'fire'), p = { x: i % m.w, y: Math.floor(i / m.w) }; if (i < 0 || !this.beside(p)) this.onOpen('hearth'); else this.approach(p, () => this.onOpen('hearth')); }
+  sit() { const m = run()!.scene.map, i = m.tiles.findIndex(t => t.o === 'fire'), p = { x: i % m.w, y: Math.floor(i / m.w) }; if (i < 0 || !this.me() || !this.beside(p)) this.onOpen('hearth'); else this.approach(p, () => this.onOpen('hearth')); }
   /** A fire that has already done everything it can do tonight still keeps people warm. */
   private spent = () => !run()!.floor?.rooms.find(n => n.id === run()!.room)?.lit;
   talk(id: string) { const n = run()!.scene.npcs.find(q => q.id === id); if (!n) return; this.approach(n, () => { G.send({ a: 'talk', npc: id }); if (n.role === 'shop' || n.role === 'smith') setTimeout(() => this.onOpen(n.role), 350); }, 3); }
