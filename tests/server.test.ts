@@ -18,6 +18,8 @@ class Phone {
 }
 async function pair() { const a = await Phone.open(); a.send({ t: 'create', name: 'One' }); await a.until(p => p.state); const b = await Phone.open(); b.send({ t: 'join', code: a.code.toLowerCase(), name: 'Two' }); await b.until(p => p.state); return { a, b }; }
 async function play() { const { a, b } = await pair(); [a, b].forEach((p, i) => { p.a({ a: 'hero', hero: hero(i ? 'arquero' : 'espadachin', 'H' + i) }); p.a({ a: 'comp', comp: COMPS[i] }); }); await new Promise(r => setTimeout(r, 40)); a.a({ a: 'ready', v: true }); b.a({ a: 'ready', v: true }); await a.until(p => p.state.stage === 'run'); await b.until(p => p.state.stage === 'run'); return { a, b }; }
+/** One of the many rooms that somebody else has opened. */
+const empty = (idle: boolean) => ({ clients: new Set(), idle: () => idle, dirty: false, flush() {}, close() {}, c: { stage: 'run', players: [], meta: {} } });
 describe('rooms', () => {
   it('two phones share one room and see the same thing', async () => { const { a, b } = await play(); expect([a.you, b.you]).toEqual([0, 1]); a.a({ a: 'chat', text: 'hello' }); await b.until(p => p.state.chat.some((m: any) => m.text === 'hello')); expect(b.state.rev).toBe(a.state.rev); expect(JSON.stringify(b.state)).not.toContain(a.token); });
   it('a third phone is told the room is full', async () => { const { a } = await pair(), c = await Phone.open(); c.send({ t: 'join', code: a.code, name: 'Three' }); const m = await c.until(p => p.got.find(q => q.t === 'full')); expect(m.slots.length).toBe(2); expect(c.state).toBeUndefined(); });
@@ -68,8 +70,15 @@ describe('rooms', () => {
     const y = await Phone.open(true, '8.8.8.8'); y.send({ t: 'create', name: 'One' }); await y.until(p => p.state); (rooms as any).made = [];
   });
   it('rooms that nobody is in make room for a new one', async () => {
-    const map = rooms.rooms as Map<string, any>, { a } = await pair(); for (let i = 0; i < 1001; i++) map.set('F' + i, { clients: new Set(), touched: 0, dirty: false, flush() {}, c: { stage: 'lobby', players: [] } });
+    const map = rooms.rooms as Map<string, any>, { a } = await pair(); for (let i = 0; i < 1001; i++) map.set('F' + i, empty(true));
     const y = await Phone.open(); y.send({ t: 'create', name: 'One' }); await y.until(p => p.state); expect(map.has('F0')).toBe(false); expect(map.has(a.code)).toBe(true);
+  });
+  it('a room that leaves memory never writes over the one that takes its place', async () => {
+    const { a, b } = await play(), map = rooms.rooms as Map<string, any>, code = a.code, one = map.get(code), many = () => { for (let i = 0; i < 1001; i++) map.set('F' + i, empty(false)); }, few = () => { for (let i = 0; i < 1001; i++) map.delete('F' + i); }, saved = () => JSON.parse(readFileSync(join(dir, 'campaigns', code + '.json'), 'utf8').split('\n')[1]);
+    // both drop at the same time, a good while after the last save, and somebody opens a room right then
+    await new Promise(r => setTimeout(r, 300)); one.touched = 0; a.ws.terminate(); b.ws.terminate(); while (one.clients.size) await new Promise(r => setTimeout(r, 5)); one.touched = 0; many(); const x = await Phone.open(); x.send({ t: 'create', name: 'X' }); await x.until(p => p.got.length); few(); expect(map.get(code)).toBe(one); // somebody may still come back
+    await new Promise(r => setTimeout(r, 450)); one.touched = 0; many(); const y = await Phone.open(); y.send({ t: 'create', name: 'Y' }); await y.until(p => p.got.length); few(); expect(map.has(code)).toBe(false);
+    const c = await Phone.open(); c.send({ t: 'join', code, token: a.token }); await c.until(p => p.state); c.a({ a: 'chat', text: 'back again' }); await c.until(p => p.state.chat.some((m: any) => m.text === 'back again')); expect(map.get(code)).not.toBe(one); await new Promise(r => setTimeout(r, 350)); one.save(); one.dirty = true; one.flush(); await new Promise(r => setTimeout(r, 350)); expect(saved().chat.some((m: any) => m.text === 'back again')).toBe(true);
   });
   it('a clock that is set back doesn’t leave anybody mute', async () => {
     const { a, b } = await play(), real = Date.now; try { Date.now = () => real() - 600_000; a.a({ a: 'chat', text: 'still here' }); await b.until(p => p.state.chat.some((m: any) => m.text === 'still here')); } finally { Date.now = real; }

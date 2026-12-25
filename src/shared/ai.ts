@@ -177,7 +177,7 @@ function resolveTelegraphs(c: Ctx) {
     for (const p of t.tiles) if (at(c.map, p.x, p.y)?.o === 'crystal' && t.el) breakProp(c, p.x, p.y, by); remark(c, t, by);
   }
 }
-export const spawnNear = (c: Ctx, p: Pt, r = 5): Pt | null => { const f: Pt[] = []; for (let y = 0; y < c.map.h; y++) for (let x = 0; x < c.map.w; x++) { const t = at(c.map, x, y)!; if (dist(p, { x, y }) <= r && dist(p, { x, y }) > 1 && walkable(t) && !t.o && t.t !== 'water' && !c.units.some(u => u.x === x && u.y === y)) f.push({ x, y }); } return f.length ? c.rng.pick(f) : null; };
+export const spawnNear = (c: Ctx, p: Pt, r = 5): Pt | null => { const f: Pt[] = []; for (let y = 0; y < c.map.h; y++) for (let x = 0; x < c.map.w; x++) { const t = at(c.map, x, y)!; if (dist(p, { x, y }) <= r && dist(p, { x, y }) > 1 && walkable(t) && !t.o && t.t !== 'water' && !c.units.some(u => u.x === x && u.y === y) && !c.battle?.spots?.some(q => q.x === x && q.y === y) /* a light has to stay free for them */) f.push({ x, y }); } return f.length ? c.rng.pick(f) : null; };
 let spawner: ((id: string, lvl: number, p: Pt) => Unit) | null = null;
 export const setSpawner = (f: typeof spawner) => { spawner = f; };
 export function spawn(c: Ctx, id: string, lvl: number, p: Pt, fix?: (u: Unit) => void) { const u = spawner!(id, lvl, p); u.moved = u.acted = true; fix?.(u); c.units.push(u); c.ev.push({ e: 'spawn', unit: JSON.parse(JSON.stringify(u)) }); return u; }

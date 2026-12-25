@@ -39,8 +39,13 @@ class Room {
     c.players.forEach(p => { if (p) { p.online = false; p.gone = false; delete p.dozing; } });
     this.s = new Session(c, { emit: ev => this.broadcast(ev), save: () => this.save() }); this.s.resume(); this.s.ev = [];
   }
-  save() { this.dirty = true; this.touched = Date.now(); this.timer ??= setTimeout(() => { this.timer = null; this.flush(); }, 250); }
-  flush() { if (!this.dirty) return; try { this.store.write(this.c); this.dirty = false; } catch (e) { console.error('save failed', this.c.code, e); this.timer ??= setTimeout(() => { this.timer = null; this.flush(); }, AGAIN).unref(); } } // a full disk may have room again in a moment
+  /** This copy has left memory: from now on the one on the disk is the good one, and nothing that was still pending here may write over it. */
+  private shut = false;
+  close() { this.shut = true; this.grace.forEach(g => clearTimeout(g.t)); this.grace.clear(); if (this.timer) { clearTimeout(this.timer); this.timer = null; } }
+  /** Nobody is in it, nobody is about to be missed, and everything is on the disk. */
+  idle(ms: number) { return !this.clients.size && !this.grace.size && Date.now() - this.touched > ms; }
+  save() { if (this.shut) return; this.dirty = true; this.touched = Date.now(); this.timer ??= setTimeout(() => { this.timer = null; this.flush(); }, 250); }
+  flush() { if (!this.dirty || this.shut) return; try { this.store.write(this.c); this.dirty = false; } catch (e) { console.error('save failed', this.c.code, e); this.timer ??= setTimeout(() => { this.timer = null; this.flush(); }, AGAIN).unref(); } } // a full disk may have room again in a moment
   broadcast(ev: Ev[]) { const m = JSON.stringify({ t: 'state', ev, state: this.s.view() }); for (const c of this.clients) if (c.ws.readyState === 1) c.ws.send(m); }
   enter(cl: Client, slot: number, /** what their phone says is written on their sign */ sign?: unknown) {
     this.calm(slot); this.letGo(slot);
@@ -51,7 +56,7 @@ class Room {
     const up = this.s.thaw(slot); this.broadcast(was ? up : [{ e: 'toast', text: `${p.name} is here`, own: this.c.stage === 'lobby' || p.brb ? { 0: '', 1: '' } /* their seat says it better, or their sign */ : { [slot]: '' } }, ...this.s.back(slot), ...this.s.welcome(slot), ...up]); this.save();
   }
   leave(cl: Client) {
-    this.clients.delete(cl); const slot = cl.slot; if ([...this.clients].some(o => o.slot === slot)) return;
+    this.clients.delete(cl); this.touched = Date.now(); const slot = cl.slot; if ([...this.clients].some(o => o.slot === slot)) return;
     this.absent(slot, this.graceMs, 'lost connection');
   }
   /** Whoever isn’t there isn’t holding anything. */
@@ -89,7 +94,7 @@ export class Rooms {
     setInterval(() => this.tidy(IDLE), 60_000).unref();
   }
   /** Rooms with nobody in them stay on the disk only. */
-  private tidy(idle: number) { for (const [k, r] of this.rooms) if (!r.clients.size && Date.now() - r.touched > idle) { r.flush(); if (!r.dirty) this.rooms.delete(k); } }
+  private tidy(idle: number) { for (const [k, r] of this.rooms) if (r.idle(idle)) { r.flush(); if (!r.dirty) { r.close(); this.rooms.delete(k); } } }
   flush() { this.rooms.forEach(r => r.flush()); }
   private get(code: string): Room | null { let r = this.rooms.get(code); if (!r) { const c = this.store.read(code); if (!c) return null; r = new Room(c, this.store, this.graceMs); this.rooms.set(code, r); } return r; }
   /** Two people at home often open a room each at the same moment. This says whether a room with a free seat was opened from the same address a moment ago, or before `mine`.

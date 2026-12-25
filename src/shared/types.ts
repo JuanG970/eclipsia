@@ -112,7 +112,7 @@ export interface Campaign {
 
 /** In a fight, `at` names the turn an order belongs to (a late copy must not spend the next one) and `go` is the tile to walk to first. */
 export type Action =
-  | { a: 'hero'; hero: HeroDef } | { a: 'comp'; comp: string; any?: boolean /* take another one if that one is spoken for */ } | { a: 'ready'; v: boolean } | { a: 'diff'; v: number } | { a: 'unlock'; id: string } | { a: 'again' } | { a: 'stay' } | { a: 'tear'; id: string }
+  | { a: 'hero'; hero: HeroDef } | { a: 'comp'; comp: string; any?: boolean /* take another one if that one is spoken for */ } | { a: 'ready'; v: boolean; /** the rules that were on the screen when it was pressed */ seen?: string } | { a: 'diff'; v: number } | { a: 'unlock'; id: string } | { a: 'again' } | { a: 'stay' } | { a: 'tear'; id: string }
   | { a: 'walk'; u: string; x: number; y: number; from?: Pt } | { a: 'use'; x: number; y: number } | { a: 'talk'; npc: string } | { a: 'exit'; to: string } | { a: 'back'; to: string }
   | { a: 'move'; u: string; x: number; y: number; at?: string } | { a: 'undo'; u: string; at?: string } | { a: 'act'; u: string; skill: string; x: number; y: number; go?: Pt; at?: string } | { a: 'item'; u: string; uid: string; x: number; y: number; go?: Pt; at?: string }
   | { a: 'interact'; u: string; x: number; y: number; go?: Pt; at?: string } | { a: 'wait'; u: string; f: number; at?: string } | { a: 'end'; at?: string }

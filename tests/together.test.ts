@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { act, forecast, skillOf, toss, validToss } from '../src/shared/combat';
-import { newCampaign, Session } from '../src/shared/session';
+import { newCampaign, rules, Session } from '../src/shared/session';
 import type { Campaign, Unit } from '../src/shared/types';
 import story from '../src/shared/content/story.json';
 import { ctx, field, started, tile, unit } from './helpers';
@@ -59,6 +59,13 @@ describe('choosing together', () => {
     const f = split(); f.s.handle(1, { a: 'vote', id: f.q.id, opt: f.o[0].id }); expect(f.s.c.run!.prompt?.id).not.toBe(f.q.id); expect(duel(f.ev)).toBeUndefined();
   });
   it('a present that was never opened is still there at the end', () => { const { s, c } = started(); s.run.pending = []; s.give('casco'); s.handle(0, { a: 'wrap', uid: s.run.bag.at(-1)!.uid, note: 'For you' }); s.handle(0, { a: 'abandon' }); s.handle(1, { a: 'abandon' }); expect(c.end!.gifts).toMatchObject([{ from: 0, to: 1, note: 'For you', item: { id: 'casco' } }]); });
+  it('nobody is ready for rules that they haven’t seen', () => {
+    const { s, c } = started(); s.finish(true); for (const p of [0, 1]) s.handle(p, { a: 'again' }); expect(c.stage).toBe('lobby'); s.handle(0, { a: 'diff', v: 0 }); (s as any).ruled = undefined; const old = rules(c);
+    s.handle(1, { a: 'ready', v: true, seen: old }); expect(c.players[1]!.ready).toBe(true); s.handle(1, { a: 'ready', v: false });
+    expect(s.handle(0, { a: 'diff', v: 2 })).toBeNull(); s.handle(1, { a: 'ready', v: true, seen: old }); expect(c.players[1]!.ready).toBe(false); s.handle(0, { a: 'ready', v: true, seen: old }); expect(c.players[0]!.ready).toBe(true); // whoever changed them knows
+    s.handle(1, { a: 'ready', v: true, seen: rules(c) }); expect(c.stage).toBe('run'); expect(c.diff).toBe(2);
+  });
+  it('a win makes up for wanting to give up', () => { const { s, c } = started(); out(s); goTo(s, 'fight'); expect(s.run.battle).toBeTruthy(); s.handle(0, { a: 'abandon' }); expect(c.players[0]!.quit).toBe(true); (s as any).endBattle('win'); expect(c.stage).toBe('run'); expect(c.players[0]!.quit).toBeUndefined(); });
   it('giving up takes both players', () => { const { s, c } = started(); s.handle(0, { a: 'abandon' }); expect(c.stage).toBe('run'); s.handle(1, { a: 'abandon', v: false }); expect(c.players[0]!.quit).toBeUndefined(); s.handle(0, { a: 'abandon' }); s.handle(1, { a: 'abandon' }); expect(c.stage).toBe('end'); s.handle(0, { a: 'again' }); expect(c.stage).toBe('end'); s.handle(1, { a: 'again' }); expect(c.stage).toBe('lobby'); });
   it('one player alone can still give up when the other is long gone', () => { const { s, c } = started(); c.players[1]!.online = false; c.players[1]!.gone = true; s.handle(0, { a: 'abandon' }); expect(c.stage).toBe('end'); });
 });

@@ -88,6 +88,8 @@ export function makeEnemy(id: string, lvl: number, p: Pt, uid: string, diff = 1,
 /** What an encounter was like for them, going by what they got out of it. Only for the painting. */
 const moodAfter = (l: { k: string; v?: number; id?: string }[]) => { const has = (f: (z: typeof l[0]) => boolean) => l.some(f); return has(f => f.k === 'fight') ? 'fight' : has(f => ['gear', 'item'].includes(f.k)) ? 'gift' : has(f => f.k === 'hp' && f.v! < 0) ? 'hurt' : has(f => f.k === 'gold' && f.v! > 0) ? 'gold' : has(f => f.id === 'hermandad') ? 'close' : has(f => ['hp', 'mp', 'maxhp'].includes(f.k)) ? 'rest' : has(f => f.k === 'xp' || f.k === 'stat' || f.id === 'pista') ? 'learn' : 'plain'; };
 export interface Hooks { emit(ev: Ev[], to?: number): void; save(): void; /** fixed in tests; the clock otherwise */ salt?: number }
+/** What somebody agrees to when they say that they are ready. */
+export const rules = (c: Pick<Campaign, 'diff' | 'vows' | 'meta'>) => JSON.stringify([c.diff, c.vows || [], c.meta.card || '']);
 /** Which line a villager says the next time: first what there is to say about last night (`news` lines), then the usual ones. Both start somewhere else each evening, so nobody hears the same welcome every night. */
 export const whichLine = (i: number, news: number, usual: number, shift: number) => (i < news ? (i + shift) % news : news + (i - news + shift) % usual);
 export class Session {
@@ -294,7 +296,8 @@ export class Session {
   // ───────── lobby ─────────
   private unlock(p: number, id: string) { const d = UNLOCKS[id], m = this.c.meta; if (!d || d.gift) return 'Not available'; if (m.unlocks.includes(id)) return null; /* the other one was faster */ if (m.ecos < d.cost) return 'Not enough echoes'; m.ecos -= d.cost; m.unlocks.push(id); this.ev.push({ e: 'toast', text: this.c.solo ? `Unlocked: ${d.name}` : `${this.c.players[p]!.name} unlocked ${d.name}`, own: { [p]: `Unlocked: ${d.name}` }, icon: 'lantern' }); return null; }
   /** The plan has changed, so the other one has to agree again. */
-  private again(p: number) { this.c.players.forEach((q, i) => { if (q && i !== p) q.ready = false; }); }
+  private ruled?: { p: number; at: number };
+  private again(p: number) { this.ruled = { p, at: Date.now() }; this.c.players.forEach((q, i) => { if (q && i !== p) q.ready = false; }); }
   /** Snowballs while they get ready: nothing else to do with your hands. */
   private pelt(p: number, s: PlayerSlot): string | null {
     const o = this.c.players[1 - p], now = Date.now(), T = story.together.waiting; if (!o || this.c.solo || now - (this.thrown[p] || 0) < 450) return null; this.thrown[p] = now; this.ev.push({ e: 'lob', p: 1 - p });
@@ -323,7 +326,7 @@ export class Session {
     }
     if (a.a === 'comp') { if (!COMPS[a.comp]) return 'That doesn’t exist'; if (!compOpen(c.meta, a.comp)) return 'They’re not ready to come yet'; const free = (id: string) => compOpen(c.meta, id) && !c.players.some((q, i) => i !== p && q?.comp === id), id = free(a.comp) ? a.comp : a.any ? Object.keys(COMPS).find(free) : null; if (!id) return 'They’re already going with the other player'; s.comp = id; s.ready = false; return null; }
     if (a.a === 'ready') {
-      if (a.v && (!s.hero || !s.comp)) return 'Create your character and pick a companion first'; s.ready = !!a.v;
+      if (a.v && (!s.hero || !s.comp)) return 'Create your character and pick a companion first'; const q = this.ruled; if (a.v && a.seen !== undefined && q && q.p !== p && Date.now() - q.at < 3000 && a.seen !== rules(c)) return null; /* the other one changed the rules while this was on its way, and nobody is ready for what they haven't seen */ s.ready = !!a.v;
       if (c.players.every(q => q && q.ready && q.hero && q.comp)) this.startRun();
       return null;
     }
@@ -666,7 +669,7 @@ export class Session {
   }
   private voters() { return this.c.players.map((_, i) => i).filter(i => this.c.solo || this.here(i)); }
   private vote(p: number, id: string, opt: string, say?: number): string | null {
-    const r = this.run, q = r.prompt; if (!q || q.id !== id) return 'That vote is closed';
+    const r = this.run, q = r.prompt; if (!q || q.id !== id) return null; /* the other one has just settled it, and what they see says how */
     const o = q.options.find(z => z.id === opt); if (!o || o.locked) return 'That option isn’t available';
     if (q.words?.[p] && opt === 'si') (q.said ??= this.c.players.map(() => null))[p] = q.words[p][Math.max(0, Math.min(q.words[p].length - 1, (say || 0) | 0))]; q.votes[p] = opt; this.tally(); return null;
   }
@@ -929,7 +932,7 @@ export class Session {
       case 'unwrap': return this.unwrap(p, a.id);
       case 'bagUse': { if (!u || u.team) return 'Pick someone'; const i = r.bag.findIndex(q => q.uid === a.uid), it = r.bag[i]; if (!it) return 'It’s gone'; const d = ITEMS[it.id].use; if (!d || d.throwDmg) return 'It’s no use here'; const c = this.ctx(); if (d.revive) { if (!u.down) return 'They’re on their feet'; revive(c, u, 0.5); } else { if (u.down) return 'They’re down'; if (d.heal && !d.mp && u.hp >= maxHp(u)) return 'They’re already healthy'; if (d.heal) heal(c, u, d.heal); if (d.mp) u.mp = Math.min(maxMp(u), u.mp + d.mp); } r.bag.splice(i, 1); return null; }
     }
-    return 'Not now';
+    return 'at' in a ? null /* an order for a fight that the other one has just ended */ : 'Not now';
   }
   /** Fishing, for the quiet places. The first call casts the line and says when something will bite; the second says how fast the player pulled. */
   private fish(p: number, ms?: number): string | null {
@@ -1256,6 +1259,7 @@ export class Session {
     const w = k[0] > k[1] ? 0 : 1, best = this.hero(w), lost = this.hero(1 - w), g = this.found(15); if (best.silly === 'ears') delete best.silly; delete lost.boot; lost.silly = 'ears'; ribbon.sub += '\n' + T.won.replace(/\{a\}/g, n[w]).replace(/\{b\}/g, n[1 - w]).replace('{x}', String(k[w])).replace('{y}', String(k[1 - w])).replace('{g}', String(g));
   }
   private endBattle(v: 'win' | 'lose') {
+    if (v === 'win') this.c.players.forEach(q => { if (q) delete q.quit; }); // whoever wanted to give up did so before they had won
     if (this.c.daily) { const us = this.run.units.filter(u => u.team === 0), sum = (f: (u: Unit) => number) => us.reduce((n, u) => n + f(u), 0); this.c.daily.over ??= { win: v === 'win', t: this.run.battle!.turn, h: Math.round((sum(u => (u.down ? 0 : u.hp)) / sum(maxHp)) * 100) }; return; }
     const r = this.run, b = r.battle!, from = this.ev.length, over = b.kind === 'boss' && r.area === 2 && !r.deep; /* nothing they could still find would be of any use */ if (v === 'lose') { this.finish(false); return; } const kept = b.hot?.u && r.units.find(u => u.id === b.hot!.u && u.team === 0); if (kept) { this.give('petardo'); this.ev.push({ e: 'toast', text: story.together.hot.dud, icon: ITEMS.petardo.icon }); }
     const flat = r.units.filter(u => u.team === 0 && u.kind === 'hero').every(u => u.down); if (flat) this.count(0, 'flat', 1);
