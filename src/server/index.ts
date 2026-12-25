@@ -43,7 +43,7 @@ const http = createServer((req, res) => {
   if (!sendFile(req, res, GAME, path.slice(1), path.startsWith('/assets/'))) { res.writeHead(404); res.end(); }
 });
 
-const wss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024, perMessageDeflate: { threshold: 1024 } });
+const wss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024, perMessageDeflate: false /* a move is some 11 kB, and one thing less that a phone can get wrong */ });
 http.on('upgrade', (req, sock, head) => {
   const path = (req.url || '').split('?')[0];
   if (path === '/ws-prueba') { wss.handleUpgrade(req, sock, head, ws => echo(ws)); return; }

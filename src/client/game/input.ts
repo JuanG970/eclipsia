@@ -1,5 +1,5 @@
 import type { World } from '../render/world';
-import { sfx, unlockAudio } from '../audio';
+import { buzz, sfx, unlockAudio } from '../audio';
 import { closeTop, winOpen } from '../ui/dom';
 import { cineOpen } from '../ui/show';
 import { G, run } from './app';
@@ -13,7 +13,7 @@ export function bindInput(w: World, blocked: () => boolean) {
   const el = w.renderer.domElement, ps = new Map<number, { x: number; y: number }>(); let start = { x: 0, y: 0, t: 0 }, drag = false, pinch: { d: number; a: number; cx: number; cy: number } | null = null, multi = false, hold = 0, tw = 0, /** this finger came down while the enemies were moving */ rushed = false;
   const two = () => { const [a, b] = [...ps.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), a: Math.atan2(b.y - a.y, b.x - a.x), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 }; };
   const pick = (x: number, y: number, touch: boolean) => { const p = w.pick(x, y); return B.b ? B.snap(p, x, y, touch) : touch ? nearProp(w, p, x, y) : p; };
-  el.addEventListener('pointerdown', e => { unlockAudio(); if (e.pointerType === 'mouse' && e.button === 2) return; el.setPointerCapture(e.pointerId); ps.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (ps.size === 1) { rushed = foes.on; if (rushed && !blocked()) reach(w, e.clientX, e.clientY); start = { x: e.clientX, y: e.clientY, t: performance.now() }; drag = false; multi = false; clearTimeout(hold); hold = window.setTimeout(() => { if (drag || multi || !ps.size || foes.on || blocked()) return; const p = w.pick(start.x, start.y); if (p) { G.send({ a: 'ping', x: p.x, y: p.y }); multi = true; navigator.vibrate?.(15); } }, 520); } else { multi = true; clearTimeout(hold); if (ps.size === 2) { pinch = two(); tw = pinch.a; } } });
+  el.addEventListener('pointerdown', e => { unlockAudio(); if (e.pointerType === 'mouse' && e.button === 2) return; el.setPointerCapture(e.pointerId); ps.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (ps.size === 1) { rushed = foes.on; if (rushed && !blocked()) reach(w, e.clientX, e.clientY); start = { x: e.clientX, y: e.clientY, t: performance.now() }; drag = false; multi = false; clearTimeout(hold); hold = window.setTimeout(() => { if (drag || multi || !ps.size || foes.on || blocked()) return; const p = w.pick(start.x, start.y); if (p) { G.send({ a: 'ping', x: p.x, y: p.y }); multi = true; buzz(15); } }, 520); } else { multi = true; clearTimeout(hold); if (ps.size === 2) { pinch = two(); tw = pinch.a; } } });
   el.addEventListener('pointermove', e => {
     const p = ps.get(e.pointerId); if (!p) { if (e.pointerType === 'mouse' && !blocked()) { const q = w.pick(e.clientX, e.clientY); el.style.cursor = q ? 'pointer' : ''; if (B.b) B.hover(q); } return; }
     const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;

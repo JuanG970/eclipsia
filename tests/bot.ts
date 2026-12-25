@@ -38,6 +38,7 @@ export function playRun(seed: number, o: { solo?: boolean; diff?: number; profs?
     }
     // equip anything that completes sets, spend gold
     equipBest(s, act);
+    const box = run.gifts?.find(g => (run.place === 'refuge' ? g.at !== 'refuge' + run.area : run.scene.kind === 'camp' && g.at !== run.area + '/' + run.room)); if (box) { act(box.to, { a: 'unwrap', id: box.id }); continue; }
     if (run.place === 'refuge') { const g = run.shop.shop.find(z => !z.sold && z.price <= run.gold && (ownsSet(s, ITEMS[z.item.id].set) || z.item.id === 'pocion')); if (g) { act(0, { a: 'buy', shop: 'shop', uid: g.item.uid }); continue; } act(0, { a: 'exit', to: 'depart' }); continue; }
     const n = s.node()!; const h = s.hero(0);
     for (const u of run.units) if (u.hp < 12 && u.hp < u.base.hp) { const pot = run.bag.find(i => i.id.startsWith('pocion')); if (pot) act(u.owner, { a: 'bagUse', u: u.id, uid: pot.uid }); }

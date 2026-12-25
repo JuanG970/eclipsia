@@ -1,7 +1,7 @@
 import type { World } from '../render/world';
 import { alive } from '../../shared/combat';
 import story from '../../shared/content/story.json';
-import { sfx } from '../audio';
+import { buzz, sfx } from '../audio';
 import { pace } from './anim';
 import { cfg, G, run, saveCfg, unit } from './app';
 import * as fx from './fx';
@@ -31,7 +31,7 @@ export function release(now = false) { clearTimeout(held); if (pace.hold) held =
 export function landed(id: string) { if (!foes.on) return; blow = { u: id, at: Date.now(), used: false }; if (reached.u === id && Date.now() - reached.at < BEFORE) caught(id); }
 function caught(id: string) {
   blow.used = true; reached.u = ''; const u = unit(id); if (!u) return; const own = u.owner === G.you || G.solo;
-  show(id, words(own), G.you); G.send({ a: 'brace', u: id }); navigator.vibrate?.(18); if (!cfg.seen.agarre) { cfg.seen.agarre = 1; saveCfg(); }
+  show(id, words(own), G.you); G.send({ a: 'brace', u: id }); buzz(18); if (!cfg.seen.agarre) { cfg.seen.agarre = 1; saveCfg(); }
 }
 /** On both phones at once, whatever each of them is still showing. */
 export function show(id: string, text: string, p: number) {

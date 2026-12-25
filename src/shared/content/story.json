@@ -89,7 +89,8 @@
       "wrote": "Placeholder {a}",
       "ask": "Placeholder {b}.",
       "theirs": "Sample note {a}.",
-      "read": "Sample note."
+      "read": "Sample note.",
+      "talk": "Placeholder"
     },
     "race": {
       "won": "Placeholder {a} {x} {b} {y} {g}.",
@@ -1137,6 +1138,29 @@
           {
             "text": "Answer 3",
             "off": 1,
+            "say": [
+              "Sample answer."
+            ],
+            "back": [
+              "Sample comeback."
+            ]
+          }
+        ]
+      },
+      "minded": {
+        "title": "Sample question about {who}",
+        "options": [
+          {
+            "text": "Answer 1",
+            "say": [
+              "Sample answer."
+            ],
+            "back": [
+              "Sample comeback."
+            ]
+          },
+          {
+            "text": "Answer 2",
             "say": [
               "Sample answer."
             ],

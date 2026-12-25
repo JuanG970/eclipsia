@@ -98,7 +98,7 @@ new ResizeObserver(() => { const R = $i('jefe').getBoundingClientRect(); documen
 new ResizeObserver(e => document.body.style.setProperty('--ab', Math.round(e[0].contentRect.height) + 'px')).observe($i('abajo'));
 let turned = 0; addEventListener('resize', () => { clearTimeout(turned); turned = window.setTimeout(() => { const r = run(); if (r?.battle && !(document.activeElement instanceof HTMLInputElement)) { w.byHand = false; w.fit(r.units.filter(u => !u.down)); } }, 220); });
 // iOS can leave the page pushed up after the keyboard closes, and every tap lands off
-document.addEventListener('focusout', () => setTimeout(() => { if (!(document.activeElement instanceof HTMLInputElement)) scrollTo(0, 0); }, 60));
+document.addEventListener('focusout', () => { for (const ms of [60, 350]) /* it may still be closing */ setTimeout(() => { if (!(document.activeElement instanceof HTMLInputElement)) scrollTo(0, 0); }, ms); });
 // on an iPhone, an icon on the home screen should open this very room, not the manifest's start page
 if (/iPhone|iPad|iPod/.test(navigator.userAgent)) document.querySelector('link[rel=manifest]')?.remove();
 const code = (new URLSearchParams(location.search).get('room') || '').toUpperCase().replace(/[^A-Z]/g, '');

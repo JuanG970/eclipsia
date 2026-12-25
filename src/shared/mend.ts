@@ -45,7 +45,7 @@ export function mend(c: Campaign): string[] {
 }
 /** A note whose rule, prize and promise all still mean something. */
 const noted = (k: Card) => !!ODDS[k.odd] && !!SETS[k.word] && (!k.vow || !!VOWS[k.vow]) && (k.prize === 'echoes' || !!PRIZES[k.prize]) && [1, 2, 3].includes(k.far) && (!k.wear || Object.hasOwn(story.night.card.wears, k.wear));
-const known = (k: string, v: string) => (k === 'skill' ? !!SKILLS[v] : k === 'passive' ? !!TRAITS[v] : k === 'reaction' ? !!REACTIONS[v] : k === 'gear' ? !!ITEMS[v] : k === 'dare' ? !!DARES[v] : k === 'twist' ? !!SKILLS[v.split(':')[0]] && !!TWISTS[v.split(':')[1]] : k === 'camp' ? CAMP.includes(v) : k === 'bet' ? +v >= 0 && +v < story.night.bet.opts.length : k === 'stat');
+const known = (k: string, v: string) => (k === 'skill' ? !!SKILLS[v] : k === 'passive' ? !!TRAITS[v] : k === 'reaction' ? !!REACTIONS[v] : k === 'gear' ? !!ITEMS[v] : k === 'up' ? !!v : k === 'dare' ? !!DARES[v] : k === 'twist' ? !!SKILLS[v.split(':')[0]] && !!TWISTS[v.split(':')[1]] : k === 'camp' ? CAMP.includes(v) : k === 'bet' ? +v >= 0 && +v < story.night.bet.opts.length : k === 'stat');
 function mendUnit(u: Unit, out: string[]) {
   if (u.comp && !story.companions.some(q => q.id === u.comp)) { out.push('companion ' + u.comp); u.comp = story.companions[0].id; }
   if (!PROFS[u.prof]) { out.push('profession ' + u.prof); u.prof = Object.keys(PROFS)[0]; } const P = PROFS[u.prof];
