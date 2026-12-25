@@ -1750,11 +1750,34 @@
       "choose": "Still open: {x}",
       "move": "Still to go: {l}",
       "theirs": "Now it's {b}",
-      "out": "Go on"
+      "out": "Go on",
+      "last": "{b}: “{t}”"
     },
     "quote": {
       "title": "Sample title",
       "by": "{a}, to {foe}"
+    },
+    "bench": {
+      "title": "Bench",
+      "sub": "Two seats",
+      "log": "You sat down."
+    },
+    "wish": {
+      "title": "Wish",
+      "how": "It stays secret, also from {b}.",
+      "alone": "It stays secret.",
+      "hint": "Wish",
+      "give": "Send",
+      "random": "Random",
+      "made": "Done",
+      "told": "{a} wished",
+      "both": "Two wishes",
+      "end": "Wishes",
+      "picks": [
+        "One",
+        "Two",
+        "For {b}"
+      ]
     }
   },
   "toys": {

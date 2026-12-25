@@ -26,6 +26,15 @@ export function writeCry() {
     w.append(h('div.jugada', null, icon('shout', 56)), h('p.desc', null, (G.solo ? T.alone : T.how).replace('{b}', b)), h('form.fila', { onsubmit: (e: Event) => { e.preventDefault(); give(); } }, inp, h('button.boton.oro', { type: 'submit' }, T.give)), h('div.fila', null, btn(T.random, () => { cry = pick(T.picks.filter(t => t !== cry)); inp.value = cry; sfx('elige'); }, 'n')));
   } });
 }
+/** One wish each, at the well. The other one reads it when the night is over. */
+let wished = '';
+export function makeWish() {
+  const T = story.together.wish, b = G.solo ? '' : who(other()), picks = T.picks.filter(t => b || !t.includes('{b}')).map(t => t.replaceAll('{b}', b)); if (run()?.wish?.[G.you]) return;
+  openWin('deseo', T.title, { cls: 'chica', live: false, draw: w => {
+    const inp = h('input', { type: 'text', maxLength: 40, value: wished, placeholder: T.hint, 'data-k': 'deseo', enterKeyHint: 'done', oninput: (e: Event) => { wished = (e.target as HTMLInputElement).value; } }) as HTMLInputElement, give = () => { if (!wished.trim()) return; G.send({ a: 'wish', text: wished }); wished = ''; sfx('confirma'); wins.find(q => q.id === 'deseo')?.close(); };
+    w.append(h('div.jugada', null, icon('star', 56)), h('p.desc', null, (G.solo ? T.alone : T.how).replace('{b}', b)), h('form.fila', { onsubmit: (e: Event) => { e.preventDefault(); give(); } }, inp, h('button.boton.oro', { type: 'submit' }, T.give)), h('div.fila', null, btn(T.random, () => { wished = pick(picks.filter(t => t !== wished)).slice(0, 40); inp.value = wished; sfx('elige'); }, 'n')));
+  } });
+}
 /** The way in from a character's page, with what the reader's own hero has been made to shout. */
 export function cryLine(u: Unit): HTMLElement | null {
   const T = story.together.cry, q = G.s!.meta.cry?.[u.owner]; if (u.kind !== 'hero') return null; const own = u.owner === G.you;

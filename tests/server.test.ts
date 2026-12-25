@@ -75,6 +75,16 @@ describe('rooms', () => {
     await new Promise(r => setTimeout(r, 2200)); expect(a.state.players[1].gone).toBeFalsy(); a.a({ a: 'without' }); a.a({ a: 'abandon' }); await a.until(p => p.state.stage === 'end');
   });
   it('each phone hears what the other one has in hand, and nothing of it is saved', async () => { const { a, b } = await play(), rev = a.state.rev; b.send({ t: 'sel', u: 'u1', x: 3, y: 'no' }); const m = await a.until(p => p.got.find(q => q.t === 'sel')); expect(m).toEqual({ t: 'sel', p: 1, u: 'u1', x: 3 }); expect(b.got.some(q => q.t === 'sel')).toBe(false); expect(a.state.rev).toBe(rev); });
+  it('two people who each opened a room, and then each other’s link, end up in the same one', async () => {
+    const alone = async (name: string) => { const p = await Phone.open(); p.send({ t: 'create', name }); await p.until(q => q.state); return p; }, a = await alone('Ana'), b = await alone('Beto'), A = a.code, B = b.code;
+    const go = async (old: Phone, code: string, name: string) => { old.ws.terminate(); await new Promise(r => setTimeout(r, 30)); const p = await Phone.open(); p.send({ t: 'join', code, name }); await p.until(q => q.state); return p; };
+    const c = await go(a, B, 'Ana'), d = await go(b, A, 'Beto'); await c.until(p => p.state.players.every((q: any) => q?.online)); await d.until(p => p.state.players.every((q: any) => q?.online)); expect(c.code).toBe(d.code); expect([A, B]).toContain(c.code); expect(new Set([c.you, d.you]).size).toBe(2);
+    expect([c, d].every(p => p.state.players[p.you].name === (p === c ? 'Ana' : 'Beto'))).toBe(true); c.a({ a: 'chat', text: 'there you are' }); await d.until(p => p.state.chat.some((m: any) => m.text === 'there you are')); const tok = d.got.filter(q => q.t === 'joined').at(-1).token; // and the seat is really theirs
+    d.ws.terminate(); await c.until(p => p.state.players.some((q: any) => !q.online)); const e = await Phone.open(); e.send({ t: 'join', code: c.code, token: tok }); await e.until(p => p.state); expect(e.you).toBe(d.you);
+  });
+  it('nobody is taken out of a room where the other one is only away, or by somebody with another name', async () => {
+    const { a, b } = await pair(); b.ws.terminate(); const x = await Phone.open(); x.send({ t: 'create', name: 'Two' }); await x.until(p => p.state); await new Promise(r => setTimeout(r, 60)); a.send({ t: 'hi' }); x.send({ t: 'hi' }); await new Promise(r => setTimeout(r, 60)); expect(a.got.filter(q => q.t === 'joined')).toHaveLength(1); expect(x.got.filter(q => q.t === 'joined')).toHaveLength(1);
+  });
   it('ignores garbage and floods', async () => { const { a, b } = await pair(); a.ws.send('{{{'); a.ws.send('null'); a.send({ t: 'a', a: null }); a.send({ t: 'a', a: { a: 'hero', hero: 'x' } }); for (let i = 0; i < 300; i++) a.a({ a: 'ping', x: i, y: 0 }); await new Promise(r => setTimeout(r, 150)); expect(b.got.filter(m => m.ev?.[0]?.e === 'ping').length).toBeLessThan(90); b.a({ a: 'chat', text: 'still here' }); await b.until(p => p.state.chat.length === 1); });
 });
 describe('saves on disk', () => {
