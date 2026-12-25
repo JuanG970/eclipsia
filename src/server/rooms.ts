@@ -6,9 +6,12 @@ import { mend } from '../shared/mend';
 import { newCampaign, SAVE_VERSION, Session, short } from '../shared/session';
 import type { Campaign, Ev } from '../shared/types';
 
+/** How long an empty seat is offered to whoever is under the same roof. */
+const NEAR = 15 * 60e3;
+
 const ALPHA = 'BCDFGHJKLMNPQRSTVWXZ'; // no vowels: codes never spell anything
 const GRACE = 15_000, AGAIN = 5000, BEAT = 6000, NOD = 1500, IDLE = 3600_000, MAX_ROOMS = 200;
-interface Client { ws: WebSocket; room?: Room; slot: number; budget: number; alive: boolean; last: number; /** beats in a row without an answer */ miss: number; /** said by itself that nobody is looking */ out?: boolean }
+interface Client { ws: WebSocket; room?: Room; slot: number; budget: number; alive: boolean; last: number; /** beats in a row without an answer */ miss: number; /** said by itself that nobody is looking */ out?: boolean; from: string }
 
 /** One JSON file per campaign: checksum, atomic rename and a previous copy in case the last one is damaged. */
 export class Store {
@@ -31,7 +34,7 @@ export class Store {
 export function migrate(c: Campaign): Campaign { if (c.v > SAVE_VERSION) throw new Error('save from a newer version'); c.v = SAVE_VERSION; const odd = mend(c); if (odd.length) console.log('room', c.code, 'had things this version does not know:', odd.join(' · ')); return c; }
 
 class Room {
-  s: Session; clients = new Set<Client>(); dirty = false; timer: NodeJS.Timeout | null = null; touched = Date.now(); grace = new Map<number, { t: NodeJS.Timeout; at: number }>();
+  s: Session; clients = new Set<Client>(); dirty = false; timer: NodeJS.Timeout | null = null; touched = Date.now(); grace = new Map<number, { t: NodeJS.Timeout; at: number }>(); /** when it was opened, and from where. Not saved: it only matters while two people are looking for each other */ born = 0; from = '';
   constructor(public c: Campaign, private store: Store, private graceMs: number) {
     c.players.forEach(p => { if (p) { p.online = false; p.gone = false; delete p.dozing; } });
     this.s = new Session(c, { emit: ev => this.broadcast(ev), save: () => this.save() }); this.s.resume(); this.s.ev = [];
@@ -44,7 +47,7 @@ class Room {
     for (const o of this.clients) if (o.slot === slot && o !== cl) { o.ws.send(JSON.stringify({ t: 'kicked' })); o.room = undefined; this.clients.delete(o); o.ws.close(4001); }
     const p = this.c.players[slot]!, was = p.online; delete p.dozing; p.online = true; p.gone = false; p.resting = false; cl.room = this; cl.slot = slot; this.clients.add(cl); this.touched = Date.now();
     cl.ws.send(JSON.stringify({ t: 'joined', code: this.c.code, token: p.token, you: slot, b: typeof __BUILD__ === 'undefined' ? '' : __BUILD__ })); const l = this.s.missed(slot); if (l.length) cl.ws.send(JSON.stringify({ t: 'state', ev: l, state: this.s.view() }));
-    const up = this.s.thaw(slot); this.broadcast(was ? up : [{ e: 'toast', text: `${p.name} is here`, own: { [slot]: '' } }, ...this.s.welcome(slot), ...up]); this.save();
+    const up = this.s.thaw(slot); this.broadcast(was ? up : [{ e: 'toast', text: `${p.name} is here`, own: this.c.stage === 'lobby' ? { 0: '', 1: '' } /* their seat says it better */ : { [slot]: '' } }, ...this.s.welcome(slot), ...up]); this.save();
   }
   leave(cl: Client) {
     this.clients.delete(cl); const slot = cl.slot; if ([...this.clients].some(o => o.slot === slot)) return;
@@ -82,8 +85,14 @@ export class Rooms {
   }
   flush() { this.rooms.forEach(r => r.flush()); }
   private get(code: string): Room | null { let r = this.rooms.get(code); if (!r) { const c = this.store.read(code); if (!c) return null; r = new Room(c, this.store, this.graceMs); this.rooms.set(code, r); } return r; }
-  connect(ws: WebSocket) {
-    const cl: Client = { ws, slot: -1, budget: 60, alive: true, last: Date.now(), miss: 0 };
+  /** Two people at home often open a room each at the same moment. This is a room with a free seat that was opened from the same address a moment ago, or before `mine`. */
+  near(from: string, mine = ''): { code: string; name: string } | null {
+    const now = Date.now(), me = this.rooms.get(mine)?.born || Infinity; if (!from) return null;
+    const r = [...this.rooms.values()].filter(q => q.from === from && now - q.born < NEAR && q.born < me && q.c.stage === 'lobby' && !q.c.players[1] && !q.c.meta.runs && q.c.players[0]?.online && !q.c.players[0].dozing).sort((a, b) => a.born - b.born)[0];
+    return r ? { code: r.c.code, name: r.c.players[0]!.name } : null;
+  }
+  connect(ws: WebSocket, from = '') {
+    const cl: Client = { ws, slot: -1, budget: 60, alive: true, last: Date.now(), miss: 0, from };
     // one missed beat and the other one gets to know that something is wrong; after a few, the line is gone
     const beat = setInterval(() => { if (cl.alive) { if (cl.miss && !cl.out) cl.room?.here(cl); cl.miss = 0; } else if (++cl.miss > 3) { ws.terminate(); return; } else if (cl.miss === 1 && !cl.out) cl.room?.quiet(cl); cl.alive = false; ws.ping(); }, this.beatMs);
     ws.on('pong', () => { cl.alive = true; if (cl.miss && !cl.out) { cl.miss = 0; cl.room?.here(cl); } }); ws.on('error', () => {}); ws.on('close', () => { clearInterval(beat); cl.room?.leave(cl); });
@@ -98,19 +107,19 @@ export class Rooms {
     if (m.t === 'hi') { if (!m.still) cl.room?.here(cl); // the page asks by itself whether the line still works, and that says nothing about who is holding the phone
       cl.ws.send(JSON.stringify({ t: 'hi' })); return; }
     if (m.t === 'away') { cl.room?.away(cl); return; }
-    if (m.t === 'sel') { const n = (v: unknown) => (Number.isInteger(v) ? v : undefined), t = JSON.stringify({ t: 'sel', p: cl.slot, u: typeof m.u === 'string' ? m.u.slice(0, 12) : undefined, x: n(m.x), y: n(m.y), w: ['bag', 'coin', 'map', 'star', 'chat', 'book', 'hymn'].includes(m.w) ? m.w : undefined }); cl.room?.clients.forEach(o => { if (o !== cl && o.ws.readyState === 1) o.ws.send(t); }); return; } // who the other one has in hand and what they are aiming at: only worth something right now, so it is never saved
+    if (m.t === 'sel') { const n = (v: unknown) => (Number.isInteger(v) ? v : undefined), t = JSON.stringify({ t: 'sel', p: cl.slot, u: typeof m.u === 'string' ? m.u.slice(0, 12) : undefined, x: n(m.x), y: n(m.y), w: ['bag', 'coin', 'map', 'star', 'chat', 'book', 'hymn', 'treat'].includes(m.w) ? m.w : undefined }); cl.room?.clients.forEach(o => { if (o !== cl && o.ws.readyState === 1) o.ws.send(t); }); return; } // who the other one has in hand and what they are aiming at: only worth something right now, so it is never saved
     if (m.t === 'create') {
       if (!name) return err('Type your name'); const now = Date.now(); this.made = this.made.filter(t => now - t < 3600e3); if (this.made.length > 60 || this.rooms.size > MAX_ROOMS) return err('Too many rooms right now');
       let code = ''; do code = Array.from({ length: 5 }, () => ALPHA[randomInt(ALPHA.length)]).join(''); while (this.store.exists(code) || this.rooms.has(code)); this.made.push(now);
-      const c = newCampaign(code, false); c.players[0] = { name, token: tok(), hero: null, comp: null, ready: false }; const r = new Room(c, this.store, this.graceMs); this.rooms.set(code, r); if (cl.room) cl.room.leave(cl); r.enter(cl, 0); return;
+      const c = newCampaign(code, false); c.players[0] = { name, token: tok(), hero: null, comp: null, ready: false }; const r = new Room(c, this.store, this.graceMs); this.rooms.set(code, r); r.born = now; r.from = cl.from; if (cl.room) cl.room.leave(cl); r.enter(cl, 0); return;
     }
     if (m.t === 'join') {
       const code = String(m.code || '').toUpperCase().replace(/[^A-Z]/g, ''); if (code.length !== 5) return err('The code is 5 letters'); const r = this.get(code); if (!r) return err('That room doesn’t exist');
       const ps = r.c.players; let i = m.token ? ps.findIndex(p => p && p.token === m.token) : -1;
       // somebody with another name sat down here while this phone was asleep: whoever had the seat first gets it back
-      if (i < 0 && m.token) { i = ps.findIndex(p => p && p.old === m.token); if (i >= 0) { const p = ps[i]!; p.old = undefined; p.token = tok(); if (name) p.name = name; } }
+      if (i < 0 && m.token) { i = ps.findIndex(p => p && p.old === mark(m.token)); if (i >= 0) { const p = ps[i]!; p.old = undefined; p.token = tok(); if (name) p.name = name; } }
       const here = (p: Campaign['players'][0]) => !!p?.online && !p.dozing; // a page that nobody is looking at doesn't keep a seat from whoever is asking for it
-      const seat = (k: number) => { i = k; ps[k]!.old = name && name.toLowerCase() !== ps[k]!.name.toLowerCase() ? ps[k]!.token : undefined; ps[k]!.token = tok(); if (name) ps[k]!.name = name; };
+      const seat = (k: number) => { i = k; ps[k]!.old = name && name.toLowerCase() !== ps[k]!.name.toLowerCase() ? mark(ps[k]!.token) : undefined; ps[k]!.token = tok(); if (name) ps[k]!.name = name; };
       if (i < 0 && Number.isInteger(m.claim) && ps[m.claim] && !here(ps[m.claim])) seat(m.claim);
       // the same person opening the link from another app or browser goes back to their own seat instead of taking the free one
       if (i < 0 && name) { const k = ps.findIndex(p => p && !here(p) && p.name.toLowerCase() === name.toLowerCase()); if (k >= 0) seat(k); }
@@ -126,4 +135,6 @@ export class Rooms {
   }
 }
 declare const __BUILD__: string; // lets a page that is older than the server refresh itself
+/** What is kept of a key that somebody else has replaced: enough to know it again, and no use to anybody who reads it. */
+const mark = (t: string) => createHash('sha256').update(String(t)).digest('base64url').slice(0, 22);
 const tok = () => randomBytes(12).toString('base64url');

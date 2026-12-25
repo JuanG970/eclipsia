@@ -59,6 +59,8 @@ export class Online implements Link {
   close() { this.dead = true; clearInterval(this.beat); removeEventListener('online', this.wake); removeEventListener('pageshow', this.wake); document.removeEventListener('visibilitychange', this.wake); this.ws?.close(); }
 }
 
+/** Somebody in the same house who has opened a room and is waiting in it, or who opened theirs before this one. */
+export async function nearby(mine = ''): Promise<{ code: string; name: string } | null> { try { const r = await Promise.race([fetch('/api/cerca' + (mine ? '?mine=' + mine : ''), { cache: 'no-store' }), new Promise<null>(ok => setTimeout(() => ok(null), 1500))]); return r?.ok ? await r.json() : null; } catch { return null; } }
 /** Asks every few seconds who is sitting in a full room, without taking anybody's seat. `null`: there is a seat that nobody has ever used. Returns how to stop. */
 export function watchSeats(code: string, on: (slots: Seat[] | null) => void): () => void {
   let ws: WebSocket | null = null;

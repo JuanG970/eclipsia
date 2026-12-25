@@ -8,11 +8,11 @@ import { Rooms } from '../src/server/rooms';
 import { COMPS, hero } from './helpers';
 
 let http: Server, port = 0, dir = '', rooms: Rooms; const all: WebSocket[] = [];
-beforeAll(async () => { dir = mkdtempSync(join(tmpdir(), 'rooms-')); rooms = new Rooms(dir, 150, 70); http = createServer(); const w = new WebSocketServer({ server: http }); w.on('connection', s => rooms.connect(s)); await new Promise<void>(r => http.listen(0, '127.0.0.1', r)); port = (http.address() as any).port; });
+beforeAll(async () => { dir = mkdtempSync(join(tmpdir(), 'rooms-')); rooms = new Rooms(dir, 150, 70); http = createServer(); const w = new WebSocketServer({ server: http }); w.on('connection', (s, q) => rooms.connect(s, String(q.headers['x-from'] || ''))); await new Promise<void>(r => http.listen(0, '127.0.0.1', r)); port = (http.address() as any).port; });
 afterAll(() => { all.forEach(w => w.terminate()); http.close(); });
 class Phone {
   got: any[] = []; ws!: WebSocket; token = ''; code = ''; you = -1; state: any; private wait: (() => void)[] = [];
-  static async open(autoPong = true) { const p = new Phone(); p.ws = new WebSocket(`ws://127.0.0.1:${port}`, { autoPong }); all.push(p.ws); p.ws.on('message', d => { const m = JSON.parse(String(d)); p.got.push(m); if (m.t === 'joined') { p.token = m.token; p.code = m.code; p.you = m.you; } if (m.t === 'state') p.state = m.state; p.wait.splice(0).forEach(f => f()); }); await new Promise(r => p.ws.once('open', r)); return p; }
+  static async open(autoPong = true, from = '') { const p = new Phone(); p.ws = new WebSocket(`ws://127.0.0.1:${port}`, { autoPong, headers: from ? { 'x-from': from } : {} }); all.push(p.ws); p.ws.on('message', d => { const m = JSON.parse(String(d)); p.got.push(m); if (m.t === 'joined') { p.token = m.token; p.code = m.code; p.you = m.you; } if (m.t === 'state') p.state = m.state; p.wait.splice(0).forEach(f => f()); }); await new Promise(r => p.ws.once('open', r)); return p; }
   send(m: any) { this.ws.send(JSON.stringify(m)); } a(a: any) { this.send({ t: 'a', a }); }
   async until(f: (p: Phone) => any, ms = 3000) { const end = Date.now() + ms; while (!f(this)) { if (Date.now() > end) throw new Error('timeout, last: ' + JSON.stringify(this.got.at(-1)).slice(0, 200)); await new Promise<void>(r => { this.wait.push(r); setTimeout(r, 50); }); } return f(this); }
 }
@@ -43,6 +43,20 @@ describe('rooms', () => {
   it('somebody else with the link can sit down, but whoever had the seat gets it back', async () => {
     const { a, b } = await play(); b.ws.terminate(); await a.until(p => !p.state.players[1].online); const x = await Phone.open(); x.send({ t: 'join', code: a.code, name: 'Mum', claim: 1 }); await x.until(p => p.state); expect(x.you).toBe(1); expect(JSON.stringify(a.state.players)).not.toContain('"old"');
     const c = await Phone.open(); c.send({ t: 'join', code: a.code, name: 'Two', token: b.token }); await c.until(p => p.state); expect(c.you).toBe(1); await x.until(p => p.got.find(q => q.t === 'kicked')); await a.until(p => p.state.players[1].name === 'Two');
+  });
+  it('a phone that has run out of battery without hanging up lets go of its seat', async () => {
+    const { a, b } = await play(); b.ws.terminate(); const dead = await Phone.open(false); dead.send({ t: 'join', code: a.code, token: b.token }); await dead.until(p => p.state); (rooms as any).get(a.code).graceMs = 5000;
+    const x = await Phone.open(), ask = async () => { x.got = []; x.send({ t: 'join', code: a.code }); return (await x.until(p => p.got.find(q => q.t === 'full'))).slots[1].online; }; const t = Date.now(); while (await ask()) { expect(Date.now() - t).toBeLessThan(1500); await new Promise(r => setTimeout(r, 40)); }
+    x.send({ t: 'join', code: a.code, name: 'New phone', claim: 1 }); await x.until(p => p.state?.stage === 'run'); expect(x.you).toBe(1); await a.until(p => p.state.players[1].online && p.state.players[1].name === 'New phone'); expect(a.state.players[0].online).toBe(true);
+  });
+  it('what is left of an old key is no use to whoever reads it', async () => {
+    const { a, b } = await play(); b.ws.terminate(); await a.until(p => !p.state.players[1].online); const x = await Phone.open(); x.send({ t: 'join', code: a.code, name: 'Other', claim: 1 }); await x.until(p => p.state); const old = (rooms as any).get(a.code).c.players[1].old; expect(old).toBeTruthy(); expect(old).not.toBe(b.token); expect(JSON.stringify(a.state)).not.toContain(old);
+    x.ws.terminate(); await a.until(p => !p.state.players[1].online); const y = await Phone.open(); y.send({ t: 'join', code: a.code, token: old }); expect((await y.until(p => p.got.find(q => q.t === 'full' || q.t === 'joined'))).t).toBe('full'); const z = await Phone.open(); z.send({ t: 'join', code: a.code, token: b.token }); await z.until(p => p.state); expect(z.you).toBe(1);
+  });
+  it('two rooms opened under the same roof find each other, and nobody else sees them', async () => {
+    const a = await Phone.open(true, 'home'); a.send({ t: 'create', name: 'One' }); await a.until(p => p.state); expect(rooms.near('home')).toEqual({ code: a.code, name: 'One' }); expect(rooms.near('elsewhere')).toBeNull(); expect(rooms.near('')).toBeNull(); expect(rooms.near('home', a.code)).toBeNull();
+    await new Promise(r => setTimeout(r, 5)); const b = await Phone.open(true, 'home'); b.send({ t: 'create', name: 'Two' }); await b.until(p => p.state); expect(rooms.near('home', a.code)).toBeNull(); expect(rooms.near('home', b.code)?.code).toBe(a.code);
+    b.send({ t: 'join', code: a.code, name: 'Two' }); await b.until(p => p.code === a.code); expect(rooms.near('home')).toBeNull();
   });
   it('asking who is there takes nobody’s seat', async () => { const { a, b } = await play(), x = await Phone.open(); for (let i = 0; i < 2; i++) x.send({ t: 'join', code: a.code }); await x.until(p => p.got.filter(q => q.t === 'full').length > 1); b.ws.terminate(); await a.until(p => !p.state.players[1].online); x.send({ t: 'join', code: a.code }); await x.until(p => p.got.some(q => q.t === 'full' && !q.slots[1].online)); expect(x.state).toBeUndefined(); });
   it('opening the game twice moves it to the newest phone', async () => { const { a, b } = await play(), c = await Phone.open(); c.send({ t: 'join', code: a.code, token: b.token }); await b.until(p => p.got.find(q => q.t === 'kicked')); await c.until(p => p.state); expect(a.state.players[1].online).toBe(true); });

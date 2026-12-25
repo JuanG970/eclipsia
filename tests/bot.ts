@@ -78,7 +78,7 @@ export function botUnit(s: Session, u: Unit, act: any) {
   if (b.coming && !u.moved && !run.units.some(z => z.team === 1)) { // nobody left to fight: stand in the way
     const f = moveRange(c, u), l = b.coming.find(q => f.has(key(q.x, q.y)) && !run.units.some(z => z.x === q.x && z.y === q.y)), on = b.coming.some(q => q.x === u.x && q.y === u.y); if (on) { act(p, { a: 'wait', u: u.id, f: u.f }); return; } if (l) { act(p, { a: 'move', u: u.id, x: l.x, y: l.y }); if (!s.c.run?.battle || !alive(u)) return; act(p, { a: 'wait', u: u.id, f: u.f }); return; }
   }
-  if (b.obj.k === 'escape' && !u.moved) { // towards the light, and hit whatever is in reach from there
+  if (b.obj.k === 'escape' && !u.moved && u.kind === 'hero') { // towards the light, and hit whatever is in reach from there
     const o = b.obj, f = flood(run.scene.map, o, { mov: 999, jump: 3 }), far = (q: { x: number; y: number }) => f.get(key(q.x, q.y))?.cost ?? 99, z = haven(run.scene.map, o), l = [...moveRange(c, u).values()].filter(q => canStop(c, u, q.x, q.y)).sort((q, w) => far(q) - far(w)), in_ = l.filter(q => z.some(w => w.x === q.x && w.y === q.y)), to = in_.length ? in_[Math.min(in_.length - 1, 1)] : l[0]; if (to && (to.x !== u.x || to.y !== u.y)) { act(p, { a: 'move', u: u.id, x: to.x, y: to.y }); if (!s.c.run?.battle || !alive(u) || u.acted) return; }
   }
   const pl = plan(c, u); if (!u.moved && (pl.x !== u.x || pl.y !== u.y)) act(p, { a: 'move', u: u.id, x: pl.x, y: pl.y });

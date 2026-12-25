@@ -13,7 +13,7 @@ import { Handlers, Link, Local, Online, soloSave } from './net';
 import { World } from './render/world';
 import { refugeScene } from '../shared/mapgen';
 import { fishing, fishingOpen, fishTick } from './ui/fish';
-import { treatOpen, treatTick } from './ui/treat';
+import { treatNow, treatOpen, treatTick } from './ui/treat';
 import { close as closeDuel, duelTick } from './ui/duel';
 import { market, who } from './ui/bits';
 import { namingTick } from './ui/naming';
@@ -77,7 +77,7 @@ setInterval(() => { if (!owed()) since = Date.now(); else if (!quiet && !documen
 async function awake() { const r = run(), want = !!r && !document.hidden && (document.body.classList.contains('hogar') || Date.now() - G.touched < 240_000); try { if (want && !wake) { wake = await (navigator as any).wakeLock?.request('screen'); wake?.addEventListener('release', () => { wake = null; }); } else if (!want && wake) { await wake.release(); wake = null; } } catch { /* not allowed in low power mode */ } }
 /** The other one can see that you have your head in a bag, a shop or a map. */
 const LOOKS: Record<string, string> = { ficha: 'bag', eleccion: 'star', ajena: 'star', tienda: 'coin', mapa: 'map', chat: 'chat', nombre: 'book' }; let looks: string | undefined;
-setInterval(() => { const k = run() && !run()!.battle ? (cineOpen() ? 'hymn' : wins.map(q => LOOKS[q.id]).find(Boolean)) : undefined; if (k !== looks) { looks = k; if (!run()?.battle) G.sel(undefined, undefined, undefined, k); } }, 500);
+setInterval(() => { const t = !G.solo && treatNow(); if (t) { looks = 'treat'; G.sel(undefined, t.x, t.y, 'treat'); return; } const k = run() && !run()!.battle ? (cineOpen() ? 'hymn' : wins.map(q => LOOKS[q.id]).find(Boolean)) : undefined; if (k !== looks) { looks = k; if (!run()?.battle) G.sel(undefined, undefined, undefined, k); } }, 500);
 setInterval(awake, 5000); document.addEventListener('visibilitychange', () => { unlockAudio(); void awake(); });
 w.renderer.domElement.addEventListener('webglcontextlost', e => {
   e.preventDefault(); w.paused = true;

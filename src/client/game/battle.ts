@@ -1,4 +1,4 @@
-import { dread, threat } from '../../shared/ai';
+import { blow, dread, threat } from '../../shared/ai';
 import { alive, area, has, blinkSpot, conducts, DUO_REACH, duos, SPARK, canStop, Ctx, dashPath, Forecast, ROUGH, forecast, healAmount, inRange, bursts, itemPower, maxHp, maxMp, moveRange, skillOf, stats, targetsOf, tier, validAct, TOSS, tossHits, validToss, pushPath, rough, unpushable, weapon } from '../../shared/combat';
 import { ITEMS, STATUS } from '../../shared/content';
 import { beacons } from '../../shared/content/bosses';
@@ -186,6 +186,13 @@ class BattleCtl {
   /** And how badly, one line for each of ours it can reach. */
   dread(e: Unit) { const k = this.fresh().d; if (!k.has(e.id)) k.set(e.id, dread(this.ctx(), e)); return k.get(e.id)!; }
 
+  /** The worst that could happen to one of ours if all of them went for the same one: a number only when it would be the end. */
+  peril(u: Unit): number {
+    const b = this.b; if (!b || b.phase !== 0 || u.team || !alive(u)) return 0; let n = 0;
+    for (const e of run()!.units) if (e.team === 1 && alive(e)) for (const q of this.dread(e)) if (q.u.id === u.id) n += q.dmg * q.hits;
+    for (const t of b.tele) if (t.tiles.some(p => p.x === u.x && p.y === u.y)) n += blow(this.ctx(), t, u);
+    return n >= u.hp + (u.st.find(s => s.id === 'shield')?.p || 0) ? n : 0;
+  }
   // ───────── drawing ─────────
   draw() {
     const w = G.world, r = run(), u = this.me; if (!r || !w?.room) return; const K = ['move', 'attack', 'prop', 'heal', 'path', 'area', 'areaheal', 'select', 'dim', 'gold', 'risk'] as const; if (!r.battle) { w.clearOverlays([...K, 'mate']); this.onChange(); return; }

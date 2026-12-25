@@ -645,7 +645,7 @@
     "Placeholder defeat."
   ],
   "together": {
-  "treat": {"name": "Treat", "title": "A treat for {b}", "how": "Sample rules.", "hold": "Hold", "wait": "Wait", "again": "One each", "good": {"own": "Sample.", "to": "Sample.", "say": ["Sample line."]}, "low": {"own": "Sample.", "to": "Sample.", "say": ["Sample line."]}, "high": {"wear": "sample", "own": "Sample.", "to": "Sample.", "say": ["Sample line."]}},
+  "treat": {"name": "Treat", "title": "A treat for {b}", "how": "Sample rules.", "hold": "Hold", "wait": "Wait", "now": "Now", "late": "Late", "busy": "is busy", "again": "One each", "good": {"gets": "Sample.", "own": "Sample.", "to": "Sample.", "say": ["Sample line."]}, "low": {"own": "Sample.", "to": "Sample.", "say": ["Sample line."]}, "high": {"gets": "Sample.", "wear": "sample", "own": "Sample.", "to": "Sample.", "say": ["Sample line."]}},
   "out": {"boss_a": ["Sample line about the first guardian.", "Sample line about meeting it again."], "boss_b": ["Sample line about the second guardian.", "Sample line about meeting it again."], "bye": "Sample line."},
     "snow": {
       "hit": [

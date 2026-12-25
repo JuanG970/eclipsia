@@ -4,6 +4,7 @@ import { leadNote } from '../../shared/content/tricks';
 import type { Pt, Unit } from '../../shared/types';
 import { portrait } from '../art/tex';
 import { h, icon } from '../ui/dom';
+import { skin } from '../ui/treat';
 import { G, mine, run } from './app';
 import type { UnitView } from '../render/world';
 const root = () => document.getElementById('tags')!;
@@ -25,8 +26,8 @@ function spread(dt: number) {
 let peek: HTMLElement | null = null, peekKey = '';
 function partner() {
   const w = G.world, m = G.mate, r = run(), u = r && m?.u ? r.units.find(q => q.id === m.u) : undefined, aim = !!r?.battle && r.battle.phase === 0 && !!u && u.owner !== G.you && !u.acted && !u.down && m!.x !== undefined, h_ = r && !r.battle && m?.w && !G.solo ? r.units.find(q => q.kind === 'hero' && q.owner !== G.you) : undefined;
-  const k = aim ? `${u!.id}|${m!.x}|${m!.y}` : h_ ? h_.id + m!.w : ''; if (k !== peekKey) { peekKey = k; peek?.remove(); peek = null; if (k) root().append((peek = aim ? h('div.asoma', null, portrait(u!, 1)) : h('div.asoma.mira', null, icon(m!.w!, 24)))); }
-  if (!peek) return; const p = aim ? (() => { const v = w.wx3(m!.x!, m!.y!), on = r!.units.some(q => q !== u && !q.down && q.x === m!.x && q.y === m!.y); v.y += on ? 2.25 : 0.55; return w.screen(v); })() : w.unitScreen(h_!.id, 2.05); if (p) peek.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-100%)`;
+  const k = aim ? `${u!.id}|${m!.x}|${m!.y}` : h_ ? h_.id + m!.w : ''; if (k !== peekKey) { peekKey = k; peek?.remove(); peek = null; if (k) root().append((peek = aim ? h('div.asoma', null, portrait(u!, 1)) : h('div.asoma.mira', null, m!.w === 'treat' ? h('i.palito') : icon(m!.w!, 24)))); }
+  if (!peek) return; peek.style.visibility = h_ && says.has(h_.id) ? 'hidden' : ''; /* what they say comes first */ if (h_ && m!.w === 'treat') { const i = peek.firstElementChild as HTMLElement, v = Math.max(0, Math.min(100, m!.x || 0)); i.style.background = `rgb(${skin(v)})`; i.className = 'palito' + (m!.y ? ' dentro' : '') + (v > 84 ? ' arde' : ''); } const p = aim ? (() => { const v = w.wx3(m!.x!, m!.y!), on = r!.units.some(q => q !== u && !q.down && q.x === m!.x && q.y === m!.y); v.y += on ? 2.25 : 0.55; return w.screen(v); })() : w.unitScreen(h_!.id, 2.05); if (p) peek.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-100%)`;
 }
 /** Runs once per frame: keeps every label glued to its unit. */
 export function updateTags(dt: number) {

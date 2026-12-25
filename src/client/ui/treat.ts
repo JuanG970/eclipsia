@@ -10,3 +10,6 @@ export const mate = () => 'them';
 export function treating() { if (el || !hero()) return; el = h('div.panel', null, h('button.boton', { onclick: () => { G.send({ a: 'treat', v: 60 }); stopTreat(); } }, story.together.treat.name)); document.getElementById('ui')!.append(el); }
 export function stopTreat() { el?.remove(); el = null; }
 export function treatTick() { if (el && !canTreat()) stopTreat(); }
+export const treatNow = (): { x: number; y: number } | null => null;
+export const jolt = () => {};
+export const skin = (_done: number): number[] => [255, 250, 240];

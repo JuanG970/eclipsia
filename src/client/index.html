@@ -27,7 +27,7 @@
 <div id="red" hidden role="status">Connection lost. Coming back…</div>
 <div id="carga"><b>Eclipsia</b><span>Lighting the lanterns…</span></div>
 <noscript>This game needs JavaScript.</noscript>
-<script>(function () { var n = 0, t = setInterval(function () { var c = document.getElementById('carga'); if (!c || /fuera/.test(c.className)) { clearInterval(t); return; } if (++n < 25) return; clearInterval(t); c.getElementsByTagName('span')[0].innerHTML = 'This is taking a while.<br>Tap to try again.'; c.style.pointerEvents = 'auto'; c.onclick = function () { location.reload(); }; }, 1000); })();</script>
+<script>(function () { var n = 0, t = setInterval(function () { var c = document.getElementById('carga'); if (!c || /fuera/.test(c.className)) { clearInterval(t); return; } if (++n === 3) { try { if (!document.createElement('canvas').getContext('webgl2')) { clearInterval(t); c.getElementsByTagName('span')[0].innerHTML = 'This browser can’t draw the game.<br>Open the link in Safari or Chrome.'; return; } } catch (e) {} } if (n < 25) return; clearInterval(t); c.getElementsByTagName('span')[0].innerHTML = 'This is taking a while.<br>Tap to try again.'; c.style.pointerEvents = 'auto'; c.onclick = function () { location.reload(); }; }, 1000); })();</script>
 <script type="module" src="./main.ts"></script>
 </body>
 </html>
