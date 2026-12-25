@@ -109,8 +109,8 @@ export class Rooms {
     if (m.t === 'away') { cl.room?.away(cl); return; }
     if (m.t === 'sel') { const n = (v: unknown) => (Number.isInteger(v) ? v : undefined), t = JSON.stringify({ t: 'sel', p: cl.slot, u: typeof m.u === 'string' ? m.u.slice(0, 12) : undefined, x: n(m.x), y: n(m.y), w: ['bag', 'coin', 'map', 'star', 'chat', 'book', 'hymn', 'treat'].includes(m.w) ? m.w : undefined }); cl.room?.clients.forEach(o => { if (o !== cl && o.ws.readyState === 1) o.ws.send(t); }); return; } // who the other one has in hand and what they are aiming at: only worth something right now, so it is never saved
     if (m.t === 'daily') { // the fight of the day doesn't need anybody to sit down: a key is enough to write in the book of their room
-      const day = today(), r = /^[A-Z]{5}$/.test(m.code) ? this.get(m.code) : null, i = r && typeof m.token === 'string' ? r.c.players.findIndex(p => p?.token === m.token) : -1; if (!r || i < 0) { cl.ws.send(JSON.stringify({ t: 'daily', day })); return; }
-      const whole = (v: unknown, max: number) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= max, s = m.s && m.day === day && whole(m.s.t, 99) && whole(m.s.h, 100) ? { t: m.s.t, h: m.s.h } : undefined, was = r.c.meta.daily?.day === day ? r.c.meta.daily.l[i] : null, d = dailyPage(r.c.meta, day, i, s);
+      const day = today(), r = typeof m.code === 'string' && /^[A-Z]{5}$/.test(m.code) ? this.get(m.code) : null, i = r && typeof m.token === 'string' ? r.c.players.findIndex(p => p?.token === m.token) : -1; if (!r || i < 0) { cl.ws.send(JSON.stringify({ t: 'daily', day })); return; }
+      const whole = (v: unknown, max: number) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= max, s = m.s && m.day === day && whole(m.s.t, 99) && whole(m.s.h, 100) ? { t: m.s.t, h: m.s.h, ...(m.s.t && moves(m.s.how) ? { how: m.s.how as string } : {}) } : undefined, was = r.c.meta.daily?.day === day ? r.c.meta.daily.l[i] : null, d = dailyPage(r.c.meta, day, i, s);
       if (s) { r.save(); if (ahead(d.l[i], was)) r.broadcast([{ e: 'toast', text: `${r.c.players[i]!.name} did today’s fight in ${s.t} ${s.t === 1 ? 'turn' : 'turns'}`, icon: 'flag', own: { [i]: '' } }]); }
       cl.ws.send(JSON.stringify({ t: 'daily', day, you: i, names: r.c.players.map(p => p?.name || ''), l: d.l, won: d.won })); return;
     }
@@ -143,6 +143,8 @@ export class Rooms {
 declare const __BUILD__: string; // lets a page that is older than the server refresh itself
 /** What is kept of a key that somebody else has replaced: enough to know it again, and no use to anybody who reads it. */
 const mark = (t: string) => createHash('sha256').update(String(t)).digest('base64url').slice(0, 22);
+/** The moves of a fight, to be watched on the other phone. There they go through the rules again, so here it's enough that they are a short list. */
+const moves = (t: unknown) => { if (typeof t !== 'string' || t.length > 9000) return false; try { const l = JSON.parse(t); return Array.isArray(l) && l.length < 250 && l.every(a => a && typeof a === 'object' && typeof a.a === 'string'); } catch { return false; } };
 /** A day in the village begins at six in the morning, Mexico City time: the night before still counts as the same evening. */
 const today = () => new Date(Date.now() - 12 * 3600e3).toISOString().slice(0, 10);
 const tok = () => randomBytes(12).toString('base64url');

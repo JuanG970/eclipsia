@@ -54,7 +54,7 @@ export class Director {
     const inBattle = !!run()?.battle || !!s.run?.battle, enemy = ev.some(e => e.e === 'phase' && e.p === 1); this.block = enemy || ev.some(e => e.e === 'cine' || e.e === 'scene' || (e.e === 'back' && e.p === G.you)); if (enemy) brace.phase(true); if (this.block) this.onState();
     let scened = false; if (!this.loaded && s.run && ev.some(e => e.e === 'cine' || (e.e === 'back' && e.p === G.you))) this.load(s); // whoever comes back in the middle of a story hears it in its place
     this.plan = ev; this.now = 0; this.end = this.closing(ev, s);
-    for (const e of ev) { this.now++; if (e.e === 'scene') { if (!scened) { scened = true; if (this.roomKey(s) !== this.loaded) await curtain(() => this.load(s)); else this.syncUnits(s); } continue; } await this.one(e, s, inBattle); }
+    const g = this.gen; for (const e of ev) { if (g !== this.gen) return; this.now++; if (e.e === 'scene') { if (!scened) { scened = true; if (this.roomKey(s) !== this.loaded) await curtain(() => this.load(s)); else this.syncUnits(s); } continue; } await this.one(e, s, inBattle); }
     if (enemy) brace.phase(false); this.leave(); document.body.classList.remove('caido', 'ganado');
   }
   private plan: Ev[] = []; private now = 0; /** the event in which the last enemy of a fight is hit */ private end = -1;

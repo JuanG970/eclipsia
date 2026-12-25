@@ -9,14 +9,14 @@ import { Director } from './game/director';
 import { X } from './game/explore';
 import { bindInput, keys } from './game/input';
 import { clearTags, updateTags } from './game/tags';
-import { Drill, Handlers, Link, Local, Online, soloSave } from './net';
+import { Drill, Handlers, Link, Local, Online, Replay, soloSave } from './net';
 import { World } from './render/world';
 import { refugeScene } from '../shared/mapgen';
 import { fishing, fishingOpen, fishTick } from './ui/fish';
 import { treatNow, treatOpen, treatTick } from './ui/treat';
 import { close as closeDuel, duelTick } from './ui/duel';
 import { market, who } from './ui/bits';
-import { dailyOver } from './ui/daily';
+import { dailyOver, watching } from './ui/daily';
 import { namingTick } from './ui/naming';
 import { five, fiveUp } from './ui/five';
 import story from '../shared/content/story.json';
@@ -44,13 +44,14 @@ const hs: Handlers = {
   sel(m) { const was = G.mate?.w; G.mate = m; B.mate(); if (G.s?.stage === 'run' && (run()?.battle ? !B.todo().length : was !== m.w && run()?.prompt)) drawHud(); },
   full(code, slots) { goHome(); seats(code, slots, go); }, kicked() { goHome(); toast('You opened the game somewhere else'); },
 };
-function start(l: () => Link, solo: boolean) { link?.close(); link = null; D.reset(); resetLobby(); G.s = null; G.solo = solo; G.waiting = 0; unlockAudio(); link = l(); G.send = a => link?.a(a); G.free = () => link?.free?.(); G.mate = null; G.sel = (u, x, y, w) => link?.sel?.(u, x, y, w); G.poke = () => link?.poke?.(); }
+function start(l: () => Link, solo: boolean) { watching(); link?.close(); link = null; D.reset(); resetLobby(); G.s = null; G.solo = solo; G.waiting = 0; unlockAudio(); link = l(); G.send = a => link?.a(a); G.free = () => link?.free?.(); G.mate = null; G.sel = (u, x, y, w) => link?.sel?.(u, x, y, w); G.poke = () => link?.poke?.(); }
 const go: Go = {
   create: name => start(() => new Online({ t: 'create', name }, hs), false), join: (code, name, claim) => start(() => new Online({ t: 'join', code, name, claim }, hs), false),
   solo: (name, fresh) => { void (fresh ? Promise.resolve(null) : soloSave()).then(c => start(() => new Local(c, name, hs), true)); }, out: () => goHome(),
   daily: day => start(() => new Drill(day, cfg.name, hs), true),
+  watch: (day, name, l) => { start(() => new Replay(day, name, l, hs, () => !D.busy && !D.block, () => { goHome(); toast(story.together.daily.old, 'clock'); }), true); watching(name, goHome); },
 };
-function goHome() { quitting = true; dusk(); link?.close(); link = null; G.send = () => {}; D.reset(); closeCine(); closeAll(); G.s = null; G.solo = false; stage = ''; hushToasts(); $i('hud').hidden = true; $i('final').hidden = true; $i('red').hidden = true; history.replaceState(null, '', location.pathname); backdrop(); void title(go); quitting = false; }
+function goHome() { quitting = true; dusk(); link?.close(); link = null; G.send = () => {}; D.reset(); closeCine(); closeAll(); G.s = null; G.solo = false; stage = ''; hushToasts(); watching(); $i('hud').hidden = true; $i('final').hidden = true; $i('red').hidden = true; history.replaceState(null, '', location.pathname); backdrop(); void title(go); quitting = false; }
 
 const told = () => { try { return localStorage.getItem('eclipsia_told'); } catch { return G.code || 'solo'; } };
 let pendKey = '', asked = '', wake: any = null;
@@ -61,7 +62,7 @@ function refresh() {
   if (s.stage === 'lobby') { lobby(go); redrawAll(); $i('hud').hidden = true; return; } if (s.stage === 'end') { if (!cfg.ended) { cfg.ended = true; saveCfg(); } $i('hud').hidden = $i('portada').hidden = true; B.settle(false); if (dawn(refresh)) return; ending(go); redrawAll(); music(s.end!.win ? 'victoria' : 'derrota'); return; }
   { const q = s.run?.prompt; if (q && (q.kind === 'travel' || q.kind === 'depart') && !q.votes[G.you] && asked !== q.id && !document.body.classList.contains('hogar')) { asked = q.id; if (wins.length || fishingOpen() || treatOpen()) toast(`${who(q.by ?? 1 - G.you)} wants to go on`, 'boots'); sfx('ping'); } }
   B.settle(settled); drawHud(); redrawAll(); watchChat(); hearthUpd?.(); if (settled) watchQuit(); if (!settled || D.busy) return;
-  if (s.daily?.over) { dailyOver(go); return; }
+  if (s.daily?.over) { dailyOver(go, (link as Drill | null)?.how?.()); return; } if (s.daily?.show) return;
   const r = s.run!; duelTick(); if (r.prompt && !r.prompt.duel && r.prompt.kind !== 'travel' && r.prompt.kind !== 'depart' && !winOpen('suceso')) eventPrompt();
   if (r.n === 1 && !r.area && r.place === 'refuge' && r.pending.some(p => p.kind === 'relic' && (p.player === G.you || G.solo)) && told() !== (G.code || 'solo')) { try { localStorage.setItem('eclipsia_told', G.code || 'solo'); } catch { return; } void cine(story.intro).then(refresh); return; } // the phone was reloaded in the middle of the beginning
   if (D.told) { D.told = false; pendKey = ''; }
@@ -77,7 +78,7 @@ let since = Date.now(), quiet = false; for (const e of ['pointerdown', 'keydown'
 const owed = () => { const s = G.s, r = run(); if (!s || !r || G.solo || !online(1 - G.you)) return false; const b = r.battle; if (b) return b.phase === 0 && !D.busy && r.units.some(u => u.team === 0 && u.owner === G.you && !u.down && !u.acted); return r.prompt ? !r.prompt.duel && !r.prompt.votes[G.you] : r.pending.some(p => p.due && p.player === G.you); };
 /** A phone left on the table with its screen on counts as one that has been put away, so the other one is never stuck waiting for it. */
 setInterval(() => { if (!owed()) since = Date.now(); else if (!quiet && !document.hidden && Date.now() - Math.max(since, G.touched) > (run()?.battle ? 80_000 : 150_000)) { quiet = true; link?.idle?.(true); } }, 5000);
-async function awake() { const r = run(), want = !!r && !document.hidden && (document.body.classList.contains('hogar') || Date.now() - G.touched < 240_000); try { if (want && !wake) { wake = await (navigator as any).wakeLock?.request('screen'); wake?.addEventListener('release', () => { wake = null; }); } else if (!want && wake) { await wake.release(); wake = null; } } catch { /* not allowed in low power mode */ } }
+async function awake() { const r = run(), want = !!r && !document.hidden && (document.body.classList.contains('hogar') || Date.now() - G.touched < 240_000); try { if (want && !wake) { wake = await (navigator as any).wakeLock?.request('screen'); wake?.addEventListener('release', () => { wake = null; }); } else if (!want && wake) { await wake.release(); wake = null; } } catch { /* not allowed in low power mode */ if (want && r!.stats.rooms > 1 && !cfg.seen.sueno) { cfg.seen.sueno = 1; saveCfg(); toast('Your phone is saving battery and may lock its screen. Everything is saved', 'moon'); } } }
 /** The other one can see that you have your head in a bag, a shop or a map. */
 const LOOKS: Record<string, string> = { ficha: 'bag', eleccion: 'star', ajena: 'star', tienda: 'coin', mapa: 'map', chat: 'chat', nombre: 'book' }; let looks: string | undefined;
 setInterval(() => { const t = !G.solo && treatNow(); if (t) { looks = 'treat'; G.sel(undefined, t.x, t.y, 'treat'); return; } const k = run() && !run()!.battle ? (cineOpen() ? 'hymn' : wins.map(q => LOOKS[q.id]).find(Boolean)) : undefined; if (k !== looks) { looks = k; if (!run()?.battle) G.sel(undefined, undefined, undefined, k); } }, 500);

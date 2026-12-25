@@ -645,8 +645,10 @@
     "Placeholder defeat."
   ],
   "together": {
-  "nearby": {"title": "A room is open nearby. Ask for the code.", "stop": "A room is open nearby. Tap again to open another", "lobby": "Another room is open", "go": "Type a code"},
-  "daily": {"title": "Daily", "how": "How the daily works.", "rout": "{n} enemies. Defeat everyone.", "seals": "{n} enemies. Close the seals.", "go": "Start", "again": "Again", "leave": "Leave", "alone": "Play in a room first.", "score": "{t} turn{s}, {h}%", "none": "Not done", "unsaved": "Not saved.", "yet": "Nothing yet", "tries": "({n} tries)", "won": "You {a}, {b}", "did": "Won", "lost": "Lost", "good": ["Good."], "bad": ["Bad."]},
+  "wearing": "something odd",
+  "stare": {"says": {}, "back": ["Hm."], "alone": ["Hm."]},
+  "nearby": {"title": "A room is open nearby. Ask for the code.", "lobby": "Another room is open", "read": "Share your code", "go": "Type a code"},
+  "daily": {"title": "Daily", "how": "How the daily works.", "rout": "{n} enemies. Defeat everyone.", "seals": "{n} enemies. Close the seals.", "go": "Start", "again": "Again", "on": "Go on", "fresh": "Restart", "leave": "Leave", "mine": "Try it", "stop": "Stop", "alone": "Play in a room first.", "dare": "{b}: {t}", "score": "{t} turn{s}, {h}%", "brief": "{t} turn{s}, {h}%", "none": "Not done", "yet": "Nothing yet", "missed": "nothing", "tries": "({n} tries)", "level": "Level.", "yesterday": "Before:", "won": "You {a}, {b}", "watch": "Watch {b}", "showing": "{b}", "shown": "{b}", "old": "Too old", "unsaved": "Kept for today.", "offline": "Offline.", "late": "Too late.", "did": "Won", "lost": "Lost", "good": ["Good."], "bad": ["Bad."]},
   "treat": {"name": "Treat", "title": "A treat for {b}", "how": "Sample rules.", "hold": "Hold", "wait": "Wait", "now": "Now", "late": "Late", "busy": "is busy", "again": "One each", "good": {"gets": "Sample.", "own": "Sample.", "to": "Sample.", "say": ["Sample line."]}, "low": {"own": "Sample.", "to": "Sample.", "say": ["Sample line."]}, "high": {"gets": "Sample.", "wear": "sample", "own": "Sample.", "to": "Sample.", "say": ["Sample line."]}},
   "out": {"boss_a": ["Sample line about the first guardian.", "Sample line about meeting it again."], "boss_b": ["Sample line about the second guardian.", "Sample line about meeting it again."], "bye": "Sample line."},
     "snow": {

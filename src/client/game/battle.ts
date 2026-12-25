@@ -55,7 +55,7 @@ class BattleCtl {
   cancel(): boolean { if (this.aim || this.going) { this.aim = null; this.going = null; const s = this.me && this.mode && this.mode !== 'attack' ? skillOf(this.me, this.mode) : null; if (s?.shape.startsWith('self')) return this.cancel(); this.draw(); return true; } if (this.mode) { this.mode = ''; this.item = null; const u = this.me; this.targets = u ? this.findTargets(u, 'attack') : []; this.draw(); return true; } if (this.look) { this.look = null; this.back(); this.draw(); return true; } const u = this.me; if (u?.prev && !u.acted) { this.undo(); return true; } if (this.sel) { this.select(null); return true; } return false; }
 
   /** What the selected unit could do with the other player, once the gauge is full. */
-  pairs() { const u = this.me; if (!u || u.acted || (run()!.spark || 0) < SPARK) return []; const c = this.ctx(), near = duos(c, u); return duos(c, u, true).map(q => near.find(n => n.sk.id === q.sk.id) || q); }
+  pairs() { const u = this.me; if (!u || u.acted || (run()!.spark || 0) < SPARK) return []; const c = this.ctx(), near = duos(c, u); return duos(c, u, true).map(q => { const n = near.find(n => n.sk.id === q.sk.id); return { ...(n || q), far: !n || !this.findTargets(u, q.sk.id).length }; }); }
 
   /** The full gauge is a button too: it picks somebody who can start and gets them ready. */
   together(): boolean {
@@ -165,7 +165,7 @@ class BattleCtl {
     if (this.aim) { const a = this.aim; if (same(p, a) || (a.kind === 'skill' && a.cells.some(q => same(q, p)) && a.skill!.target !== 'enemy' && a.skill!.shape !== 'single')) { this.confirm(); return; } if (a.stands.some(s => same(s, p)) && !this.targets.some(q => same(q, p))) { if (a.kind === 'use') { a.stand = { x: p.x, y: p.y }; this.draw(); } else this.plan(same(a, u) ? u : a, p); return; } }
     if (this.targets.some(q => same(q, p)) && this.plan(p)) return;
     if (this.mode) { const d = this.item ? null : skillOf(u, this.mode); this.aim = null; if (same(p, u) || !d) { this.cancel(); return; } toast(d.target === 'ally' ? 'Pick someone from your group' : 'Out of range', 'aim'); this.draw(); return; }
-    if (this.usable(p) && this.planUse(p)) return;
+    if (this.usable(p)) { if (this.planUse(p)) return; if (!u.acted && !this.reach.has(key(p.x, p.y))) { toast('Too far for this turn. Move closer first', 'aim'); if (!t) return; } }
     if (t) { if (t.id === u.id) { if (this.going || this.aim) { this.going = null; this.aim = null; this.draw(); } else this.inspect(t); return; } if (mine(t) && alive(t) && !t.acted) { this.select(t.id); sfx('elige'); return; } if (t.team === 1 && this.look !== t.id) { const y = this.why(u, t); if (y) toast(y, 'aim'); } this.inspect(t); return; }
     if (this.reach.has(key(p.x, p.y)) && !u.moved) { if (touch && !(this.going && same(this.going, p))) { this.going = { x: p.x, y: p.y }; this.aim = null; this.look = null; sfx('elige'); this.draw(); return; } this.move(p); return; }
     if (this.going || this.aim || this.look) { if (this.look) this.back(); this.going = null; this.aim = null; this.look = null; this.draw(); return; } this.select(null);
@@ -186,6 +186,8 @@ class BattleCtl {
   /** And how badly, one line for each of ours it can reach. */
   dread(e: Unit) { const k = this.fresh().d; if (!k.has(e.id)) k.set(e.id, dread(this.ctx(), e)); return k.get(e.id)!; }
 
+  /** Everybody on the other side who could reach one of ours, the worst of them first. */
+  menace(u: Unit): Unit[] { const l = run()!.units.filter(e => e.team === 1 && alive(e)), n = (e: Unit) => this.dread(e).filter(q => q.u.id === u.id).reduce((s, q) => s + q.dmg * q.hits, 0); return l.filter(n).sort((a, b) => n(b) - n(a)); }
   /** The worst that could happen to one of ours if all of them went for the same one: a number only when it would be the end. */
   peril(u: Unit): number {
     const b = this.b; if (!b || b.phase !== 0 || u.team || !alive(u)) return 0; let n = 0;

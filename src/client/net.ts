@@ -62,17 +62,47 @@ export class Online implements Link {
 /** Somebody in the same house who has opened a room and is waiting in it, or who opened theirs before this one. */
 export async function nearby(mine = ''): Promise<boolean> { try { const r = await Promise.race([fetch('/api/cerca' + (mine ? '?mine=' + mine : ''), { cache: 'no-store' }), new Promise<null>(ok => setTimeout(() => ok(null), 1500))]); return !!r?.ok && !!(await r.json())?.waiting; } catch { return false; } }
 /** Reads the page of the day in the book of a room, and writes in it. Nobody has to sit down for that. */
-export const askDaily = (code: string, day?: string, s?: { t: number; h: number }): Promise<any | null> => new Promise(ok => {
+export const askDaily = (code: string, day?: string, s?: { t: number; h: number; how?: string }): Promise<any | null> => new Promise(ok => {
   let ws: WebSocket; const end = (v: any) => { clearTimeout(t); ok(v); try { ws?.close(); } catch { /* never opened */ } }, t = setTimeout(() => end(null), 5000);
   try { ws = new WebSocket(address()); ws.onopen = () => ws.send(JSON.stringify({ t: 'daily', code, token: code ? tokenOf(code) : undefined, day, s })); ws.onmessage = e => { try { const m = JSON.parse(e.data); if (m.t === 'daily') end(m); } catch { end(null); } }; ws.onerror = () => end(null); } catch { end(null); }
 });
-/** The fight of the day runs on this phone and leaves nothing behind. */
+export type Moves = Action[];
+/** A fight of the day that was left halfway, by a phone that closed the page or by somebody who had to go. */
+const TRY = 'eclipsia:try';
+export const keptTry = (day: string): Moves | null => { try { const t = JSON.parse(localStorage.getItem(TRY) || 'null'); return t?.day === day && t.l?.length ? t.l : null; } catch { return null; } };
+export const dropTry = () => { try { localStorage.removeItem(TRY); } catch { /* private window */ } };
+/** The fight of the day runs on this phone. What was done in it is kept, move by move: the same moves always give the same fight. */
 export class Drill implements Link {
-  private s: Session;
-  constructor(day: string, name: string, private on: Handlers) { this.s = Session.daily(day, name, { emit: ev => this.on.state(JSON.parse(JSON.stringify(ev)), this.view()), save() {} }); const ev = this.s.ev; this.s.ev = []; this.on.joined('SOLO', 0); this.on.net('on'); this.on.state(ev, this.view()); }
+  private s!: Session; private l: Moves = []; private still = true;
+  constructor(private day: string, private name: string, private on: Handlers) {
+    this.deal(); let ev = this.s.ev; const l = keptTry(day); if (l && redo(this.s, l)) { this.l = l; ev = []; } else if (l) { dropTry(); this.deal(); ev = this.s.ev; }
+    this.s.ev = []; this.still = false; this.on.joined('SOLO', 0); this.on.net('on'); this.on.state(ev, this.view());
+  }
+  private deal() { this.s = Session.daily(this.day, this.name, { emit: ev => { if (!this.still) this.on.state(JSON.parse(JSON.stringify(ev)), this.view()); }, save() {} }); }
   private view(): View { return JSON.parse(JSON.stringify(this.s.view())); }
-  a(a: Action) { const before = this.s.c.rev, e = this.s.handle(0, JSON.parse(JSON.stringify(a))); if (e) this.on.err(e); else if (this.s.c.rev === before) this.on.state([], this.view()); }
-  close() { /* nothing to keep */ }
+  a(a: Action) {
+    const m = JSON.parse(JSON.stringify(a)), before = this.s.c.rev, was = this.s.c.daily!.over, e = this.s.handle(0, m); if (this.s.c.rev !== before && !was && !['chat', 'ping', 'emote'].includes(m.a)) { const p = this.l.at(-1) as any; if (m.a === 'undo' && p?.a === 'move' && p.u === m.u) this.l.pop(); else this.l.push(m); try { localStorage.setItem(TRY, JSON.stringify({ day: this.day, l: this.l })); } catch { /* private window */ } }
+    if (e) this.on.err(e); else if (this.s.c.rev === before) this.on.state([], this.view());
+  }
+  /** The moves, if they are worth showing: whoever repeats them has to end up in the same place. */
+  how(): string | undefined { const t = JSON.stringify(this.l), s = Session.daily(this.day, '', { emit() {}, save() {} }); return t.length < 9000 && redo(s, this.l) && JSON.stringify(s.c.daily!.over) === JSON.stringify(this.s.c.daily!.over) ? t : undefined; }
+  close() { /* everything is already kept */ }
+}
+const redo = (s: Session, l: Moves) => l.every(a => { const was = s.c.rev; s.handle(0, a); return s.c.rev !== was; });
+/** Somebody else's fight, one move after another. Nothing that is pressed here changes it. */
+export class Replay implements Link {
+  private s: Session; private at = 0; private calm = 0; private timer: number;
+  constructor(day: string, private name: string, private l: Moves, private on: Handlers, idle: () => boolean, private lost: () => void) {
+    this.s = Session.daily(day, name, { emit: ev => this.on.state(JSON.parse(JSON.stringify(ev)), this.view()), save() {} }); const ev = this.s.ev; this.s.ev = []; this.on.joined('SOLO', 0); this.on.net('on'); this.on.state(ev, this.view());
+    this.timer = window.setInterval(() => { if (document.hidden || !idle()) { this.calm = 0; return; } if (++this.calm > 3) { this.calm = 0; this.next(); } }, 200);
+  }
+  private next() {
+    if (this.s.c.daily!.over) { clearInterval(this.timer); return; } const was = this.s.c.rev, a = this.l[this.at++]; if (a) this.s.handle(0, a); if (!a || this.s.c.rev === was) { clearInterval(this.timer); this.lost(); return; }
+    while ((this.l[this.at] as any)?.a === 'brace') this.s.handle(0, this.l[this.at++]); // those happened while the enemies were moving
+  }
+  private view(): View { const v = JSON.parse(JSON.stringify(this.s.view())); v.daily.show = this.name; return v; }
+  a() { /* only watching */ }
+  close() { clearInterval(this.timer); }
 }
 /** Asks every few seconds who is sitting in a full room, without taking anybody's seat. `null`: there is a seat that nobody has ever used. Returns how to stop. */
 export function watchSeats(code: string, on: (slots: Seat[] | null) => void): () => void {
