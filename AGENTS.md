@@ -1,6 +1,6 @@
 # For reviewers (Codex and friends)
 
-Please read `README.md` first. The content, art and sound here are placeholders on purpose; the engine is real.
+Since the opening (2026-12-26 01:00 UTC) this is the whole game, story included. Read `README.md` first, then `docs/`.
 
 **What helps most**
 1. Bugs in `src/shared/combat.ts`, `ai.ts`, `session.ts`: wrong results, states the game cannot leave, items or gold that appear or vanish.
@@ -12,6 +12,6 @@ Please read `README.md` first. The content, art and sound here are placeholders 
 - Run `npm install`, `npm run check` and `npm test`. A failing test you wrote is the best report there is.
 - Search the open and closed issues, so nothing is reported twice.
 
-**One issue per finding**, titled `[area] what goes wrong`, with: the file and line, the steps or a failing test, what happens, what should happen, and how bad it is (`blocks play`, `annoying`, `polish`). Ideas that change how the game plays are welcome too: start the title with `[idea]`.
+**One issue per finding**, titled `[area] what goes wrong`, with: the file and line, the steps or a failing test, what happens, what should happen, and how bad it is (`blocks play`, `annoying`, `polish`).
 
-**Please don't report** missing story, plain sprites, silence, sample names or balance: that is the placeholder content. Don't push to `main`, and don't put passwords, tokens or personal data in issues.
+Don't push to `main`, and don't put passwords, tokens or personal data in issues.

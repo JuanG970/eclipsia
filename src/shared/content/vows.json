@@ -1,9 +1,9 @@
 [
-{"id": "veterans", "name": "Vow 1", "desc": "Sample rule “veterans”.", "icon": "r_elite"},
-{"id": "hearths", "name": "Vow 2", "desc": "Sample rule “hearths”.", "icon": "fire"},
-{"id": "awake", "name": "Vow 3", "desc": "Sample rule “awake”.", "icon": "eye"},
-{"id": "swift", "name": "Vow 4", "desc": "Sample rule “swift”.", "icon": "boots"},
-{"id": "purse", "name": "Vow 5", "desc": "Sample rule “purse”.", "icon": "coin"},
-{"id": "down", "name": "Vow 6", "desc": "Sample rule “down”.", "icon": "feather"},
-{"id": "double", "name": "Vow 7", "desc": "Sample rule “double”.", "icon": "r_boss"}
+{"id":"veterans","name":"No easy fights","desc":"There are veterans in every fight.","icon":"r_elite"},
+{"id":"hearths","name":"Cold hearths","desc":"Refuges only heal you up to a quarter of your health. Dinner there heals half.","icon":"fire","soft":1},
+{"id":"awake","name":"Light sleepers","desc":"Enemies start close and awake, and there’s one more of them.","icon":"eye"},
+{"id":"swift","name":"Long legs","desc":"Every enemy is a little quicker and walks one tile farther.","icon":"boots"},
+{"id":"purse","name":"A hole in the purse","desc":"You find half as much gold.","icon":"coin","soft":1},
+{"id":"down","name":"No helping hands","desc":"Nobody helps anybody up in a fight. Only a dawn feather does.","icon":"feather","soft":1},
+{"id":"double","name":"Long memories","desc":"Below half health, guardians prepare two attacks at once.","icon":"r_boss","soft":1}
 ]

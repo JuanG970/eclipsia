@@ -1,8 +1,8 @@
 [
-{"id":"aureliano","name":"Aurelian","desc":"People of the dawn, good at nearly everything. They learn faster.","mods":{"hp":1,"skl":1},"trait":"+20% experience"},
+{"id":"aureliano","name":"Aurelian","desc":"People of the dawn, good at nearly everything. They learn faster.","mods":{"hp":1,"skl":1},"trait":"+10% experience"},
 {"id":"virelio","name":"Virelian","desc":"Born from the forest. Plants recognize them.","mods":{"mag":1,"res":1},"trait":"Flowers heal them twice as much and mushrooms don’t poison them"},
 {"id":"ferrano","name":"Ferran","desc":"Skin veined with ore. Slow, steady, hard to move.","mods":{"hp":4,"def":1,"spd":-1},"trait":"Can’t be pushed"},
-{"id":"aeritho","name":"Aerin","desc":"Light as a feather and at home up high.","mods":{"spd":1,"jump":1,"hp":-2},"trait":"Take no fall damage"},
-{"id":"nocthar","name":"Nocthar","desc":"Eyes that see through the Rupture.","mods":{"skl":1,"str":1,"res":-1},"trait":"+10 crit in the dark and in the Rift"},
+{"id":"aeritho","name":"Aerin","desc":"Light as a feather and at home up high.","mods":{"spd":1,"jump":1,"hp":-2},"trait":"They take no fall damage"},
+{"id":"nocthar","name":"Nocthar","desc":"Eyes that see through the Rift.","mods":{"skl":1,"str":1,"res":-1},"trait":"+10 crit in the dark and in the Rift"},
 {"id":"silicario","name":"Silicar","desc":"Part flesh, part crystal. Magic sings to them.","mods":{"mp":3,"mag":1,"def":-1},"trait":"Double bonus from crystals"}
 ]

@@ -1,7 +1,7 @@
 [
-{"id":"gemela","name":"Twin blade","desc":"You strike twice with only a 2 speed lead.","prof":"espadachin"},
+{"id":"gemela","name":"Twin blade","desc":"You strike twice when you’re 2 speed faster than the target, instead of 4.","prof":"espadachin"},
 {"id":"halcon","name":"Hawk eye","desc":"+1 range with ranged weapons when you’re higher than the target.","prof":"arquero"},
-{"id":"muralla","name":"Rampart","desc":"You can’t be pushed. Allies next to you get +2 defense.","prof":"guardian"},
+{"id":"muralla","name":"Rampart","desc":"You can’t be pushed. Allies next to you get +2 defense and resistance.","prof":"guardian"},
 {"id":"afinidad","name":"Affinity","desc":"Your skills cost 1 less mana.","prof":"hechicero"},
 {"id":"bendicion","name":"Blessing","desc":"Your healing is 40% stronger.","prof":"sanador"},
 {"id":"pies_ligeros","name":"Light feet","desc":"+1 movement and +1 jump.","prof":"explorador"},

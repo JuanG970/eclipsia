@@ -1,5 +1,15 @@
 [
-{"id": "tall", "name": "Sample prize 1", "desc": "Placeholder.", "far": 1, "hat": true},
-{"id": "plain", "name": "Sample prize 2", "desc": "Placeholder.", "far": 2, "hat": true},
-{"id": "rockets", "name": "Sample prize 3", "desc": "Placeholder.", "far": 3, "home": true}
+{"id":"teapot","hat":true,"far":1,"name":"A teapot","desc":"A hat. Still warm."},
+{"id":"mushroom","hat":true,"far":1,"name":"A red mushroom","desc":"A hat. Do not eat the hat."},
+{"id":"robin","hat":true,"far":1,"name":"A robin","desc":"A hat. It sat down there and it isn’t leaving."},
+{"id":"sled","home":true,"far":1,"name":"A sled","desc":"For Snowmere: very fast, and nobody has ever found the brake."},
+{"id":"pudding","hat":true,"far":2,"name":"Christmas pudding","desc":"A hat. On fire, as it should be."},
+{"id":"tree","hat":true,"far":2,"name":"A very small tree","desc":"A hat. The star was included."},
+{"id":"cloud","hat":true,"far":2,"name":"A cloud of your own","desc":"A hat. It snows, but only on you."},
+{"id":"gramophone","home":true,"far":2,"name":"A gramophone","desc":"For Snowmere: one record, scratched on both sides."},
+{"id":"snowcat","home":true,"far":2,"name":"A cat made of snow","desc":"For Snowmere: nobody has admitted to making it."},
+{"id":"globe","hat":true,"far":3,"name":"A snow globe","desc":"A hat. If you look closely, somebody in there is waving."},
+{"id":"crown","hat":true,"far":3,"name":"Crown of the long night","desc":"A hat. The night lost it, and hasn’t noticed yet."},
+{"id":"telescope","home":true,"far":3,"name":"A telescope","desc":"For Snowmere: it points at the right star. Nobody remembers who aimed it."},
+{"id":"balloon","home":true,"far":3,"name":"A balloon","desc":"For Snowmere: moored behind the baker’s, and it would rather not be."}
 ]

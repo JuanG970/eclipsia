@@ -1,13 +1,13 @@
 [
-{"id":"contragolpe","name":"Fierce counter","desc":"Your counterattacks deal +4 damage.","prof":"espadachin"},
+{"id":"contragolpe","name":"Fierce counter","desc":"Your counterattacks deal +7 damage.","prof":"espadachin"},
 {"id":"replica","name":"Answering arrow","desc":"You counter from up to 5 tiles away.","prof":"arquero"},
 {"id":"interponer","name":"Step in","desc":"When an ally next to you is attacked, you take half the damage for them.","prof":"guardian"},
 {"id":"escudo_mana","name":"Mana shield","desc":"A third of the damage is paid with mana.","prof":"hechicero"},
-{"id":"ultima_luz","name":"Last light","desc":"Once per battle, you survive with 1 health.","prof":"sanador"},
-{"id":"esquiva","name":"Tumble","desc":"The first attack against you each enemy turn misses.","prof":"explorador"},
+{"id":"ultima_luz","name":"Last light","desc":"Once per fight, you survive with 1 health.","prof":"sanador"},
+{"id":"esquiva","name":"Tumble","desc":"The first blow against you each enemy turn does half damage.","prof":"explorador"},
 {"id":"sombra","name":"Step back","desc":"You counter even from behind, always with +20 crit.","prof":"picaro"},
 {"id":"reflejo_acido","name":"Acid reflex","desc":"Whoever hits you in melee gets poisoned.","prof":"alquimista"},
-{"id":"espinas","name":"Thorns","desc":"Whoever hits you in melee takes 4 damage.","prof":"geomante"},
-{"id":"desfase","name":"Out of phase","desc":"The first hit you take in each battle is cancelled.","prof":"cronoguardian"},
-{"id":"contrapunto","name":"Counterpoint","desc":"When you take damage, you heal nearby allies for 4.","prof":"armonista"}
+{"id":"espinas","name":"Thorns","desc":"Whoever hits you in melee takes 6 damage.","prof":"geomante"},
+{"id":"desfase","name":"Out of phase","desc":"The first hit you take in each fight is canceled.","prof":"cronoguardian"},
+{"id":"contrapunto","name":"Counterpoint","desc":"When you take damage, you heal allies within 2 tiles for 4.","prof":"armonista"}
 ]

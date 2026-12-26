@@ -1,5 +1,6 @@
-[
-{"id":"high","cond":"ligera","name":"The hill road","text":"A sample road over the hills.","fx":[{"k":"gold","v":30}]},
-{"id":"low","cond":"niebla","name":"The reed road","text":"A sample road through the valley.","fx":[{"k":"heal","v":10}]},
-{"id":"old","cond":"seco","name":"The old quarry road","text":"A sample road past a quarry.","fx":[{"k":"exp","v":10}]}
-]
+[{"id": "carboneros", "cond": "brasas", "name": "The charcoal burners’ track", "text": "Warm underfoot, and the air smells of struck matches.", "fx": [{"k": "item", "id": "petardo"}, {"k": "item", "id": "petardo"}], "bend": ["fight", "elite"], "way": "One of the fights is a tough one, with gear in it."},
+{"id": "baja", "cond": "niebla", "name": "The low road", "text": "You can’t see your own boots. Neither can anyone else.", "fx": [{"k": "gold", "v": 45}], "bend": ["fight", "event"], "way": "One fewer fight, one more encounter."},
+{"id": "cauce", "cond": "seco", "name": "The dry riverbed", "text": "Stones, silence, and a cart that somebody left in a hurry.", "fx": [{"k": "gear"}], "bend": ["event", "treasure"], "way": "A treasure instead of an encounter."},
+{"id": "cresta", "cond": "ligera", "name": "The ridge", "text": "Up there your scarf floats. So do you, a little.", "fx": [{"k": "stat", "id": "jump", "v": 1}], "bend": ["camp", "treasure"], "way": "A treasure, but no campfire."},
+{"id": "peregrinos", "cond": "claro", "name": "The pilgrims’ path", "text": "Someone has tied a ribbon to every tenth tree.", "fx": [{"k": "item", "id": "pocion"}], "bend": ["fight", "camp"], "way": "One fewer fight, and a second campfire."},
+{"id": "estrecho", "cond": "hermandad", "name": "The narrow path", "text": "It’s only wide enough if you walk shoulder to shoulder.", "fx": [{"k": "maxhp", "v": 2}], "bend": ["event", "fight"], "way": "One extra fight, and what you learn from it."}]

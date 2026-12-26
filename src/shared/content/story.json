@@ -1,2212 +1,1348 @@
 {
-  "night": {
-    "plain": "Placeholder.",
-    "heard": {
-      "title": "Placeholder",
-      "sub": "Placeholder.",
-      "held": [
-        "Placeholder {a}."
-      ]
-    },
-    "bet": {
-      "title": "Placeholder?",
-      "rules": "Placeholder.",
-      "opts": [
-        {
-          "name": "Placeholder 1",
-          "desc": "Placeholder."
-        },
-        {
-          "name": "Placeholder 2",
-          "desc": "Placeholder."
-        },
-        {
-          "name": "Placeholder 3",
-          "desc": "Placeholder."
-        }
-      ],
-      "said": [
-        "placeholder 1",
-        "placeholder 2",
-        "placeholder 3"
-      ],
-      "same": [
-        "Placeholder {x} {n}.",
-        "Placeholder {x} {n}."
-      ],
-      "loss": "Placeholder {a} {x} {b} {y} {n}.",
-      "tie": "Placeholder {a} {x} {b} {y} {n}.",
-      "worn": [
-        "Placeholder."
-      ]
-    },
-    "post": {
-      "go": "Placeholder",
-      "done": "Placeholder",
-      "how": "Placeholder {b}.",
-      "alone": "Placeholder.",
-      "hint": "Placeholder {b}",
-      "picks": [
-        "Placeholder."
-      ],
-      "who": "Placeholder",
-      "give": "Placeholder",
-      "brought": [
-        "Placeholder."
-      ],
-      "from": "To {b}, from {a}: “{t}”",
-      "self": "To {a}, from {a}: “{t}”"
-    },
-    "late": [
-      "Placeholder.",
-      "Placeholder."
-    ],
-    "card": {
-      "title": "Placeholder",
-      "offer": "Placeholder",
-      "how": "Placeholder.",
-      "none": "Placeholder",
-      "far": [
-        "Placeholder 1",
-        "Placeholder 2",
-        "Placeholder 3"
-      ],
-      "hat": "Placeholder.",
-      "home": "Placeholder.",
-      "echo": "Placeholder.",
-      "lost": "Placeholder.",
-      "other": "Placeholder",
-      "from": "Placeholder {a}",
-      "wears": {
-        "ears": "placeholder 1",
-        "moustache": "placeholder 2",
-        "beard": "placeholder 3",
-        "snowman": "placeholder 4"
-      },
-      "wear": "Placeholder {b} {x}.",
-      "write": "Placeholder {b}",
-      "written": "Placeholder",
-      "wrote": "Placeholder {a}",
-      "ask": "Placeholder {b}.",
-      "theirs": "Sample note {a}.",
-      "read": "Sample note.",
-      "talk": "Placeholder"
-    },
-    "race": {
-      "won": "Placeholder {a} {x} {b} {y} {g}.",
-      "tie": "Placeholder {n}."
-    },
-    "doors": "Sample help."
+  "statue": {"name": "Statue of {who}", "won": ["{who}, who brought back the dawn. The nose isn’t to scale.", "{who}. The one who did it. Pipa insists on the scarf."], "lost": ["{who}. Reached {place} and very nearly came back.", "{who}, as seen from behind, running. No, wait. It’s the front.", "{who}, last seen in {place}. Arguing."], "award": ["The plaque reads: “{award}”.", "Someone has carved “{award}” underneath, very neatly."]},
+ "texts": {
+  "start": "Dawn’s Eve. The bell rang and not one lantern lit up.",
+  "gift": "A present from the village",
+  "trunk": "Family trunk",
+  "lost": "The lanterns go out",
+  "bossLoot": "What it was guarding",
+  "detours": ["It’s snowing harder. There’s time for two detours, no more.", "The crystals keep growing. There’s time for two detours, no more.", "The Rift is closing. There’s time for two detours, no more."],
+  "shut": ["Snow has closed the other detours", "Crystals have grown over the other detours", "The other detours aren’t there anymore"]
+ },
+ "back": {
+  "stray": "{x}? Here? It has followed you all the way down",
+  "strays": ["You forgot something! Oh. No. That was me.", "It’s a long way down, you know.", "I took a wrong turn at the river.", "Is this still the wood?"],
+  "same": [
+   [{"who": "Pipa", "text": "You’ve told me this one. Skip to the bit with the soup."}, {"text": "There is no bit with the soup. {a} looks at {b}. {b} shrugs. From tonight on, there’s a bit with the soup."}],
+   [{"who": "Pipa", "text": "The same ending again? You two are allowed to want something else, you know."}, {"text": "“We like that one,” says {a}. “{a} likes that one,” says {b}. Pipa fills your cups and waits for a different one."}]
+  ],
+  "pair": "Two people who look a lot like you were seen out there last night. They have your things.",
+  "company": ["aldea_enferma", "mercader", "refugiados", "musica", "puerta", "colega"],
+  "again": [{"text": "“Oh, it’s you two.” Skip the introductions and go straight to the snacks.", "res": "There’s bread, there’s something hot, and there’s a chair for each of you. Somebody had been expecting you.", "fx": [{"k": "hp", "v": 30}, {"k": "mp", "v": 40}]}, {"text": "You know how this one ends. Sit down and watch it.", "res": "It ends the way it ends. You notice three things that you missed last time, and one of them is useful.", "fx": [{"k": "xp", "v": 35}]}, {"text": "Do exactly what you did last time, with more confidence.", "res": "It works better. Most things do.", "fx": [{"k": "gold", "v": 30}]}, {"text": "Swap places, and do it the other way around.", "res": "{a} does {b}’s part and {b} does {a}’s. You’re both terrible at it, and it’s the best part of the day.", "fx": [{"k": "flag", "id": "hermandad", "v": 1}, {"k": "maxhp", "v": 2}]}, {"text": "Tell whoever is listening how it went last time. Exaggerate.", "res": "In your version there were forty of them, and {b} was on fire. It’s a much better story, and you remember a useful bit while you tell it.", "fx": [{"k": "xp", "v": 25}, {"k": "mp", "v": 40}]}, {"text": "Walk straight past, whistling.", "res": "It watches you go, a little hurt. Ten steps later you find what it had been saving for you.", "fx": [{"k": "gold", "v": 20}, {"k": "item", "id": "pocion"}]}, {"text": "Leave them something nice, for the next time you come by.", "res": "You write “back soon” on it. When you’re already on the way, somebody comes running after you with something in return.", "fx": [{"k": "flag", "id": "bondad", "v": 1}, {"k": "gear"}]}],
+    "rival": ["That one was MINE!", "I was going to do that! Me!", "Eleven years I’ve waited to do that, and YOU do it?", "Well, great. Now who do I complain to?", "He owed me money!", "I hated that one. Only I get to hate that one!", "Don’t think this makes us friends."], "you": {"name": "Last night’s {who}", "angry": ["Hey! Nobody hits them but me!", "That’s it. Now I’m the eldest.", "I’ll be hearing about this for years.", "You’ll pay for that. They still had my scarf.", "Finally, some quiet. No, wait. Give them back."], "early": ["The two of you, from last night. They still have your things, and they’d like a word.", "It’s you, from last night. You still have your things, and you’d like a word."], "facts": {"award": ["“{x}”, that’s what they called me. What did they call you?", "They gave me an award, you know. “{x}”. {b} got nothing worth mentioning."], "by": ["Watch out for {x}. It’s always {x}.", "If you see {x}, say hello. With something heavy."], "guilty": ["For the record, it wasn’t my fault.", "We talked it over. Apparently it was me. I want a recount."], "back": ["Here we go.", "Don’t start.", "Every time. They say it every time.", "Can we just fight?"]}, "card": ["Last night’s pair", "They still argue about whose fault it was. When one falls, the other gets a lot angrier."], "lost": ["The two of you, from last night. This is as far as they got, and they still have your things.", "It’s you, from last night. This is as far as you got, and you still have your things."], "won": ["The two of you, from last night. They made it to the end, and they won’t stop talking about it.", "It’s you, from last night. You made it to the end, and you won’t stop talking about it."], "cry": ["That’s MINE!", "Hey! I say that!", "Do I really sound like that?", "Wait. Is that how I look when I say it?"], "hiLost": ["We got this far. Let’s see what you’ve got. | Don’t stand there. That’s exactly where I was standing.", "You came back! | You took your time.", "We talked it over all night. It was your fault. | It was. We voted.", "Oh, no. Do I really look like that? | You always look like that."], "hiWon": ["We made this look easy. | Speak for yourself.", "So you’re the new ones. | They’re shorter than I remember.", "Somebody’s been living off our reputation. | And wearing my face."], "own": ["I’ve wanted to do that since yesterday.", "I know exactly where I’m ticklish.", "Nothing personal.", "That’s for last night."], "other": ["Sorry! It wasn’t you. It was you.", "I’ve waited years for this.", "Don’t look at me like that. You’re standing right here.", "I may have enjoyed that a bit too much."], "kept": "Last night’s {who} was still carrying this: {it}", "yours": "You were carrying this last night: {it}", "none": "Last night’s {who} had {n} gold and a lot of opinions", "log": ["You ran into the two of you from last night. It was awkward.", "You ran into yourself, from last night. It was awkward."]}, "foe": {"worn": ["It’s not stolen. It’s borrowed.", "It was like this when I put it on.", "Do you know how hard it is to find my size?", "No returns.", "My mother says it brings out my eyes.", "You should see the rest of the outfit.", "Careful! It’s a rental!", "Fits me better than it would fit you.", "Does this make me look important?", "I found it. Inside somebody.", "Hands off. It’s the last one they had."], 
+   "lines": [
+    "You again. How’s {who}’s head?",
+    "Oh, look. {who}’s friends. Is {who} still sore?",
+    "I remember you. I remember {who} better. Mostly the noise."
+   ],
+   "wears": [
+    "Looking for something? The {it} suits me better anyway.",
+    "Do you like the {it}? It was a present. From you. You just didn’t know.",
+    "Finders keepers! That’s the law! I think!"
+   ],
+   "purse": [
+    "You again?! Leave me alone!",
+    "Oh no. Not these two.",
+    "It’s MY gold now! I’ve even named it!"
+   ],
+   "done": "That settles that."
   },
-  "more": {
-    "go": "Placeholder",
-    "how": "Placeholder.",
-    "told": "Placeholder.",
-    "intro": [
-      {
-        "text": "Placeholder {a} and {b}."
-      }
-    ],
-    "hour": [
-      "Placeholder one.",
-      "Placeholder two."
-    ],
-    "toll": {
-      "title": "Placeholder",
-      "text": [
-        "Placeholder one.",
-        "Placeholder two."
-      ],
-      "empty": "Placeholder.",
-      "free": "Placeholder.",
-      "stake": "Placeholder {n} {h}",
-      "lure": "Placeholder {x}."
-    },
-    "boss": [
-      [
-        {
-          "text": "Placeholder."
-        }
-      ]
-    ],
-    "once": "Placeholder",
-    "many": "Placeholder {n}",
-    "ends": [
-      "Placeholder {n}."
-    ],
+  "word": {
+   "brasa": "Tomasa sold a coat that set fire to the chair. There’s Living Ember about.",
+   "tormenta": "Lino’s hair has been standing up for days. Stormheart, he says.",
+   "glaciar": "Somebody’s soup froze halfway to their mouth. That’s Everfrost for you.",
+   "eclipse": "Somebody’s shadow left without them. It’s the Eclipse Pact again.",
+   "alba": "A rooster crowed at midnight and looked embarrassed. The Dawn Offering is out there."
+  },
     "home": {
-      "go": "Placeholder",
-      "tag": "+{n}",
-      "note": "Placeholder.",
-      "carry": "Placeholder.",
-      "left": "Placeholder {x}",
-      "owed": "Placeholder {n}.",
-      "title": "Placeholder",
-      "ends": [
-        "Placeholder {n}."
-      ]
-    },
-    "split": {
-      "want": "{a} one way, {b} the other.",
-      "go": "Sample",
-      "wait": "Sample wait for {b}",
-      "agree": "Sample: {b} agrees",
-      "won": "Sample: {a} wins, not {b}"
-    }
-  },
-  "lostLine": [
-    "Placeholder line one.",
-    "Placeholder line two."
-  ],
-  "texts": {
-    "start": "The run begins.",
-    "gift": "Starting gift",
-    "trunk": "Extra gear",
-    "lost": "The run is over",
-    "bossLoot": "Boss reward",
-    "detours": [
-      "Sample: two detours left (first area)",
-      "Sample: two detours left (second area)",
-      "Sample: two detours left (third area)"
-    ],
-    "shut": [
-      "Sample: detours closed (first area)",
-      "Sample: detours closed (second area)",
-      "Sample: detours closed (third area)"
-    ]
-  },
-  "intro": [
-    {
-      "text": "Placeholder introduction."
-    }
-  ],
-  "companions": [
-    {
-      "id": "comp_a",
-      "name": "Companion A",
-      "prof": "guardian",
-      "species": "ferrano",
-      "pronoun": "elle",
-      "tag": "Placeholder.",
-      "bio": "Placeholder.",
-      "look": {
-        "species": "ferrano",
-        "skin": 0,
-        "hair": 0,
-        "hairColor": 0,
-        "c1": 0,
-        "c2": 1
-      },
-      "talk": [
-        "Placeholder line."
-      ],
-      "camp": [
-        "Placeholder story, part 1.",
-        "Placeholder story, part 2."
-      ]
-    },
-    {
-      "id": "comp_b",
-      "name": "Companion B",
-      "prof": "arquero",
-      "species": "aeritho",
-      "pronoun": "elle",
-      "tag": "Placeholder.",
-      "bio": "Placeholder.",
-      "look": {
-        "species": "aeritho",
-        "skin": 1,
-        "hair": 1,
-        "hairColor": 1,
-        "c1": 1,
-        "c2": 2
-      },
-      "talk": [
-        "Placeholder line."
-      ],
-      "camp": [
-        "Placeholder story, part 1.",
-        "Placeholder story, part 2."
-      ]
-    },
-    {
-      "id": "comp_c",
-      "name": "Companion C",
-      "prof": "sanador",
-      "species": "virelio",
-      "pronoun": "elle",
-      "tag": "Placeholder.",
-      "bio": "Placeholder.",
-      "look": {
-        "species": "virelio",
-        "skin": 2,
-        "hair": 2,
-        "hairColor": 2,
-        "c1": 2,
-        "c2": 3
-      },
-      "talk": [
-        "Placeholder line."
-      ],
-      "camp": [
-        "Placeholder story, part 1.",
-        "Placeholder story, part 2."
-      ]
-    },
-    {
-      "id": "comp_d",
-      "name": "Companion D",
-      "prof": "alquimista",
-      "species": "nocthar",
-      "pronoun": "elle",
-      "tag": "Placeholder.",
-      "bio": "Placeholder.",
-      "look": {
-        "species": "nocthar",
-        "skin": 3,
-        "hair": 3,
-        "hairColor": 3,
-        "c1": 3,
-        "c2": 4
-      },
-      "talk": [
-        "Placeholder line."
-      ],
-      "camp": [
-        "Placeholder story, part 1.",
-        "Placeholder story, part 2."
-      ]
-    },
-    {
-      "id": "comp_e",
-      "name": "Companion E",
-      "prof": "hechicero",
-      "species": "silicario",
-      "pronoun": "elle",
-      "what": "Placeholder.",
-      "tag": "Placeholder.",
-      "bio": "Placeholder.",
-      "look": {
-        "species": "silicario",
-        "skin": 0,
-        "hair": 0,
-        "hairColor": 0,
-        "c1": 0,
-        "c2": 1
-      },
-      "talk": [
-        "Placeholder line."
-      ],
-      "camp": [
-        "Placeholder story, part 1.",
-        "Placeholder story, part 2."
-      ]
-    },
-    {
-      "id": "comp_f",
-      "name": "Companion F",
-      "prof": "picaro",
-      "species": "aeritho",
-      "pronoun": "elle",
-      "what": "Placeholder.",
-      "tag": "Placeholder.",
-      "bio": "Placeholder.",
-      "look": {
-        "species": "aeritho",
-        "skin": 0,
-        "hair": 0,
-        "hairColor": 0,
-        "c1": 0,
-        "c2": 1
-      },
-      "talk": [
-        "Placeholder line."
-      ],
-      "camp": [
-        "Placeholder story, part 1.",
-        "Placeholder story, part 2."
-      ]
-    }
-  ],
-  "refuges": [
-    {
-      "npcs": [
-        {
-          "id": "shop0",
-          "name": "Shopkeeper",
-          "x": 2,
-          "y": 3,
-          "f": 1,
-          "role": "shop",
-          "sprite": "shopkeeper",
-          "lines": [
-            "Placeholder line."
-          ]
-        },
-        {
-          "id": "smith0",
-          "name": "Smith",
-          "x": 6,
-          "y": 3,
-          "f": 1,
-          "role": "smith",
-          "sprite": "smith",
-          "lines": [
-            "Placeholder line."
-          ]
-        },
-        {
-          "id": "talk0",
-          "name": "Villager",
-          "x": 2,
-          "y": 6,
-          "f": 0,
-          "role": "talk",
-          "sprite": "villager",
-          "lines": [
-            "First line.",
-            "Second line."
-          ]
-        }
-      ]
-    },
-    {
-      "npcs": [
-        {
-          "id": "shop1",
-          "name": "Shopkeeper",
-          "x": 2,
-          "y": 3,
-          "f": 1,
-          "role": "shop",
-          "sprite": "shopkeeper",
-          "lines": [
-            "Placeholder line."
-          ]
-        },
-        {
-          "id": "smith1",
-          "name": "Smith",
-          "x": 6,
-          "y": 3,
-          "f": 1,
-          "role": "smith",
-          "sprite": "smith",
-          "lines": [
-            "Placeholder line."
-          ]
-        },
-        {
-          "id": "talk1",
-          "name": "Villager",
-          "x": 2,
-          "y": 6,
-          "f": 0,
-          "role": "talk",
-          "sprite": "villager",
-          "lines": [
-            "First line.",
-            "Second line."
-          ]
-        }
-      ],
-      "extra": {
-        "good": {
-          "id": "giver",
-          "name": "Grateful villager",
-          "x": 6,
-          "y": 6,
-          "f": 2,
-          "role": "gift",
-          "item": "pluma",
-          "sprite": "villager",
-          "lines": [
-            "Thank you."
-          ]
-        }
-      }
-    },
-    {
-      "npcs": [
-        {
-          "id": "shop2",
-          "name": "Shopkeeper",
-          "x": 2,
-          "y": 3,
-          "f": 1,
-          "role": "shop",
-          "sprite": "shopkeeper",
-          "lines": [
-            "Placeholder line."
-          ]
-        },
-        {
-          "id": "smith2",
-          "name": "Smith",
-          "x": 6,
-          "y": 3,
-          "f": 1,
-          "role": "smith",
-          "sprite": "smith",
-          "lines": [
-            "Placeholder line."
-          ]
-        },
-        {
-          "id": "talk2",
-          "name": "Villager",
-          "x": 2,
-          "y": 6,
-          "f": 0,
-          "role": "talk",
-          "sprite": "villager",
-          "lines": [
-            "First line.",
-            "Second line."
-          ]
-        }
-      ]
-    }
-  ],
-  "areas": [
-    "Area 1",
-    "Area 2",
-    "Area 3"
-  ],
-  "areaIntro": [
-    [
-      {
-        "text": "Placeholder introduction for area 1."
-      }
-    ],
-    [
-      {
-        "text": "Placeholder introduction for area 2."
-      }
-    ],
-    [
-      {
-        "text": "Placeholder introduction for area 3."
-      }
-    ]
-  ],
-  "bosses": {
-    "boss_a": {
-      "intro": [
-        {
-          "text": "Placeholder boss introduction."
-        }
-      ],
-      "phase2": "The boss changes",
-      "win": [
-        {
-          "text": "Placeholder victory."
-        }
-      ],
-      "last": "Sample: boss 1 is about to fall",
-      "again": {
-        "won": [
-          [
-            {
-              "text": "Placeholder: won, {a} and {b}."
-            }
-          ]
-        ],
-        "lost": [
-          [
-            {
-              "text": "Placeholder: lost, {a} and {b}."
-            }
-          ]
-        ],
-        "bye": [
-          [
-            {
-              "text": "Placeholder: bye, {a} and {b}."
-            }
-          ]
-        ]
-      }
-    },
-    "boss_b": {
-      "intro": [
-        {
-          "text": "Placeholder boss introduction."
-        }
-      ],
-      "phase2": "The boss changes",
-      "win": [
-        {
-          "text": "Placeholder victory."
-        }
-      ],
-      "last": "Sample: boss 2 is about to fall",
-      "again": {
-        "won": [
-          [
-            {
-              "text": "Placeholder: won, {a} and {b}."
-            }
-          ]
-        ],
-        "lost": [
-          [
-            {
-              "text": "Placeholder: lost, {a} and {b}."
-            }
-          ]
-        ],
-        "bye": [
-          [
-            {
-              "text": "Placeholder: bye, {a} and {b}."
-            }
-          ]
-        ]
-      }
-    },
-    "boss_c": {
-      "intro": [
-        {
-          "text": "Placeholder boss introduction."
-        }
-      ],
-      "phase2": "The boss changes",
-      "win": [
-        {
-          "text": "Placeholder victory."
-        }
-      ],
-      "last": "Sample: boss 3 is about to fall",
-      "again": {
-        "won": [
-          [
-            {
-              "text": "Placeholder: won, {a} and {b}."
-            }
-          ]
-        ],
-        "lost": [
-          [
-            {
-              "text": "Placeholder: lost, {a} and {b}."
-            }
-          ]
-        ],
-        "bye": [
-          [
-            {
-              "text": "Placeholder: bye, {a} and {b}."
-            }
-          ]
-        ]
-      }
-    }
-  },
-  "final": {
-    "title": "Before the last fight",
-    "text": "Placeholder.",
-    "options": [
-      {
-        "id": "fight",
-        "text": "Fight",
-        "res": "Placeholder."
-      },
-      {
-        "id": "talk",
-        "text": "Talk first",
-        "need": {
-          "good": 2
-        },
-        "res": "Placeholder."
-      }
-    ],
-    "wait": "Placeholder.",
-    "last": {
-      "fight": [
-        "Placeholder."
-      ],
-      "talk": [
-        "Placeholder."
-      ],
-      "both": [
-        "Placeholder.",
-        "Sample."
-      ]
-    },
-    "both": {
-      "text": "Sample, both.",
-      "alone": "Sample.",
-      "res": [
-        "Placeholder."
-      ]
-    }
-  },
-  "ending": {
-    "title": "The end",
-    "text": "Placeholder.",
-    "options": [
-      {
-        "id": "one",
-        "text": "First ending"
-      },
-      {
-        "id": "two",
-        "text": "Second ending",
-        "need": {
-          "good": 2
-        }
-      }
-    ]
-  },
-  "endings": {
-    "one": {
-      "title": "Ending one",
-      "text": "Placeholder."
-    },
-    "two": {
-      "title": "Ending two",
-      "text": "Placeholder."
-    }
-  },
-  "defeat": [
-    "Placeholder defeat."
-  ],
-  "together": {
-    "wearing": "something odd",
-    "stare": {
-      "says": {},
-      "back": [
-        "Hm."
-      ],
-      "alone": [
-        "Hm."
-      ]
-    },
-    "nearby": {
-      "title": "A room is open nearby. Ask for the code.",
-      "lobby": "Another room is open",
-      "read": "Share your code",
-      "go": "Type a code"
-    },
-    "daily": {
-      "title": "Daily",
-      "how": "How the daily works.",
-      "rout": "{n} enemies. Defeat everyone.",
-      "seals": "{n} enemies. Close the seals.",
-      "go": "Start",
-      "again": "Again",
-      "on": "Go on",
-      "fresh": "Restart",
-      "leave": "Leave",
-      "mine": "Try it",
-      "stop": "Stop",
-      "alone": "Play in a room first.",
-      "dare": "{b}: {t}",
-      "score": "{t} turn{s}, {h}%",
-      "brief": "{t} turn{s}, {h}%",
-      "none": "Not done",
-      "yet": "Nothing yet",
-      "missed": "nothing",
-      "tries": "({n} tries)",
-      "level": "Level.",
-      "yesterday": "Before:",
-      "won": "You {a}, {b}",
-      "watch": "Watch {b}",
-      "showing": "{b}",
-      "shown": "{b}",
-      "old": "Too old",
-      "unsaved": "Kept for today.",
-      "offline": "Offline.",
-      "late": "Too late.",
-      "did": "Won",
-      "lost": "Lost",
-      "good": [
-        "Good."
-      ],
-      "bad": [
-        "Bad."
-      ]
-    },
-    "treat": {
-      "name": "Treat",
-      "title": "A treat for {b}",
-      "how": "Sample rules.",
-      "hold": "Hold",
-      "wait": "Wait",
-      "now": "Now",
-      "late": "Late",
-      "busy": "is busy",
-      "again": "One each",
-      "good": {
-        "gets": "Sample.",
-        "own": "Sample.",
-        "to": "Sample.",
-        "say": [
-          "Sample line."
-        ]
-      },
-      "low": {
-        "own": "Sample.",
-        "to": "Sample.",
-        "say": [
-          "Sample line."
-        ]
-      },
-      "high": {
-        "gets": "Sample.",
-        "wear": "sample",
-        "own": "Sample.",
-        "to": "Sample.",
-        "say": [
-          "Sample line."
-        ]
-      }
-    },
-    "out": {
-      "boss_a": [
-        "Sample line about the first guardian.",
-        "Sample line about meeting it again."
-      ],
-      "boss_b": [
-        "Sample line about the second guardian.",
-        "Sample line about meeting it again."
-      ],
-      "bye": "Sample line."
-    },
-    "snow": {
-      "hit": [
-        "Sample hit line."
-      ],
-      "miss": [
-        "Sample miss line."
-      ]
-    },
-    "enough": [
-      "Sample goodbye."
-    ],
-    "lights": {
-      "award": [
-        "Sample award",
-        "did a sample thing"
-      ],
-      "label": "Spots",
-      "title": "Sample title",
-      "two": "Sample rule for two.",
-      "one": "Sample rule for one.",
-      "done": "Sample success",
-      "doneSub": "Sample effect."
-    },
-    "shake": {
-      "first": [
-        "Sample sound."
-      ],
-      "weapon": "A sample weapon sound.",
-      "head": "A sample head sound.",
-      "body": "A sample body sound.",
-      "charm": "A sample charm sound.",
-      "use": "A sample item sound.",
-      "more": [
-        "Sample line about {who}."
-      ]
-    },
-    "dinner": [
-      {
-        "name": "Sample dinner 1",
-        "price": 60,
-        "hp": 3,
-        "line": "Sample dinner line."
-      },
-      {
-        "name": "Sample dinner 2",
-        "price": 100,
-        "hp": 4,
-        "line": "Sample dinner line."
-      },
-      {
-        "name": "Sample dinner 3",
-        "price": 140,
-        "hp": 6,
-        "line": "Sample dinner line."
-      }
-    ],
-    "boot": {
-      "title": "Sample contest",
-      "end": "{who} lost.",
-      "none": "A tie."
-    },
-    "replies": {
-      "treat": {
-        "title": "Sample question",
-        "options": [
-          {
-            "text": "Answer 1",
-            "say": [
-              "Sample answer."
-            ],
-            "back": [
-              "Sample comeback."
-            ]
-          },
-          {
-            "text": "Answer 2",
-            "say": [
-              "Sample answer."
-            ],
-            "back": [
-              "Sample comeback."
-            ]
-          }
-        ]
-      },
-      "spoilt": {
-        "title": "Sample question",
-        "options": [
-          {
-            "text": "Answer 1",
-            "say": [
-              "Sample answer."
-            ],
-            "back": [
-              "Sample comeback."
-            ]
-          },
-          {
-            "text": "Answer 2",
-            "say": [
-              "Sample answer."
-            ],
-            "back": [
-              "Sample comeback."
-            ]
-          }
-        ]
-      },
-      "told": {
-        "title": "Sample question",
-        "options": [
-          {
-            "text": "Answer 1",
-            "say": [
-              "Sample answer."
-            ],
-            "back": [
-              "Sample comeback."
-            ]
-          },
-          {
-            "text": "Answer 2",
-            "say": [
-              "Sample answer."
-            ],
-            "back": [
-              "Sample comeback."
-            ]
-          },
-          {
-            "text": "Sample text.",
-            "bout": 1,
-            "say": [
-              "Sample say.",
-              "Sample say."
-            ],
-            "back": [
-              "Sample back.",
-              "Sample back."
-            ]
-          }
-        ]
-      },
-      "thanks": {
-        "title": "Sample question",
-        "options": [
-          {
-            "text": "Answer 1",
-            "say": [
-              "Sample answer."
-            ],
-            "back": [
-              "Sample comeback."
-            ]
-          },
-          {
-            "text": "Answer 2",
-            "say": [
-              "Sample answer."
-            ],
-            "back": [
-              "Sample comeback."
-            ]
-          },
-          {
-            "text": "Answer 3",
-            "say": [
-              "Sample answer."
-            ],
-            "back": [
-              "Sample comeback."
-            ]
-          }
-        ]
-      },
-      "up": {
-        "title": "Sample question",
-        "options": [
-          {
-            "text": "Answer 1",
-            "say": [
-              "Sample answer."
-            ],
-            "back": [
-              "Sample comeback."
-            ]
-          },
-          {
-            "text": "Answer 2",
-            "say": [
-              "Sample answer."
-            ],
-            "back": [
-              "Sample comeback."
-            ]
-          }
-        ]
-      },
-      "dare": {
-        "title": "Sample question",
-        "options": [
-          {
-            "text": "Answer 1",
-            "say": [
-              "Sample answer."
-            ],
-            "back": [
-              "Sample comeback."
-            ]
-          },
-          {
-            "text": "Answer 2",
-            "say": [
-              "Sample answer."
-            ],
-            "back": [
-              "Sample comeback."
-            ]
-          }
-        ]
-      },
-      "prank": {
-        "title": "Sample question",
-        "options": [
-          {
-            "text": "Answer 1",
-            "say": [
-              "Sample answer."
-            ],
-            "back": [
-              "Sample comeback."
-            ]
-          },
-          {
-            "text": "Answer 2",
-            "say": [
-              "Sample answer."
-            ],
-            "back": [
-              "Sample comeback."
-            ]
-          },
-          {
-            "text": "Answer 3",
-            "say": [
-              "Sample answer."
-            ],
-            "back": [
-              "Sample comeback."
-            ]
-          }
-        ]
-      },
-      "hurry": {
-        "title": "Sample question",
-        "options": [
-          {
-            "text": "Answer 1",
-            "say": [
-              "Sample answer."
-            ],
-            "back": [
-              "Sample comeback."
-            ]
-          },
-          {
-            "text": "Answer 2",
-            "say": [
-              "Sample answer."
-            ],
-            "back": [
-              "Sample comeback."
-            ]
-          },
-          {
-            "text": "Answer 3",
-            "say": [
-              "Sample answer."
-            ],
-            "back": [
-              "Sample comeback."
-            ]
-          }
-        ]
-      },
-      "bout": {
-        "title": "Sample title {who}.",
-        "options": [
-          {
-            "text": "Sample text.",
-            "say": [
-              "Sample say.",
-              "Sample say."
-            ],
-            "back": [
-              "Sample back.",
-              "Sample back."
-            ]
-          },
-          {
-            "text": "Sample text.",
-            "say": [
-              "Sample say.",
-              "Sample say."
-            ],
-            "back": [
-              "Sample back.",
-              "Sample back."
-            ]
-          },
-          {
-            "text": "Sample text.",
-            "say": [
-              "Sample say.",
-              "Sample say."
-            ],
-            "back": [
-              "Sample back.",
-              "Sample back."
-            ]
-          }
-        ]
-      },
-      "quiet": {
-        "title": "Sample question about {who}",
-        "options": [
-          {
-            "text": "Answer 1",
-            "cry": 1,
-            "say": [],
-            "back": []
-          },
-          {
-            "text": "Answer 2",
-            "say": [
-              "Sample answer."
-            ],
-            "back": [
-              "Sample comeback."
-            ]
-          }
-        ]
-      },
-      "cried": {
-        "title": "Sample question from {who}",
-        "options": [
-          {
-            "text": "Answer 1",
-            "say": [
-              "Sample answer."
-            ],
-            "back": [
-              "Sample comeback."
-            ]
-          },
-          {
-            "text": "Answer 2",
-            "cry": 1,
-            "say": [],
-            "back": []
-          },
-          {
-            "text": "Answer 3",
-            "off": 1,
-            "say": [
-              "Sample answer."
-            ],
-            "back": [
-              "Sample comeback."
-            ]
-          }
-        ]
-      },
-      "minded": {
-        "title": "Sample question about {who}",
-        "options": [
-          {
-            "text": "Answer 1",
-            "say": [
-              "Sample answer."
-            ],
-            "back": [
-              "Sample comeback."
-            ]
-          },
-          {
-            "text": "Answer 2",
-            "say": [
-              "Sample answer."
-            ],
-            "back": [
-              "Sample comeback."
-            ]
-          }
-        ]
-      },
-      "dinner": {
-        "title": "Sample question",
-        "options": [
-          {
-            "text": "Answer 1",
-            "plate": 5,
-            "say": [
-              "Sample answer."
-            ],
-            "back": [
-              "Sample comeback."
-            ]
-          },
-          {
-            "text": "Answer 2",
-            "say": [
-              "Sample answer."
-            ],
-            "back": [
-              "Sample comeback."
-            ]
-          }
-        ]
-      }
-    },
-    "brace": {
-      "own": [
-        "Fine!"
-      ],
-      "friend": [
-        "Here!"
-      ]
-    },
-    "help": [
-      "Help!"
-    ],
-    "captions": [
-      [
-        "Sample caption about {b}.",
-        "Sample answer."
-      ],
-      [
-        "Another caption.",
-        "Another answer."
-      ],
-      [
-        "Third caption.",
-        "Third answer."
-      ]
-    ],
-    "trophies": [
-      [
-        [
-          "Sample caption, area 1.",
-          "Sample answer."
-        ],
-        [
-          "Second caption, area 1.",
-          "Second answer."
-        ]
-      ],
-      [
-        [
-          "Sample caption, area 2.",
-          "Sample answer."
-        ],
-        [
-          "Second caption, area 2.",
-          "Second answer."
-        ]
-      ],
-      [
-        [
-          "Sample caption, area 3.",
-          "Sample answer."
-        ],
-        [
-          "Second caption, area 3.",
-          "Second answer."
-        ]
-      ]
-    ],
-    "hold": {
-      "boss_a": "Sample: {who} is held",
-      "boss_b": "Sample: {who} is held",
-      "boss_c": "Sample: {who} is held",
-      "two": "Sample: the other player has to help {who}",
-      "one": "Sample: somebody has to help {who}",
-      "done": "Sample: free",
-      "label": "Held",
-      "thanks": [
-        "Sample thanks.",
-        "Another thanks."
-      ],
-      "loose": "Sample: let go",
-      "looseSub": "Sample effect.",
-      "wriggled": [
-        "Sample line.",
-        "Another line."
-      ]
-    },
-    "secrets": {
-      "one": "Sample: one kept",
-      "both": "Sample: both kept",
-      "none": "Sample: none kept",
-      "list": [
-        {
-          "id": "last",
-          "k": "",
-          "text": "do sample thing 1 with {b}.",
-          "after": "do sample thing 1"
-        },
-        {
-          "id": "gift",
-          "k": "",
-          "text": "do sample thing 2 with {b}.",
-          "after": "do sample thing 2"
-        },
-        {
-          "id": "near",
-          "k": "",
-          "text": "do sample thing 3 with {b}.",
-          "after": "do sample thing 3"
-        },
-        {
-          "id": "far",
-          "k": "",
-          "text": "do sample thing 4 with {b}.",
-          "after": "do sample thing 4"
-        },
-        {
-          "id": "snow",
-          "k": "snowfight",
-          "text": "do sample thing 5 with {b}.",
-          "after": "do sample thing 5"
-        },
-        {
-          "id": "toss",
-          "k": "toss",
-          "text": "do sample thing 6 with {b}.",
-          "after": "do sample thing 6"
-        },
-        {
-          "id": "soft",
-          "k": "dmg",
-          "text": "do sample thing 7 with {b}.",
-          "after": "do sample thing 7"
-        },
-        {
-          "id": "hard",
-          "k": "taken",
-          "text": "do sample thing 8 with {b}.",
-          "after": "do sample thing 8"
-        }
-      ]
-    },
-    "deeds": {
-      "strike": "did a sample thing {times}",
-      "jinx": "did a sample thing {times}",
-      "push": "did a sample thing {times}",
-      "up": "did a sample thing {times}",
-      "snowfight": "did a sample thing {times}",
-      "pinz": "did a sample thing {times}",
-      "flown": "did a sample thing {times}",
-      "toss": "did a sample thing {times}",
-      "falls": "did a sample thing {times}",
-      "kills": [
-        "did a sample thing {n} times",
-        "did another sample thing {n} times"
-      ],
-      "dmg": [
-        "did a sample thing {n} times",
-        "did another sample thing {n} times"
-      ],
-      "none": [
-        "was there",
-        "was there too"
-      ],
-      "stir": [
-        "did a sample thing",
-        "did another sample thing"
-      ]
-    },
-    "hurry": [
-      [
-        "Sample hurry 1."
-      ],
-      [
-        "Sample hurry 2."
-      ],
-      [
-        "Sample hurry 3."
-      ]
-    ],
-    "beard": [
-      "Sample line."
-    ],
-    "jinx": [
-      "Sample line for two!"
-    ],
-    "advice": {
-      "yes": [
-        "Placeholder {b}."
-      ],
-      "no": [
-        "Placeholder {b}."
-      ]
-    },
-    "meal": {
-      "title": "Placeholder {b}",
-      "solo": "Placeholder",
-      "dishes": [
-        {
-          "id": "d0",
-          "name": "Sample dish 0",
-          "desc": "Placeholder.",
-          "icon": "tea",
-          "to": "str:1",
-          "fan": "valiente"
-        },
-        {
-          "id": "d1",
-          "name": "Sample dish 1",
-          "desc": "Placeholder.",
-          "icon": "tea",
-          "to": "mag:1",
-          "fan": "curioso"
-        },
-        {
-          "id": "d2",
-          "name": "Sample dish 2",
-          "desc": "Placeholder.",
-          "icon": "tea",
-          "to": "def:1",
-          "fan": "prudente"
-        },
-        {
-          "id": "d3",
-          "name": "Sample dish 3",
-          "desc": "Placeholder.",
-          "icon": "tea",
-          "to": "res:2",
-          "fan": "compasivo"
-        },
-        {
-          "id": "d4",
-          "name": "Sample dish 4",
-          "desc": "Placeholder.",
-          "icon": "tea",
-          "to": "mp:4",
-          "fan": "ambicioso"
-        },
-        {
-          "id": "d5",
-          "name": "Sample dish 5",
-          "desc": "Placeholder.",
-          "icon": "tea",
-          "to": "spd:1",
-          "fan": "valiente"
-        },
-        {
-          "id": "d6",
-          "name": "Sample dish 6",
-          "desc": "Placeholder.",
-          "icon": "tea",
-          "to": "mp:4",
-          "fan": "curioso"
-        },
-        {
-          "id": "d7",
-          "name": "Sample dish 7",
-          "desc": "Placeholder.",
-          "icon": "tea",
-          "to": "def:1",
-          "fan": "prudente"
-        },
-        {
-          "id": "d8",
-          "name": "Sample dish 8",
-          "desc": "Placeholder.",
-          "icon": "tea",
-          "to": "res:2",
-          "fan": "compasivo"
-        },
-        {
-          "id": "d9",
-          "name": "Sample dish 9",
-          "desc": "Placeholder.",
-          "icon": "tea",
-          "to": "spd:1",
-          "fan": "ambicioso"
-        }
-      ],
-      "fan": [
-        "Placeholder {dish}."
-      ],
-      "eat": [
-        "Placeholder {dish}."
-      ],
-      "teach": [
-        "Placeholder."
-      ]
-    },
-    "hot": {
-      "name": "Sample name.",
-      "title": "Sample title.",
-      "sub": "Sample sub {who}.",
-      "again": "Sample again {who}.",
-      "roll": "Sample roll.",
-      "soon": "Sample soon.",
-      "now": "Sample now.",
-      "boomBy": "Sample boomBy.",
-      "from": "Sample from {who}.",
-      "kept": "Sample kept {who}.",
-      "to2": "Sample to2.",
-      "has": "Sample has {who}.",
-      "mine": "Sample mine.",
-      "here": [
-        "Sample here."
-      ],
-      "passed": [
-        "Sample passed.",
-        "Sample passed.",
-        "Sample passed {n}."
-      ],
-      "to": "Sample to.",
-      "none": "Sample none.",
-      "wait": "Sample wait {who}.",
-      "thrown": "Sample thrown {who}.",
-      "tip": "Sample tip.",
-      "dud": "Sample dud.",
-      "award": [
-        "Sample award.",
-        "Sample award.",
-        "Sample award {n}."
-      ],
-      "friend": [
-        "Sample friend."
-      ],
-      "foe": [
-        "Sample foe."
-      ],
-      "back": [
-        "Sample back."
-      ],
-      "boom": [
-        "Sample boom."
-      ]
-    },
-    "next": {
-      "feather": "Sample feather.",
-      "spark": "Sample spark.",
-      "potion": "Sample potion {n}."
-    },
-    "carry": {
-      "title": "Sample question",
-      "mine": "I did, {b}",
-      "yours": "{b} did",
-      "theirs": "Both",
-      "both": "Sample: both said it.",
-      "cross": "Sample: each said the other.",
-      "agree": "Sample: {a} it was, says {b}.",
-      "noble": "Sample: {a} says both, {b} doesn’t.",
-      "sneaky": "Sample: {a} says both, {b} says {a}.",
-      "theirs2": "Sample: together.",
-      "wait": "Sample wait for {b}."
-    },
-    "blame": {
-      "title": "Sample question",
-      "wait": "Sample wait for {b}.",
-      "mine": "Mine",
-      "yours": "{b}’s",
-      "theirs": "{foe}",
-      "both": "Sample: both.",
-      "cross": "Sample: {a} and {b}, crossed.",
-      "agree": "Sample: {a}, agreed.",
-      "noble": "Sample: {a}, not {b}.",
-      "sneaky": "Sample: {b}, says {a}.",
-      "theirs2": "Sample: {foe}.",
-      "none": "Sample: nobody."
-    },
-    "words": [
-      "Placeholder, line 1.",
-      "Placeholder, line 2.",
-      "Placeholder, line 3.",
-      "Placeholder, line 4.",
-      "Placeholder, line 5.",
-      "Placeholder, line 6.",
-      "Placeholder, line 7."
-    ],
-    "sorry": {
-      "title": "Placeholder.",
-      "yes": "Yes",
-      "no": "No",
-      "said": "{a}: placeholder.",
-      "proud": "{a}: placeholder.",
-      "first": [
-        "Placeholder."
-      ],
-      "still": [
-        "Placeholder."
-      ]
-    },
-    "sleeper": {
-      "back": [
-        "Placeholder."
-      ],
-      "done": "Placeholder {a}"
-    },
-    "arm": [
-      "Placeholder."
-    ],
-    "waiting": {
-      "throw": "Placeholder {b}",
-      "done": "Placeholder {a}",
-      "you": "Placeholder"
-    },
-    "bout": {
-      "title": "Sample title.",
-      "text": "Sample text.",
-      "want": "Sample want {b}.",
-      "over": "Sample over {a}.",
-      "sub": [
-        "Sample sub {b}.",
-        "Sample sub {b}."
-      ],
-      "log": "Sample log {a} {n} {b}."
-    },
-    "below": [
-      "Sample remark.",
-      "Another sample remark."
-    ],
-    "ways": {
-      "near": {
-        "name": "Sample name.",
-        "one": "Sample one {who}.",
-        "two": "Sample two {who}."
-      },
-      "share": {
-        "name": "Sample name.",
-        "alone": "Sample alone {who} {n}.",
-        "split": "Sample split {who} {n} {k}."
-      },
-      "scales": {
-        "name": "Sample name.",
-        "odd": "Sample odd {a} {b}.",
-        "even": "Sample even {a} {b}."
-      },
-      "toss": "Sample toss.",
-      "lane": "Sample lane.",
-      "order": "Sample order.",
-      "hush": {
-        "title": "Sample title.",
-        "sub": "Sample sub.",
-        "done": "Sample done.",
-        "doneSub": "Sample doneSub.",
-        "z": "Sample z.",
-        "up": "Sample up.",
-        "note": "Sample note.",
-        "bar": "Sample bar.",
-        "nap": "Sample nap.",
-        "who": "Sample who {a}.",
-        "you": "Sample you.",
-        "said": [
-          "Sample said.",
-          "Sample said."
-        ]
-      },
-      "turns": {
-        "again": "Sample again.",
-        "fair": "Sample fair.",
-        "any": "Sample any.",
-        "who": "Sample who {who}.",
-        "solo": [
-          "Sample solo.",
-          "Sample solo."
-        ]
-      },
-      "says": {
-        "again": [
-          "Sample again.",
-          "Sample again."
-        ],
-        "fair": [
-          "Sample fair.",
-          "Sample fair."
-        ],
-        "fine": [
-          "Sample fine.",
-          "Sample fine."
-        ],
-        "both": [
-          "Sample both.",
-          "Sample both."
-        ],
-        "left": [
-          "Sample left.",
-          "Sample left."
-        ]
-      },
-      "habits": {
-        "oso": "Sample oso.",
-        "juez": "Sample juez.",
-        "solo": "Sample solo."
-      },
-      "hints": {
-        "near": "Sample near.",
-        "share": "Sample share.",
-        "scales": "Sample scales.",
-        "hush": "Sample hush.",
-        "turns": [
-          "Sample turns.",
-          "Sample turns."
-        ]
-      }
-    },
-    "trophiesOf": {},
-    "drift": [
-      "Placeholder {who}."
-    ],
-    "thanks": [
-      "Placeholder.",
-      "Sample."
-    ],
-    "idle": {
-      "feather": "sample one",
-      "spark": "sample two",
-      "potion": "sample three"
-    },
-    "cry": {
-      "title": "Sample for {b}",
-      "how": "Sample help for {b}.",
-      "alone": "Sample help.",
-      "give": "Done",
-      "random": "Random",
-      "hint": "…",
-      "write": "Write",
-      "again": "Rewrite",
-      "own": "Write",
-      "over": "Sample",
-      "mine": "Sample, by {b}",
-      "kept": "Sample: kept from {b}",
-      "told": "Sample: {a} wrote something",
-      "picks": [
-        "Sample one!",
-        "Sample two!"
-      ]
-    },
-    "brb": {
-      "title": "Sample title",
-      "how": "Sample text for {b}",
-      "alone": "Sample text",
-      "since": "{t}",
-      "yours": "Sample text",
-      "award": [
-        "Sample award",
-        "{n}"
-      ],
-      "signs": [
-        {
-          "k": "dinner",
-          "icon": "star",
-          "text": "Sample",
-          "sign": "Sample sign",
-          "is": "{a} sample",
-          "back": "{a} sample {t}"
-        }
-      ]
-    },
-    "recall": {
-      "title": "Sample title",
-      "fight": "Sample {n}",
-      "safe": "Sample text",
-      "road": "Sample text",
-      "before": "Sample text",
-      "go": "Sample",
-      "health": "{a} of {b} left",
-      "choose": "Still open: {x}",
-      "move": "Still to go: {l}",
-      "theirs": "Now it's {b}",
-      "out": "Go on",
-      "last": "{b}: “{t}”"
-    },
-    "quote": {
-      "title": "Sample title",
-      "by": "{a}, to {foe}"
-    },
-    "bench": {
-      "title": "Bench",
-      "sub": "Two seats",
-      "log": "You sat down."
-    },
-    "wish": {
-      "title": "Wish",
-      "how": "It stays secret, also from {b}.",
-      "alone": "It stays secret.",
-      "hint": "Wish",
-      "give": "Send",
-      "random": "Random",
-      "made": "Done",
-      "told": "{a} wished",
-      "both": "Two wishes",
-      "end": "Wishes",
-      "picks": [
-        "One",
-        "Two",
-        "For {b}"
-      ]
-    }
-  },
-  "toys": {
-    "rockets": {
-      "lines": [
-        "Sample line."
-      ]
-    },
-    "bench": {
-      "lines": [
-        "Sample line."
-      ]
-    }
-  },
-  "fish": {
-    "early": [
-      "Too soon."
-    ],
-    "late": [
-      "Too late."
-    ],
-    "boots": [
-      "A boot.",
-      "Another boot."
-    ],
-    "places": [
-      [
-        {
-          "name": "Sample fish 1a",
-          "c": "#c8d8ec",
-          "k": "fish",
-          "min": 10,
-          "max": 40,
-          "w": 6,
-          "line": "A sample fish."
-        },
-        {
-          "name": "Sample fish 1b",
-          "c": "#c8d8ec",
-          "k": "fish",
-          "min": 60,
-          "max": 110,
-          "w": 2,
-          "line": "A sample fish."
-        },
-        {
-          "name": "Sample fish 1c",
-          "c": "#7fc4e0",
-          "k": "fish",
-          "min": 20,
-          "max": 60,
-          "w": 4,
-          "line": "Another sample fish."
-        }
-      ],
-      [
-        {
-          "name": "Sample fish 2a",
-          "c": "#c8d8ec",
-          "k": "fish",
-          "min": 10,
-          "max": 40,
-          "w": 6,
-          "line": "A sample fish."
-        },
-        {
-          "name": "Sample fish 2b",
-          "c": "#c8d8ec",
-          "k": "fish",
-          "min": 60,
-          "max": 110,
-          "w": 2,
-          "line": "A sample fish."
-        },
-        {
-          "name": "Sample fish 2c",
-          "c": "#7fc4e0",
-          "k": "fish",
-          "min": 20,
-          "max": 60,
-          "w": 4,
-          "line": "Another sample fish."
-        }
-      ],
-      [
-        {
-          "name": "Sample fish 3a",
-          "c": "#c8d8ec",
-          "k": "fish",
-          "min": 10,
-          "max": 40,
-          "w": 6,
-          "line": "A sample fish."
-        },
-        {
-          "name": "Sample fish 3b",
-          "c": "#c8d8ec",
-          "k": "fish",
-          "min": 60,
-          "max": 110,
-          "w": 2,
-          "line": "A sample fish."
-        },
-        {
-          "name": "Sample fish 3c",
-          "c": "#7fc4e0",
-          "k": "fish",
-          "min": 20,
-          "max": 60,
-          "w": 4,
-          "line": "Another sample fish."
-        }
-      ]
-    ]
-  },
-  "peddler": {
-    "name": "Peddler",
-    "look": {
-      "species": "nocthar",
-      "skin": 0,
-      "hair": 0,
-      "hairColor": 0,
-      "c1": 0,
-      "c2": 1
-    },
-    "prof": "picaro",
-    "lines": [
-      "Placeholder line."
-    ]
-  },
-  "statue": {
-    "name": "Statue of {who}",
-    "won": [
-      "{who} won.",
-      "{who} won."
-    ],
-    "lost": [
-      "{who}, {place}.",
-      "{who} lost.",
-      "{who}, {place}."
-    ],
-    "award": [
-      "“{award}”.",
-      "“{award}”!"
-    ]
-  },
-  "mercy": {
-    "title": "One more try",
-    "sub": "Sample line.",
-    "lines": [
-      {
-        "text": "{who} fell first."
-      }
-    ]
-  },
-  "back": {
-    "company": [],
-    "home": {
-      "talk0": {
-        "lost": [
-          "Placeholder line after a defeat."
-        ],
-        "won": [
-          "Placeholder line after a win."
-        ]
-      }
+      "oriana": {"lost": ["You’re up. Good. Eat something first. The end of the world has waited this long.", "The last one never came back at all. You two come back every time. It’s a terrible habit, don’t lose it."], "won": ["In pencil, this time too. I’ve heard how it ends. I’ve heard it four different ways.", "Somebody asked me which of you was the brave one. I said it depends on who’s telling it."]},
+      "quill": {"lost": ["You owe me a lantern. I’m not angry. I’ve written it down."], "won": ["Heroes pay the same as everybody. It’s a matter of principle, and of money."]},
+      "maro": {"lost": ["Your blade told me what happened. It left out the part where you dropped it."], "won": ["This one remembers how it ended. I can’t get it to talk about anything else."]},
+      "nana": {"lost": ["Sit down. Nobody gets far the first time. Or the second. By the third I usually have soup ready."], "won": ["I heard you got all the way up. Sit down anyway. Stairs are bad for the knees."]},
+      "nino": {"lost": ["Back already? The fish said you would be. I don’t trust that fish."], "won": ["I heard. Congratulations. Shh."]},
+      "eme": {"lost": ["Your beds are made. I had a feeling."], "won": ["You again! Your room’s ready. So is the argument about the bed by the window."]},
+      "tic": {"lost": ["You’re late. Or early. I’ve stopped judging."], "won": ["It struck eight the night you got there. First time in a month. I cried all over the gears."]},
+      "gato": {"lost": ["Meow. (It had already moved into your bed.)"], "won": ["Meow. (It wasn’t worried. It would like that on record.)"]},
+      "viaj": {"lost": ["I saw you go past. Later I heard you come down."], "won": ["They told me somebody got there before me. I said I hadn’t been trying."]},
+      "tomasa": {"lost": ["I kept your things for you. Then I sold them. It’s complicated."], "won": ["For the heroes of Snowmere, everything’s half price! It’s the same price as yesterday, but I’m smiling."]},
+      "bardo": {"lost": ["What did you do to it? No, don’t tell me. Give it here. Poor thing."], "won": ["I never fixed that dent you brought me. People come in just to see it."]},
+      "pipa": {"lost": ["I knew you’d be back. Gerald had his doubts.", "Did you see a sunrise? No? That’s fine. You can look again."], "won": ["You do the voices wrong when you tell it. Gerald does them better.", "When I’m older I’m going too. I just need somebody to argue with on the way."]}
     },
     "lost": [
       [
-        [
-          {
-            "text": "Placeholder: {a} and {b} are back."
-          }
-        ],
-        [
-          {
-            "text": "Placeholder: {b} and {a} are back."
-          }
-        ]
+        [{"text": "The snow had nearly covered your lantern when Pipa found it, and then she found the two of you."}, {"who": "Oriana", "text": "The forest, then. Nobody saw anything. I’ve told everyone that nobody saw anything."}, {"text": "Outside, the bell rings, and nothing lights up. It’s still Dawn’s Eve. It looks like it’s going to be Dawn’s Eve until somebody does something about it."}],
+        [{"text": "{a} wakes up first and pretends not to. {b} wakes up second and says it was the tree’s fault."}, {"who": "Oriana", "text": "It’s a forest. It’s going to be the tree’s fault for a while."}, {"text": "Your boots are by the stove, dry, side by side. Somebody has already laced them."}]
       ],
       [
-        [
-          {
-            "text": "Placeholder: {a} and {b} are back."
-          }
-        ],
-        [
-          {
-            "text": "Placeholder: {b} and {a} are back."
-          }
-        ]
+        [{"text": "You wake up in Snowmere, in the good beds. Someone carried you all the way up from the ruins, and it can’t have been easy, because you’re both missing a sock."}, {"who": "Oriana", "text": "The market says hello. The market also says you owe them for a lantern."}, {"text": "The bell rings again. Same night, same snow. But you know the way through the forest now, and the forest knows you."}],
+        [{"text": "“We nearly had it,” says {a}. “We had it,” says {b}. “And then we didn’t have it.”"}, {"who": "Oriana", "text": "That’s how my grandmother told all of her stories, and she lived to be ninety-six."}, {"text": "There’s soup. After the soup, there’s the end of the world. In that order, says Oriana."}]
       ],
       [
-        [
-          {
-            "text": "Placeholder: {a} and {b} are back."
-          }
-        ],
-        [
-          {
-            "text": "Placeholder: {b} and {a} are back."
-          }
-        ]
+        [{"text": "You reached the Rift. Nobody in Snowmere says so out loud, but every chair has moved a little closer to the door."}, {"who": "Oriana", "text": "I rubbed your names out and wrote them again. Same pencil. I pressed harder."}, {"text": "The night hasn’t moved an inch. You two have."}],
+        [{"text": "From down there, you saw it: Snowmere, very small, with one window lit. Somebody had left it on for you."}, {"who": "Oriana", "text": "It’s a waste of oil, and I’ll do it again tonight."}, {"text": "You know the way almost to the end now. Almost is the longest part."}]
       ]
     ],
     "won": {
-      "one": [
-        {
-          "text": "Placeholder: {a} tells the story to {b}."
-        }
-      ],
-      "two": [
-        {
-          "text": "Placeholder: {a} tells the story to {b}."
-        }
-      ]
-    },
-    "foe": {
-      "lines": [
-        "Placeholder."
-      ],
-      "purse": [
-        "Placeholder."
-      ],
-      "done": "Placeholder.",
-      "wears": [
-        "Sample line about {it}."
-      ],
-      "worn": [
-        "Placeholder."
-      ]
-    },
-    "word": {
-      "sample": "Placeholder about a set"
-    },
-    "again": [
-      {
-        "text": "Placeholder: the usual, way 1.",
-        "res": "Placeholder {a} and {b}.",
-        "fx": [
-          {
-            "k": "hp",
-            "v": 10
-          }
-        ]
-      },
-      {
-        "text": "Placeholder: the usual, way 2.",
-        "res": "Placeholder {a} and {b}.",
-        "fx": [
-          {
-            "k": "xp",
-            "v": 20
-          }
-        ]
-      },
-      {
-        "text": "Placeholder: the usual, way 3.",
-        "res": "Placeholder {a} and {b}.",
-        "fx": [
-          {
-            "k": "gold",
-            "v": 20
-          }
-        ]
-      },
-      {
-        "text": "Placeholder: the usual, way 4.",
-        "res": "Placeholder {a} and {b}.",
-        "fx": [
-          {
-            "k": "maxhp",
-            "v": 1
-          }
-        ]
-      },
-      {
-        "text": "Placeholder: the usual, way 5.",
-        "res": "Placeholder {a} and {b}.",
-        "fx": [
-          {
-            "k": "gear"
-          }
-        ]
-      }
-    ],
-    "rival": [
-      "Sample remark.",
-      "Sample remark."
-    ],
-    "you": {
-      "name": "Sample name {who}.",
-      "angry": [
-        "Sample angry.",
-        "Sample angry."
-      ],
-      "early": [
-        "Sample early.",
-        "Sample early."
-      ],
-      "facts": {
-        "award": [
-          "Sample award {x}.",
-          "Sample award {x} {b}."
-        ],
-        "by": [
-          "Sample by {x}.",
-          "Sample by {x}."
-        ],
-        "guilty": [
-          "Sample guilty.",
-          "Sample guilty."
-        ],
-        "back": [
-          "Sample back.",
-          "Sample back."
-        ]
-      },
-      "card": [
-        "Sample card.",
-        "Sample card."
-      ],
-      "lost": [
-        "Sample lost.",
-        "Sample lost."
-      ],
-      "won": [
-        "Sample won.",
-        "Sample won."
-      ],
-      "hiLost": [
-        "Sample hiLost.",
-        "Sample hiLost."
-      ],
-      "hiWon": [
-        "Sample hiWon.",
-        "Sample hiWon."
-      ],
-      "own": [
-        "Sample own.",
-        "Sample own."
-      ],
-      "other": [
-        "Sample other.",
-        "Sample other."
-      ],
-      "kept": "Sample kept {who} {it}.",
-      "yours": "Sample yours {it}.",
-      "none": "Sample none {who} {n}.",
-      "log": [
-        "Sample log.",
-        "Sample log."
-      ],
-      "cry": [
-        "Sample comeback."
-      ]
-    },
-    "stray": "{x}: placeholder",
-    "strays": [
-      "Placeholder."
-    ],
-    "same": [
-      [
-        {
-          "text": "Placeholder."
-        }
-      ],
-      [
-        {
-          "text": "Sample."
-        }
-      ]
-    ],
-    "pair": "Placeholder."
-  },
-  "dawn": {
-    "title": "Placeholder.",
-    "solo": "Placeholder.",
-    "both": "Placeholder.",
-    "hold": "Placeholder.",
-    "mine": "Placeholder {b}.",
-    "theirs": "Placeholder {b}.",
-    "skip": "Placeholder.",
-    "cheer": {
-      "talk0": "Placeholder."
-    },
-    "pipa": {
-      "encender": "Placeholder.",
-      "devolver": "Placeholder.",
-      "compartir": "Placeholder.",
-      "quedarse": "Placeholder."
+      "encender": [{"text": "“And every lantern lit at once,” says {a}, “and that’s how it went.” The fire has burned low. Half the village has fallen asleep where it sat."}, {"who": "Pipa", "text": "But what about the other city? The dark one?"}, {"text": "Nobody says anything for a moment. Then {b} puts another log on. “All right,” says {b}. “From the beginning. Properly, this time.”"}],
+      "devolver": [{"text": "“So we gave them all back,” says {b}, “and here it stayed night, and that was all right too.”"}, {"who": "Pipa", "text": "That’s a terrible ending. I liked it. Do another one."}, {"text": "“It was Dawn’s Eve,” {a} begins. “It’s always Dawn’s Eve,” says Pipa, and makes herself comfortable."}],
+      "compartir": [{"text": "“And that’s why the days are short in winter,” says {a}. It’s a good ending. It might be the good one."}, {"who": "Pipa", "text": "Again. But this time {b} is the brave one."}, {"text": "“I was the brave one,” says {b}. Nobody’s arguing about that. Well. One person is."}],
+      "quedarse": [{"text": "“And they’re still up there,” {b} finishes, “taking turns with the light.”"}, {"who": "Pipa", "text": "If they’re still up there, then who are you?"}, {"text": "It’s a fair question. {a} looks at {b}. {b} looks at the fire. “Let’s start over,” says {a}."}]
     }
   },
-  "areaAgain": [
-    [
-      [
-        {
-          "text": "Placeholder: back in area 1, opening 1."
-        }
-      ],
-      [
-        {
-          "text": "Placeholder: back in area 1, opening 2."
-        }
-      ]
-    ],
-    [
-      [
-        {
-          "text": "Placeholder: back in area 2, opening 1."
-        }
-      ],
-      [
-        {
-          "text": "Placeholder: back in area 2, opening 2."
-        }
-      ]
-    ],
-    [
-      [
-        {
-          "text": "Placeholder: back in area 3, opening 1."
-        }
-      ],
-      [
-        {
-          "text": "Placeholder: back in area 3, opening 2."
-        }
-      ]
-    ]
+  "lostLine": ["Connection lost. Digging you out of a snowdrift…", "Connection lost. Breathing on the frozen line…", "Connection lost. Asking a goat to get off the cable…", "Connection lost. Lighting it again…"],
+  "intro": [
+  {
+   "text": "Tonight is Dawn’s Eve. In Snowmere every family hangs a lantern, and when the bell rings, they all light up on their own."
+  },
+  {
+   "text": "Tonight the bell rang. Not a single one lit up."
+  },
+  {
+   "who": "Oriana",
+   "text": "Someone down there is putting out the Core. I won’t lie to you: the last lamplighter who went never came back."
+  },
+  {
+   "who": "Oriana",
+   "text": "But there are two of you. The others always went alone."
+  }
+ ],
+ "companions": [
+  {
+   "id": "nilo",
+   "name": "Nilo",
+   "prof": "guardian",
+   "species": "ferrano",
+   "pronoun": "el",
+   "tag": "A baker with an enormous shield.",
+   "bio": "Left the army for bread. Says both jobs are about getting up early and standing the heat.",
+   "look": {
+    "species": "ferrano",
+    "skin": 2,
+    "hair": 2,
+    "hairColor": 5,
+    "c1": 4,
+    "c2": 1
+   },
+   "talk": [
+    "I left dough rising back in the village. If we’re gone more than three days, it’ll be the dough that rescues us.",
+    "My sister carried the other shield. We fought back to back. Now my back is cold. That’s not a complaint, it’s a fact.",
+    "Last night I dreamed the bread came out right. Good dreams count as rest too."
+   ],
+   "camp": [
+    "Nilo takes out a loaf of stale bread, breaks it into exact shares and accepts no comments. He tells you about his sister, who is alive and very angry with him. He’s going to write to her.",
+    "Nilo has started the letter. It says “Dear Berta” and nothing else. He asks how you do it, the talking. Everybody answers at once, and he writes that down instead.",
+    "An answer has come. One line: “I still have the other shield. Idiot.” Nilo reads it four times, folds it up very small, and sleeps with his back to the fire for once, and not to a wall."
+   ]
+  },
+  {
+   "id": "sira",
+   "name": "Sira",
+   "prof": "arquero",
+   "species": "aeritho",
+   "pronoun": "ella",
+   "tag": "Always right.",
+   "bio": "Maps places that aren’t there anymore. Aims better when she’s annoyed, so she aims very well.",
+   "look": {
+    "species": "aeritho",
+    "skin": 0,
+    "hair": 4,
+    "hairColor": 3,
+    "c1": 2,
+    "c2": 3
+   },
+   "talk": [
+    "I mapped this place a year ago. There was a hill here. I don’t like it when hills leave without saying anything.",
+    "If anyone asks, today’s shot was on purpose.",
+    "I have eleven notebooks of cities that don’t exist. Someone has to remember where the bakery was."
+   ],
+   "camp": [
+    "Sira shows you a map of her hometown. It’s blank. “I drew it with my eyes closed,” she says, “to see what was left.” What’s left is her mother’s house, in one corner, perfect.",
+    "Sira has filled in a street. It goes from her mother’s house to the bakery. “I wasn’t sure about the bend,” she says, “so I wrote down the smell of bread on the corner. After that you can’t get lost.”",
+    "The map is nearly full. There’s a square, a well, and a few small figures around a campfire, just outside the walls. “You were never there,” she says. “I know. It looked empty.” Then she lets you name the street."
+   ]
+  },
+  {
+   "id": "bruma",
+   "name": "Bruma",
+   "prof": "sanador",
+   "species": "virelio",
+   "pronoun": "elle",
+   "tag": "Far too calm.",
+   "bio": "Treats the things nobody else wants to touch. Collects teeth, with permission.",
+   "look": {
+    "species": "virelio",
+    "skin": 3,
+    "hair": 3,
+    "hairColor": 4,
+    "c1": 5,
+    "c2": 6
+   },
+   "talk": [
+    "The trees here are scared. I told them you are too. That calmed them down.",
+    "I knew the lamplighter. She cured me of a fever when I was a seed. That’s why I came. I’m telling you now and not later.",
+    "Are you going to keep that tooth?"
+   ],
+   "camp": [
+    "Bruma admits to having recognized the lantern from the start. “It’s Aurelia’s. She isn’t bad. She’s doing a sum, and we don’t fit in it.” Bruma thanks you for letting them finish.",
+    "Bruma tells you what Aurelia was like before. She sang while she lit the lanterns, badly, and always the same verse, because she had forgotten the other one. “I’m trying to remember it,” Bruma says, “in case somebody has to give it back to her.”",
+    "Bruma remembers the second verse. It’s about a potato. Everybody was expecting something else. You learn it anyway, and by the time the fire burns down you can sing it in two parts, one of them wrong."
+   ]
+  },
+  {
+   "id": "tejo",
+   "name": "Tejo",
+   "prof": "alquimista",
+   "species": "nocthar",
+   "pronoun": "el",
+   "tag": "Still has eyebrows.",
+   "bio": "Expelled from three guilds, two of which no longer have a building.",
+   "look": {
+    "species": "nocthar",
+    "skin": 4,
+    "hair": 1,
+    "hairColor": 6,
+    "c1": 7,
+    "c2": 2
+   },
+   "talk": [
+    "It isn’t dangerous if you don’t shake it. I shook it. It isn’t dangerous anymore. I think.",
+    "We nocthar see the Rift with our eyes closed. It isn’t black. It’s like… when you turn off the light and you can still see the window.",
+    "I made you something for Christmas. I mean, for Dawn’s Eve. What do you call it here? Don’t open it near a fire."
+   ],
+   "camp": [
+    "Tejo confesses the first guild didn’t blow up by accident. They kept sunrises in jars, and he opened the windows. He’d never told anyone. He laughs for a good long while.",
+    "Tejo tells you what was in the last jar. It wasn’t a sunrise. It was somebody’s Tuesday. “Nobody ever came for it,” he says. “I let it out on a Thursday. That was the longest week of my life.”",
+    "Tejo has one jar left. It’s empty, and he carries it everywhere. He wants to open it at the very top, just for a moment, and close it again. “Not to keep,” he says. “To show my mother.”"
+   ]
+  },
+  {
+   "id": "gerald",
+   "name": "Gerald",
+   "prof": "hechicero",
+   "species": "silicario",
+   "pronoun": "el",
+   "what": "Snowman: doesn’t feel the cold. Doesn’t mention it either.",
+   "tag": "Pipa’s snowman. Very serious.",
+   "bio": "Pipa lent him to you. She wants him back in one piece, or at least in the same number of pieces.",
+   "look": {
+    "species": "silicario",
+    "skin": 0,
+    "hair": 0,
+    "hairColor": 7,
+    "c1": 0,
+    "c2": 1
+   },
+   "talk": [
+    "(He doesn’t say anything. He doesn’t blink either. You nod at each other.)",
+    "(Somebody gave him a second carrot. He’s holding it like a secret.)",
+    "(He puts a twig on your shoulder. It’s freezing. It helps.)"
+   ],
+   "camp": [
+    "Gerald sits as far from the fire as he can without being rude. Halfway through the night he takes a folded drawing out of his scarf: three figures holding hands. Two of them are you. Pipa drew it before you had even left.",
+    "Somebody asks Gerald, as a joke, whether he’s ever been afraid. He thinks about it until the fire is nearly out. Then he takes off his hat. There’s another hat underneath, a smaller one. Nobody knows what it means. It feels important.",
+    "You wake up tucked in. All of you. There are twig marks in the snow, going from one blanket to the next. Gerald is exactly where you left him. He’s one carrot short, there’s soup for breakfast, and he won’t discuss it."
+   ],
+   "art": "gerald",
+   "near": {
+    "snowman": "This one isn’t Gerald. It’s his cousin Keith. They don’t talk."
+   }
+  },
+  {
+   "id": "soup",
+   "name": "Soup",
+   "prof": "picaro",
+   "species": "aeritho",
+   "pronoun": "elle",
+   "what": "Cat: comes and goes as it likes.",
+   "tag": "The inn’s cat. Nobody asked it to come.",
+   "bio": "Has been on every expedition so far, and has come back from all of them. Would rather not talk about it.",
+   "look": {
+    "species": "aeritho",
+    "skin": 0,
+    "hair": 0,
+    "hairColor": 2,
+    "c1": 3,
+    "c2": 1
+   },
+   "talk": [
+    "Meow.",
+    "(Soup has brought you something. It’s better not to look too closely.)",
+    "Meow. (That one sounded a lot like your name.)"
+   ],
+   "camp": [
+    "Soup falls asleep across your legs, so nobody can move until morning. The others plan the watch in whispers. At some point in the night, for no reason at all, the cat starts to purr. Nobody says a word about it, not even at breakfast.",
+    "Soup comes back at midnight with a fish as long as itself, puts it down in the middle of the circle and looks at each of you in turn. It’s half cooked by the time somebody points out that the nearest water is two days away.",
+    "Soup spends the whole night sitting between you and the dark. Twice it makes a sound that you’ve never heard from a cat, and something out there changes its mind. In the morning it wants its breakfast, as if nothing had happened."
+   ],
+   "art": "cat",
+   "npc": "gato"
+  }
+ ],
+ "refuges": [
+  {
+   "npcs": [
+    {
+     "id": "oriana",
+     "name": "Oriana, the mayor",
+     "x": 7,
+     "y": 6,
+     "f": 1,
+     "role": "talk",
+     "look": {
+      "species": "aureliano",
+      "skin": 2,
+      "hair": 4,
+      "hairColor": 7,
+      "c1": 0,
+      "c2": 1
+     },
+     "prof": "sanador",
+     "lines": [
+      "We put up the tree anyway. Light or no light, the tree goes up.",
+      "When you head out, head out together. It’s this village’s only rule.",
+      "My grandmother used to say that before the lanterns, winter lasted the whole year. I thought she was exaggerating."
+     ]
+    },
+    {
+     "id": "tomasa",
+     "name": "Tomasa, the shop",
+     "x": 12,
+     "y": 4,
+     "f": 2,
+     "role": "shop",
+     "look": {
+      "species": "ferrano",
+      "skin": 1,
+      "hair": 2,
+      "hairColor": 2,
+      "c1": 3,
+      "c2": 1
+     },
+     "prof": "alquimista",
+     "lines": [
+      "Everything’s half price. It used to cost half as much, but still."
+     ]
+    },
+    {
+     "id": "bardo",
+     "name": "Lino, the blacksmith",
+     "x": 3,
+     "y": 9,
+     "f": 0,
+     "role": "smith",
+     "look": {
+      "species": "ferrano",
+      "skin": 3,
+      "hair": 0,
+      "hairColor": 0,
+      "c1": 7,
+      "c2": 4
+     },
+     "prof": "guardian",
+     "lines": [
+      "Give me that. No, not like that. Give it to me like you love it."
+     ]
+    },
+    {
+     "id": "pipa",
+     "name": "Pipa, age seven",
+     "x": 11,
+     "y": 9,
+     "f": 2,
+     "role": "talk",
+     "look": {
+      "species": "aureliano",
+      "skin": 1,
+      "hair": 3,
+      "hairColor": 4,
+      "c1": 2,
+      "c2": 0
+     },
+     "prof": "picaro",
+     "lines": [
+      "I made a snowman and gave him a name. He’s called Gerald. He’s very serious.",
+      "Are you two related? It shows. You argue with your faces.",
+      "If you see a sunrise down there, can you bring me a little one?"
+     ]
+    }
+   ]
+  },
+  {
+   "npcs": [
+    {
+     "id": "quill",
+     "name": "Quill, lantern seller",
+     "x": 6,
+     "y": 2,
+     "f": 1,
+     "role": "shop",
+     "look": {
+      "species": "nocthar",
+      "skin": 4,
+      "hair": 2,
+      "hairColor": 6,
+      "c1": 5,
+      "c2": 3
+     },
+     "prof": "picaro",
+     "lines": [
+      "The lanterns aren’t for sale. Everything else is. Well, the lanterns too."
+     ]
+    },
+    {
+     "id": "maro",
+     "name": "Maro, traveling forge",
+     "x": 9,
+     "y": 2,
+     "f": 1,
+     "role": "smith",
+     "look": {
+      "species": "silicario",
+      "skin": 2,
+      "hair": 1,
+      "hairColor": 3,
+      "c1": 4,
+      "c2": 6
+     },
+     "prof": "guardian",
+     "lines": [
+      "I don’t improve weapons. I remind them what they wanted to be."
+     ]
+    },
+    {
+     "id": "nana",
+     "name": "Nana Ulu",
+     "x": 2,
+     "y": 6,
+     "f": 0,
+     "role": "talk",
+     "look": {
+      "species": "virelio",
+      "skin": 3,
+      "hair": 4,
+      "hairColor": 7,
+      "c1": 6,
+      "c2": 2
+     },
+     "prof": "sanador",
+     "lines": [
+      "Sit down. You can’t wear out a fire by looking at it.",
+      "This market wasn’t here before. It got lost, and we decided to get lost with it.",
+      "The lamplighter came by a moon ago. She bought every lantern we had. She overpaid."
+     ]
+    },
+    {
+     "id": "nino",
+     "name": "Ferrin, fishing",
+     "x": 7,
+     "y": 5,
+     "f": 3,
+     "role": "talk",
+     "look": {
+      "species": "aeritho",
+      "skin": 0,
+      "hair": 1,
+      "hairColor": 1,
+      "c1": 1,
+      "c2": 3
+     },
+     "prof": "arquero",
+     "lines": [
+      "Three hours now. There are no fish. There’s no rush either.",
+      "Yesterday I caught a boot from another world. It fits."
+     ]
+    }
+   ],
+   "extra": {
+    "caravana": {
+     "id": "abuela",
+     "name": "The wagon grandmother",
+     "x": 10,
+     "y": 6,
+     "f": 2,
+     "role": "gift",
+     "item": "pluma",
+     "look": {
+      "species": "aureliano",
+      "skin": 3,
+      "hair": 4,
+      "hairColor": 7,
+      "c1": 3,
+      "c2": 5
+     },
+     "prof": "sanador",
+     "lines": [
+      "Look who it is! Nobody’s coughing anymore. Here, this was my husband’s. He won’t miss it. He’s right over there, asleep."
+     ]
+    }
+   }
+  },
+  {
+   "npcs": [
+    {
+     "id": "eme",
+     "name": "Eme, the innkeeper",
+     "x": 5,
+     "y": 1,
+     "f": 1,
+     "role": "shop",
+     "look": {
+      "species": "aureliano",
+      "skin": 4,
+      "hair": 3,
+      "hairColor": 0,
+      "c1": 0,
+      "c2": 6
+     },
+     "prof": "alquimista",
+     "lines": [
+      "A room, dinner and breakfast. I can’t promise the breakfast, what with the sunrise situation."
+     ]
+    },
+    {
+     "id": "tic",
+     "name": "Tic, the clockmaker",
+     "x": 7,
+     "y": 3,
+     "f": 2,
+     "role": "smith",
+     "look": {
+      "species": "silicario",
+      "skin": 0,
+      "hair": 2,
+      "hairColor": 7,
+      "c1": 5,
+      "c2": 1
+     },
+     "prof": "cronoguardian",
+     "lines": [
+      "It’s been seven in the evening here for a month. It’s an excellent hour."
+     ]
+    },
+    {
+     "id": "gato",
+     "name": "The inn’s cat",
+     "x": 4,
+     "y": 2,
+     "f": 1,
+     "role": "talk",
+     "sprite": "cat",
+     "lines": [
+      "Meow.",
+      "(It lies down on your map. This is where it lives now.)",
+      "Meow, but it means something else this time."
+     ]
+    },
+    {
+     "id": "viaj",
+     "name": "A tired traveler",
+     "x": 2,
+     "y": 5,
+     "f": 0,
+     "role": "talk",
+     "look": {
+      "species": "nocthar",
+      "skin": 2,
+      "hair": 3,
+      "hairColor": 2,
+      "c1": 4,
+      "c2": 7
+     },
+     "prof": "hechicero",
+     "lines": [
+      "From here on, the road isn’t broken. There’s just more than one of it.",
+      "If you reach the lighthouse, don’t think it’s dark because she wants it that way. It’s dark because she has nothing left."
+     ]
+    }
+   ],
+   "extra": {
+    "refugiados": {
+     "id": "nena",
+     "name": "The girl from the other city",
+     "x": 8,
+     "y": 6,
+     "f": 2,
+     "role": "gift",
+     "item": "pocion_g",
+     "look": {
+      "species": "aeritho",
+      "skin": 1,
+      "hair": 3,
+      "hairColor": 6,
+      "c1": 2,
+      "c2": 3
+     },
+     "prof": "picaro",
+     "lines": [
+      "The market people brought us. There are windows here. I saved you my dessert, because you’re going over there."
+     ]
+    }
+   }
+  }
+ ],
+ "areas": [
+  "Ember Woods",
+  "Quartz Ruins",
+  "The Rift"
+ ],
+ "areaAgain": [[[{"text": "The path knows your boots by now. The forest has moved two trees and hopes you won’t notice."}], [{"text": "Somebody has tied a ribbon to the first branch so you can find the way back. It’s Pipa’s. She isn’t supposed to know where this is."}]], [[{"text": "The city of glass is exactly where you left it, which is more than the city can say."}], [{"text": "Your footprints from last time are still in the dust. There’s a third set next to them, very small, going the other way."}]], [[{"text": "The cup is still hot. Somebody has put a second one next to it."}], [{"text": "The pieces have moved. One of them is a kitchen now. There’s a note on the door: BACK SOON."}]]],
+ "areaIntro": [
+  [
+   {
+    "text": "The forest glows too much. The plants grow downward, as if they were looking for something."
+   }
+  ],
+  [
+   {
+    "text": "There was a city of glass here. The light still comes in through windows that no longer have a wall."
+   }
+  ],
+  [
+   {
+    "text": "Pieces of places that have never met, floating very close together. Someone poured a cup and left it. It’s still hot."
+   }
   ]
+ ],
+ "bosses": {
+  "ciervo": {
+   "again": {"won": [[{"text": "The antlers come up out of the moss, counting you. One. Two. It sighs, and the whole forest sighs with it."}, {"text": "There’s a flower growing on the scar you left last time. It’s being very careful with it."}], [{"text": "It hears you coming and doesn’t get up. Then it sees the lantern, and it gets up."}]], "lost": [[{"text": "The antlers are already up. There’s a scrap of {b}’s scarf on one of them. It has kept it tidy."}], [{"text": "It looks at you for a long time. You can see it thinking: these again?"}]], "bye": [[{"text": "It lies down where it lay down last time. The moss has kept the shape. The small lantern rolls over to you by itself."}], [{"text": "The stag puts its head on the ground, and for a moment it looks like it’s laughing. The lantern’s still warm."}]]},
+   "intro": [
+    {
+     "text": "The ground is breathing. Between the trees rise antlers as wide as a house, full of fireflies."
+    },
+    {
+     "text": "It doesn’t look at you with anger. It looks at you the way you’d look at someone stepping on a grave."
+    }
+   ],
+   "phase2": "Astaluz’s antlers burst into bloom",
+   "last": "Every firefly in the forest wakes up at once",
+   "win": [
+    {
+     "text": "The stag folds its legs. A small lantern falls from its antlers, still warm. That’s what it was guarding."
+    },
+    {
+     "text": "On the base, a name scratched with a knife: Aurelia."
+    }
+   ]
+  },
+  "custodio": {
+   "again": {"won": [[{"who": "Prism", "text": "IDENTIFY YOURSELVES. …NO. DO NOT. I REMEMBER."}, {"who": "Prism", "text": "I HAVE BEEN PUT BACK TOGETHER SINCE THEN. ONE PIECE IS MISSING. WHICH OF YOU HAS IT?"}], [{"who": "Prism", "text": "YOU AGAIN. I HAD PREPARED A QUESTION THAT YOU COULD NOT ANSWER."}, {"who": "Prism", "text": "I HAVE FORGOTTEN IT."}]], "lost": [[{"who": "Prism", "text": "WELCOME BACK. YOU ARE STANDING WHERE {a} FELL."}, {"who": "Prism", "text": "I HAVE POLISHED THE FLOOR SINCE."}], [{"who": "Prism", "text": "YOUR LAST VISIT WAS BRIEF. I HAVE LEFT THE DOOR OPEN TO SAVE TIME."}]], "bye": [[{"who": "Prism", "text": "FINAL ENTRY, AGAIN: THEY WERE LESS POLITE THIS TIME. I LIKED THEM MORE."}], [{"who": "Prism", "text": "FINAL ENTRY: NEXT TIME, KNOCK."}]]},
+   "intro": [
+    {
+     "who": "Prism",
+     "text": "IDENTIFY YOURSELVES. DO YOU BRING LIGHT, OR HAVE YOU COME TO TAKE IT?"
+    },
+    {
+     "who": "Prism",
+     "text": "IT DOES NOT MATTER. THE ANSWER WAS ALWAYS THE SAME."
+    }
+   ],
+   "phase2": "The Custodian splits down the middle",
+   "last": "The Custodian has run out of corridors",
+   "win": [
+    {
+     "who": "Prism",
+     "text": "FINAL ENTRY: SHE ASKED WHERE THE SUNRISES CAME FROM. I TOLD HER."
+    },
+    {
+     "who": "Prism",
+     "text": "…I SHOULD NOT HAVE TOLD HER LIKE THAT."
+    }
+   ]
+  },
+  "oso": {"again": {"won": [[{"who": "Umber", "text": "You two! You said you’d wake me up. I’ve been lying here with one eye open. Do you know how tired that eye is?"}], [{"text": "The nightcap has a new pompom. The bear under it hasn’t slept since you left."}, {"who": "Umber", "text": "Don’t say goodnight. Don’t you dare say goodnight."}]], "lost": [[{"who": "Umber", "text": "Oh, it’s you. You were very soft last time. I nearly fell asleep."}], [{"text": "It’s using {b}’s blanket as a pillow. It isn’t helping."}]], "bye": [[{"text": "Down it goes, nose first. This time it left a note on the nearest tree: WAKE ME. PLEASE. THE BEAR."}], [{"who": "Umber", "text": "Five more minutes…"}, {"text": "You tuck the blanket in. One of you hums. You will both deny it."}]]}, "intro": [{"text": "Every beehive in the wood has been licked clean. Something huge is walking in circles in a nightcap, very slowly, so as not to fall asleep."}, {"who": "Umber", "text": "Somebody always tells me when it’s morning. Nobody has come. So I can’t lie down, can I? What if I missed it?"}], "phase2": "Umber can hardly stand up", "last": "If Umber doesn’t sleep, nobody sleeps", "win": [{"text": "The bear sits down. Then it lies down. It’s snoring before its nose touches the moss. There’s a small lantern under the nightcap, still warm."}, {"text": "Somebody will have to come back and wake it up when there’s a morning. You look at each other. “Not me,” you both say, at exactly the same time."}]},
+  "juez": {"again": {"won": [[{"who": "Evenhand", "text": "The chairs are where you left them. So are the names you carved on them. Yes, I saw that."}], [{"who": "Evenhand", "text": "Not you two. I had just sat down."}]], "lost": [[{"who": "Evenhand", "text": "Back already? Good. Have we thought about what we did?"}, {"who": "Evenhand", "text": "And this time {b} goes first."}], [{"who": "Evenhand", "text": "Last time {a} went first. So today it’s {b}. I write these things down."}]], "bye": [[{"who": "Evenhand", "text": "Better than last time. I’m not angry. I’m not even disappointed."}, {"text": "One of the little chairs is missing. It’s never mentioned again."}], [{"who": "Evenhand", "text": "Fine. You can both go first."}]]}, "intro": [{"text": "In the hall where all the corridors meet, somebody has set out two very small chairs, facing the wall."}, {"who": "Evenhand", "text": "I don’t care who started it."}, {"who": "Evenhand", "text": "You will take turns, you will share, and nobody leaves this room until it’s fair."}], "phase2": "Evenhand is counting to three", "last": "Evenhand has reached two and a half", "win": [{"text": "The scales swing, and swing, and stop. For the first time in years both sides weigh the same."}, {"who": "Evenhand", "text": "There. Was that so hard?"}, {"who": "Evenhand", "text": "She used to sit in that chair, you know. The lamplighter. Always wanted more light than her share. Always for somebody else."}]},
+  "farolera": {
+   "again": {"won": [[{"text": "She’s still cleaning the lanterns. There are more of them than last time."}, {"who": "Aurelia", "text": "It went dark again, whatever you did with it. It always does. Sit down a minute. No? You never do."}], [{"who": "Aurelia", "text": "I dreamed about the two of you. You were arguing about who was carrying the soup."}, {"who": "Aurelia", "text": "I’d let you past, if letting people past had ever helped anybody."}]], "lost": [[{"who": "Aurelia", "text": "You came back up. All those stairs."}, {"who": "Aurelia", "text": "I put your things by the door. I wasn’t sure if I should."}], [{"who": "Aurelia", "text": "{a}. {b}. I learned your names. I thought somebody should."}]], "bye": [[{"who": "Aurelia", "text": "…You’ve gotten better at this. I haven’t. That’s all it is."}, {"text": "The Core rolls across the floor and stops between the two of you, as if it had learned where to go."}], [{"who": "Aurelia", "text": "Careful with the third step on the way down. It’s loose. It’s been loose for a hundred years."}, {"text": "The Core beats on the floor, small and golden. You both reach for it at once."}]]},
+   "intro": [
+    {
+     "text": "At the top of the lighthouse a woman sits among a thousand dark lanterns. She’s cleaning them one by one."
+    },
+    {
+     "who": "Aurelia",
+     "text": "I lit these for three hundred winters. Do you know what with? With other people’s mornings. Every time the sun rose here, somewhere it didn’t."
+    },
+    {
+     "who": "Aurelia",
+     "text": "I’m giving them back. All of them. I’m sorry it falls to you to be standing in the way."
+    }
+   ],
+   "phase2": "Aurelia opens the last lantern",
+   "last": "One sunrise left",
+   "win": [
+    {
+     "who": "Aurelia",
+     "text": "…They’re so heavy, you know? Sunrises. Nobody ever imagines them heavy."
+    },
+    {
+     "text": "The Core beats at the center of the lighthouse, small and golden. It fits in two hands. Preferably, two people’s."
+    }
+   ]
+  }
+ },
+ "final": {
+  "wait": "There’s time for one sentence.",
+  "last": {
+   "pelear": ["“Last time you said there was nothing to talk about,” says Aurelia. “I’ve thought of something.” She doesn’t say what."],
+   "hablar": ["“Last time you told me I could stop,” says Aurelia. “I’ve been practicing. Watch.” She puts down the rag. She picks it up again."],
+   "mostrar": ["“Last time you told me about the ones who kept their lights on,” says Aurelia. “I’ve learned their names. Ask me any of them.”"],
+   "comprar": ["“Last time you tried to buy it,” says Aurelia. “I’ve looked up what it’s worth. You were very rude.” She seems to be enjoying this."],
+   "both": ["“Don’t tell me,” says Aurelia. “I know. I’ve been rehearsing too.”", "“All together?” asks Aurelia, before you’ve opened your mouths.", "Aurelia counts to three on her fingers, without a word."]
+  },
+  "both": {"text": "“You know what we’re going to say.” Both of you, at once.", "alone": "“You know what I’m going to say.”", "res": ["She does know. She says it with you, all of it, and for a moment it’s nearly funny.", "“At the same time, then,” says Aurelia, and rolls up her sleeves.", "You say it so well together that she asks how long you’ve been rehearsing."]},
+  "title": "Before the fight",
+  "text": "Aurelia sets her rag down on the table and waits. There’s time for one sentence.",
+  "options": [
+   {
+    "id": "pelear",
+    "text": "“There’s nothing to talk about.”",
+    "res": "Aurelia nods. “I understand that too.”"
+   },
+   {
+    "id": "hablar",
+    "text": "“You can stop now. You don’t have to carry it alone.”",
+    "need": {
+     "pista": 3
+    },
+    "hint": "Not yet. Ask more people about the lamplighter",
+    "res": "Her voice cracks. “I don’t know how to do that.” She fights, but her hands are shaking."
+   },
+   {
+    "id": "mostrar",
+    "text": "Show her the people who kept their own lights on.",
+    "need": {
+     "bondad": 4
+    },
+    "hint": "Not yet. Help more people on the way",
+    "res": "You tell her about the wagons, the market, the ones who made room. Aurelia looks at the lanterns and, for the first time, hesitates."
+   },
+   {
+    "id": "comprar",
+    "text": "Offer to buy it. You’ve picked up a few things on the way.",
+    "need": {
+     "ambicion": 3
+    },
+    "hint": "You haven’t been nearly greedy enough for this one",
+    "res": "She looks at the bag. She looks at you. It takes her a moment to remember how laughing goes, and by then her guard is down."
+   }
+  ]
+ },
+ "ending": {
+  "title": "The Core of Dawn",
+  "text": "You get to decide what happens to the light. Aurelia, sitting on the floor, won’t stop you.",
+  "options": [
+   {
+    "id": "encender",
+    "text": "Light up Snowmere."
+   },
+   {
+    "id": "devolver",
+    "text": "Give the sunrises back."
+   },
+   {
+    "id": "compartir",
+    "text": "Share the light with everyone.",
+    "need": {
+     "pista": 4
+    },
+    "hint": "Too many questions left. Someone in the refuges knew the lamplighter"
+   },
+   {
+    "id": "quedarse",
+    "text": "Take the lantern. Someone has to look after it.",
+    "need": {
+     "hermandad": 4
+    },
+    "hint": "Not yet. It takes more stories by the fire, and agreeing more often"
+   }
+  ]
+ },
+ "dawn": {
+  "title": "Snowmere, that same night",
+  "solo": "It’s dark, and everybody has gone to bed. There’s one light left, and you’re the one holding it.",
+  "both": "It’s dark, and everybody has gone to bed. There’s one light left, and it takes the two of you to hold it up.",
+  "hold": "Press and hold",
+  "mine": "Don’t let go. {b} is on the way.",
+  "theirs": "{b} is holding it. Now you!",
+  "skip": "Leave it on the table and go on",
+  "pipa": {"encender": "GERALD! GERALD, WAKE UP!", "devolver": "It’s still dark! Nobody can send me to bed!", "compartir": "It’s a little one! I ASKED for a little one!", "quedarse": "There’s somebody up there! They’re waving! They’re arguing!"},
+  "cheer": {
+   "oriana": "I left the tree up. I told you all.",
+   "tomasa": "Everything’s free! …Until breakfast.",
+   "bardo": "I’m not crying. It’s the forge."
+  }
+ },
+ "endings": {
+  "encender": {
+   "title": "The village alight",
+   "text": "Every lantern in Snowmere lights at once, and somebody shouts for joy. Pipa runs to wake up Gerald. Nobody asks. But you know, and that night, from the bridge, you search the sky for the city that was left in the dark. The sunrise is beautiful."
+  },
+  "devolver": {
+   "title": "The long night",
+   "text": "One by one, the sunrises go home. In Snowmere the sun doesn’t come up. So Oriana brings out a candle, and Nilo lights the oven, and Lino the forge. It’s a different light: smaller, more stubborn, their own. In a thousand places you’ll never see, it’s morning today."
+  },
+  "compartir": {
+   "title": "Shorter days",
+   "text": "You break the Core in two and let it go. There’s enough light for everyone, just barely. That’s why winters now have short days, and that’s why people get together, light whatever they have and eat dinner with the ones they love. They say the custom was started by a pair of siblings. Aurelia set the table."
+  },
+  "quedarse": {
+   "title": "The new lamplighters",
+   "text": "Aurelia teaches you to light the first one. It takes a while to get right. When she finally walks down the stairs she walks lightly, and she doesn’t look back. Down below, the village tells the story of the two who keep the lighthouse and argue all day about whose turn it is. The light has never gone out."
+  }
+ },
+ "night": {
+  "card": {"title": "The notes on the door", "offer": "Three notes on the door", "theirs": "{a} left you a note", "read": "It says what kind of night it should be. And what you’re wearing.", "how": "Somebody has pinned three notes to the inn’s door. Each one says what kind of night it will be, and what’s in it for you. If it goes wrong, the note stays up.", "none": "An ordinary night", "far": ["Beat the first guardian", "Beat the second guardian", "See the night through"], "hat": "You can both wear it. It’s in your gear.", "home": "It’s waiting for you in Snowmere.", "echo": "Just as the note said.", "lost": "The note is still on the door.", "talk": "Change what people talk about", "other": "Other notes", "from": "From {a}", "wears": {"ears": "rabbit ears", "moustache": "a mustache", "beard": "a beard down to the belt", "snowman": "a snowman for a head"}, "wear": "{b} wears {x} until that guardian falls.", "write": "Leave {b} a note on the door", "written": "Your note is on the door", "wrote": "{a} has left a note on the door. For you.", "ask": "Pick what tomorrow looks like for {b}. It takes the place of one of the notes on the door, and it’s still worth its prize."},
+  "race": {"won": "{a} brought down {x} and {b} {y}. +{g} gold, and the ears go to {b}.", "tie": "{n} each. The ears stay where they are."},
+  "plain": "A night like any other. Oriana has checked twice.",
+  "doors": "Enemies enter by the two glowing tiles when the turn ends. Stand on one to block it. Block both and defeat everyone to win.", "heard": {"title": "Somebody heard you", "sub": "Two more enemies next turn. Stand on a glowing tile to block it.", "held": ["Nobody gets past {a}.", "{a} was in the way. On purpose.", "Somebody knocked. {a} didn’t open."]},
+  "bet": {"title": "How many hours will you last?", "rules": "Your secret until the end. Whoever is further off goes out in a mustache next time.", "opts": [{"name": "An hour or two", "desc": "You know yourselves."}, {"name": "Three or four", "desc": "You had cookies."}, {"name": "Five or more", "desc": "You always say that."}], "said": ["an hour or two", "three or four", "five or more"], "same": ["You both said {x}. It was {n}. You’ve known each other for too long.", "You both said {x}. It was {n}. Wrong together, which is almost as nice."], "loss": "{a} said {x}. {b} said {y}. It was {n}, so {b} owes the village a mustache.", "tie": "{a} said {x}. {b} said {y}. It was {n}. Nobody wins, nobody has to wear anything.", "worn": ["Don’t say anything.", "I look like a very small pirate.", "The bet didn’t say for how long."]},
+  "post": {"go": "A letter for tomorrow", "done": "Your letter is with Pipa", "how": "Pipa keeps it until the next time you set out. {b} won’t see it before then.", "alone": "Pipa keeps it until the next time you set out.", "hint": "Dear {b}…", "picks": ["Next time, I go first.", "You owe me a rescue.", "It was fun. Don’t tell anyone I said so.", "Bring snacks."], "who": "Pipa", "give": "Give it to Pipa", "brought": ["Wait! Letters! I’ve had them in my hat since last night.", "I didn’t read them. I read a bit of them.", "Mail! It’s a little bit damp. It’s been snowing."], "from": "To {b}, from {a}: “{t}”", "self": "To {a}, from {a}: “{t}”"},
+  "late": ["Nobody has ever been out this late.", "Oriana has started a new page for this."]
+ },
+ "more": {"go": "Stay out longer", "split": {"want": "{a} wants to stay out. {b} wants a new night.", "go": "Let a snowball decide", "wait": "{b} has to agree to the snowball", "agree": "{b} says: let a snowball decide", "won": "{a} throws first and hits {b} right in the hat. {a} decides!"}, "how": "The win is already yours. Same people, same gear: see how many hours you last.", "told": "New: you can stay out after a win, for as long as you last", "intro": [{"text": "You’ve done what you came for. The lantern in your hand should have gone out by now. It hasn’t."}, {"who": "Oriana", "text": "I’ve counted the hours of this night. Then I counted them again. There are more of them than there should be."}, {"who": "Oriana", "text": "Nobody has ever walked to the end of it. Nobody has ever been this silly, {a}."}, {"text": "{b} is already looking at the road."}], "hour": ["The clock in the square has stopped trying.", "Somebody has put the kettle on again.", "The stars have moved over to make room.", "It should be morning. Nobody mentions it.", "The snow is falling upwards, a little.", "You’ve been awake for so long that it’s funny."], "toll": {"title": "The night wants something", "text": ["Every hour has its price.", "It isn’t cruel. It’s only bored.", "It holds out both hands."], "empty": "It has already taken everything it could think of.", "free": "There’s nothing left that it could ask you for.", "stake": "{n} echoes if you make it, {h} if you don’t", "lure": "And there’s something out there in the snow: {x}."}, "home": {"go": "Go home", "tag": "+{n} echoes", "note": "With everything the night owes you by now.", "carry": "With everything the night owes you, and what you found in the snow. If you fall out there, that stays behind.", "left": "You left something out there: {x}. There’s a new note about it on the door", "owed": "The night owes you {n} echoes by now. Walk home before it gets you, and they’re yours.", "title": "Home, and the lights still on", "ends": ["You walk back through the snow with your pockets ringing. Oriana has left the door open. She pretends she was up anyway.", "{a} says that’s enough for one night. {b} says one more. {a} already has their boots off.", "Pipa is asleep on the stairs, with a list of questions. The first one is: did you win? The second one is: did you bring me anything?", "“Already?” says the night, and looks at its empty hands. {n}. It was going so well."]}, "boss": [[{"who": "Aurelia", "text": "You again. Don’t look at me like that. You decided about the light. This is about the hour."}], [{"who": "Aurelia", "text": "I was about to go home. Then I saw the two of you still walking, and I thought: why should they have all the fun?"}]], "once": "One extra hour", "many": "{n} extra hours", "ends": ["Oriana writes it on the wall of the square, next to the clock: {n}. “Nobody is going to believe you,” she says, and underlines it.", "Pipa wants to know how far you got. “{n},” you say. “Out of how many?” Nobody knows.", "The night won in the end. It had slept all day.", "You walk back with your boots full of night. {b} says it was {a}’s idea. {a} says it was a good one."]},
+ "defeat": [
+  "Snow falls on two dark lanterns. In Snowmere, someone leaves the door unlocked, just in case.",
+  "You didn’t make it. But you got farther than anyone, and now the way is known.",
+  "Oriana writes your names down in pencil. “In pencil,” she insists, “because they’re coming back.”"
+ ],
+ "toys": {
+    "sled": {"lines": ["Two seats. Nobody has ever agreed about who sits in front.", "It’s pointing downhill. It’s always pointing downhill.", "There’s a tooth in the snow. It isn’t mine.", "Last time we stopped against the baker’s.", "The brake is you."]},
+    "gramophone": {"lines": ["It skips at the best part.", "The whole square hums the bit that’s missing.", "Somebody has written “no more waltzes” on the sleeve.", "One more song. You can stand on my feet.", "Oriana says she isn’t dancing. Oriana is dancing."]},
+    "snowcat": {"lines": ["It wasn’t looking this way a minute ago.", "There’s a dish of milk in front of it. Somebody believes.", "I didn’t make it. Did you make it?", "It’s better behaved than the real one.", "Somebody has knocked a cup off the wall, right next to it."]},
+    "telescope": {"lines": ["You can see tomorrow from here. It’s a bit blurry.", "That one moved. Did you see it? That one.", "Make a wish. No, don’t tell me.", "It’s pointing at a window. Somebody is waving.", "If you turn it around, everything is far away and nothing is your fault."]},
+    "balloon": {"lines": ["It keeps pulling. It has somewhere to be.", "The basket fits two, if they like each other.", "It goes where the wind goes. Tonight the wind is taking a nap.", "Pipa has asked again. The answer is still “when you’re taller”.", "Don’t touch the knot. Which knot? THAT knot."]},
+    "rockets": {"lines": ["Everybody back. No, further.", "It says “do not hold”. You were holding it.", "That one was mine.", "Oriana is counting the ones that are left.", "One more. Just one more.", "Whoever sees it land has to say so."]},
+  "xmas": {
+   "lines": [
+    "It smells like every December at once.",
+    "Whoever hung that star had to stand on somebody’s shoulders.",
+    "One of the ornaments is a tiny you. Better not to ask.",
+    "If you stand still long enough, the lights blink in time with your breathing."
+   ]
+  },
+  "snowman": {
+   "lines": [
+    "Gerald. We meet again.",
+    "He’s not saying anything. Very serious, just like she said.",
+    "I moved his scarf a little. He noticed.",
+    "I think he blinked."
+   ]
+  },
+  "gifts": {
+   "item": "galleta",
+   "found": "There was one with your name on it",
+   "lines": [
+    "This one has my name on it. This one, and only this one.",
+    "It rattles. It’s a boring one or a wonderful one.",
+    "No peeking. Someone tied that bow with a lot of patience.",
+    "Soft. Socks. It’s always socks."
+   ]
+  },
+  "well": {
+   "cost": 1,
+   "lines": [
+    "One coin, one wish. I’m not telling.",
+    "It took a long time to hit the water.",
+    "Something down there said thank you.",
+    "I wished for a sunrise. Just in case."
+   ]
+  },
+  "bench": {
+   "lines": [
+    "Five minutes. Just five.",
+    "There’s room for two."
+   ]
+  },
+  "table": {
+   "lines": [
+    "Someone left two mugs. One is still warm.",
+    "There’s a card game here, half finished. Nobody was winning."
+   ]
+  },
+  "bed": {
+   "lines": [
+    "Tempting. Very tempting.",
+    "The pillow still has the shape of someone’s dream."
+   ]
+  },
+  "lantern": {
+   "lines": [
+    "Cold glass. It used to be warm all night long.",
+    "It’s dark, but it hums a little if you listen."
+   ]
+  },
+  "shelf": {
+   "lines": [
+    "“How to Wake the Sun, volume two.” Volume one is missing.",
+    "Somebody pressed a snowflake between these pages. It hasn’t melted."
+   ]
+  },
+  "tent": {
+   "lines": [
+    "Somebody is snoring in there. In tune.",
+    "I knocked. It’s a tent. Nobody knew what to do."
+   ]
+  },
+  "cart": {
+   "lines": [
+    "The wheel squeaks a song I almost know.",
+    "It’s parked. It has always been parked."
+   ]
+  },
+  "house": {
+   "lines": [
+    "You can smell cinnamon through the door.",
+    "There’s a light on. Someone is waiting up.",
+    "Through the window: two chairs, one blanket, one argument about the blanket."
+   ]
+  }
+ },
+ "fish": {
+  "early": [
+   "Too soon. Whatever it was, it’s laughing.",
+   "That was a leaf.",
+   "Patience. It’s the only bait that works."
+  ],
+  "late": [
+   "It ate the bait and left.",
+   "Gone. It took its time, too.",
+   "Something down there says thanks for dinner."
+  ],
+  "boots": [
+   "An old boot. Left foot.",
+   "Another boot. Right foot! It’s a pair.",
+   "A third boot. That raises questions.",
+   "A boot. Of course."
+  ],
+  "places": [
+   [
+    {
+     "name": "Silverfin",
+     "c": "#c8d8ec",
+     "k": "fish",
+     "min": 10,
+     "max": 30,
+     "w": 6,
+     "line": "Small, but it had opinions."
+    },
+    {
+     "name": "Lantern carp",
+     "c": "#ffb84a",
+     "k": "fish",
+     "min": 22,
+     "max": 52,
+     "w": 5,
+     "line": "It glows a bit. It’s embarrassed about it."
+    },
+    {
+     "name": "Frost pike",
+     "c": "#7fc4e0",
+     "k": "pike",
+     "min": 36,
+     "max": 78,
+     "w": 3,
+     "line": "All teeth and no manners."
+    },
+    {
+     "name": "The Old Mayor",
+     "c": "#8a7a5a",
+     "k": "pike",
+     "min": 92,
+     "max": 131,
+     "w": 1,
+     "line": "Everybody in Snowmere has a story about this one."
+    }
+   ],
+   [
+    {
+     "name": "Mooneye",
+     "c": "#d8d0f0",
+     "k": "fish",
+     "min": 14,
+     "max": 34,
+     "w": 6,
+     "line": "It won’t stop staring."
+    },
+    {
+     "name": "Quartz perch",
+     "c": "#c09af0",
+     "k": "fish",
+     "min": 20,
+     "max": 48,
+     "w": 5,
+     "line": "It clinks."
+    },
+    {
+     "name": "Ribbon eel",
+     "c": "#e0609a",
+     "k": "eel",
+     "min": 45,
+     "max": 84,
+     "w": 3,
+     "line": "Somebody wrapped it already."
+    },
+    {
+     "name": "Two-headed bream",
+     "c": "#7ac08a",
+     "k": "twins",
+     "min": 90,
+     "max": 120,
+     "w": 1,
+     "line": "They don’t get along."
+    }
+   ],
+   [
+    {
+     "name": "Cloud sprat",
+     "c": "#f0f4ff",
+     "k": "fish",
+     "min": 6,
+     "max": 22,
+     "w": 6,
+     "line": "You could blow it away."
+    },
+    {
+     "name": "Kite ray",
+     "c": "#6a8ae0",
+     "k": "ray",
+     "min": 45,
+     "max": 88,
+     "w": 5,
+     "line": "It pulls up, not down."
+    },
+    {
+     "name": "Star sturgeon",
+     "c": "#5a4a9a",
+     "k": "pike",
+     "min": 60,
+     "max": 112,
+     "w": 3,
+     "line": "It has been swimming since before there was water."
+    },
+    {
+     "name": "A whale, very small",
+     "c": "#4a7ab0",
+     "k": "whale",
+     "min": 9,
+     "max": 12,
+     "w": 1,
+     "line": "It says hello. You say hello. It goes home."
+    }
+   ]
+  ]
+ },
+ "together": {
+  "wearing": "all that soot",
+  "thanks": ["Oh! For me?", "Thanks!", "Now we’re talking.", "You do care."],
+  "drift": ["{who}? Blink twice if you’re still in there.", "Should I get a shovel?", "Take your time. The snow certainly is."],
+  "stare": {"says": {"ciervo": "…Is that… {it}?", "oso": "Zzz… who brought {it}… zzz", "custodio": "UNKNOWN OBJECT DETECTED: {it}. NO THREAT.", "juez": "Let the record show {it}.", "farolera": "I’d prepared a speech. And you come here in {it}."}, "back": ["It’s a long story. {b} started it.", "Don’t look at me. Look at {b}.", "I lost to {b}, all right? Can we fight now?"], "alone": ["It’s a long story.", "Don’t look at it. Look at the weapon.", "Can we just fight?"]},
+  "nearby": {"title": "A room is open near you. Ask for its code.", "lobby": "Another room is open near you", "read": "Read them your code", "go": "I have a code"},
+  "daily": {
+    "title": "Today’s fight", "how": "One fight a day, the same for both of you, even the luck. Fewest turns wins, then the most health left, then the fewest tries.",
+    "rout": "{n} enemies. Defeat them all.", "seals": "{n} of them. Close the seals.", "go": "Fight", "again": "Again", "on": "Go on", "fresh": "From the start", "leave": "That’s enough", "mine": "My turn", "stop": "Stop",
+    "alone": "Once you’ve opened a room together, you’ll see each other’s results here.", "dare": "{b} did it in {t}",
+    "score": "{t} turn{s}, {h}% health", "brief": "{t} turn{s}, {h}%", "none": "Hasn’t made it yet", "yet": "Not yet", "missed": "nothing", "tries": "({n} tries)", "level": "Exactly the same. For now.", "yesterday": "Last one:", "won": "Days won: you {a}, {b}",
+    "watch": "Watch how {b} did it", "showing": "{b}’s fight", "shown": "That’s how {b} did it", "old": "That fight can’t be shown anymore",
+    "unsaved": "Leave whenever you like. Until tomorrow, you can go on from here.", "offline": "No connection. It’ll be written down next time you open this.", "late": "That was the last one’s, so it doesn’t count anymore. There’s a new one waiting.",
+    "did": "Done!", "lost": "Not today",
+    "good": ["Pipa is writing it on the door of the inn.", "The village pretends it wasn’t watching.", "Somebody rang the bell. Nobody knows who.", "That’s going to be hard to beat. Not impossible. Hard.", "Gerald took his hat off to you. There was another hat underneath."],
+    "bad": ["Nobody saw it. Pipa saw it.", "Tomorrow there’s another one. And today there’s “again”.", "They were very polite about it.", "You were winning, right up until you weren’t."]
+  },
+
+  "treat": {
+    "name": "Roast", "title": "A marshmallow for {b}", "how": "Hold the button until it’s golden, and then let go. Watch out: the fire jumps.", "hold": "Hold it over the fire", "wait": "Keep holding…", "now": "Golden! Let go!", "late": "FIRE!", "busy": "is making something for you", "again": "One each. There were only two sticks",
+    "good": {"gets": "It’s perfect. 15% health now, and a shield of 5 for the next fight.", "own": "Golden, all the way around. {b} feels 15% healthier, and gets a shield of 5 for the next fight.", "to": "{a} made you a perfect marshmallow: 15% health, and a shield of 5 for the next fight", "say": ["For you. Careful, it’s hot.", "Look at that. Look at it!", "I’ve been saving that one for somebody.", "Golden. All the way around."]},
+    "low": {"own": "Cold in the middle. {b} eats it anyway.", "to": "{a} gave you a marshmallow. It’s cold in the middle", "say": ["It’s… warm-ish?", "That’s how they eat them in the city.", "The fire was scary, all right?"]},
+    "high": {"wear": "soot", "gets": "You blew it out with your face. The soot stays until the next fight is over.", "own": "It’s on fire. {b} blows it out, and now there’s soot all over them until the next fight is over.", "to": "{a} handed you a burning marshmallow. You’re covered in soot until the next fight is over", "say": ["Blow! Blow on it!", "It’s supposed to be black. Eat it.", "It’s crunchy. That’s good, right?", "I looked away for ONE second."]}
+  },
+  "out": {"oso": ["Something huge in a nightcap is walking in circles in the wood. It hasn’t slept in weeks.", "Umber is out in the wood again, wide awake."], "juez": ["Somebody has set out two very small chairs in the ruins, facing the wall.", "Evenhand has set the chairs out again."], "ciervo": ["There are antlers between the trees, full of fireflies.", "The stag is back between the trees."], "custodio": ["Something made of glass is walking the corridors in the ruins, asking who goes there.", "Prism has polished the floor. It’s expecting you."], "bye": "It shares these woods with a bear, they say. The bear isn’t here tonight."},
+  "ways": {"near": {"name": "Loose bees", "one": "Bees follow {who}. Don’t stand next to {who}", "two": "Bees follow {who}. Stay away from each other"}, "share": {"name": "The blame", "alone": "{who} takes the blame: {n} damage. Stand next to them to share it", "split": "{who} takes the blame: {n} each, shared by {k}"}, "scales": {"name": "The heavier side", "odd": "The heavier side gets hurt: {a} against {b}. Make them equal", "even": "Balanced, {a} and {b}: nobody gets hurt, and it loses its turn", "none": "Nobody on either side: nobody gets hurt"}, "toss": "Rolling around", "lane": "Rolling over", "order": "Order in the court! Get off the marked tiles", "hush": {"title": "Umber yawns", "sub": "If nobody hits it this turn, it falls asleep. Both end the turn next to it: Together fills by half.", "done": "Shh", "doneSub": "It’s asleep. On your next turn, every blow is critical.", "tuck": "Tucked in", "tuckSub": "It’s asleep under a blanket. Next turn every blow is critical, and the Together bar fills by half.", "z": "z z Z", "up": "Mm? What?", "note": "Asleep: always critical", "bar": "Yawning. Leave it alone this turn and it falls asleep", "nap": "Asleep until your turn ends: every blow is critical", "who": "{a} woke it up", "you": "You woke it up", "said": ["You had one job.", "It was THIS close.", "Shh! Oh. Never mind.", "I was tiptoeing!", "Why would you do that?", "It looked so peaceful."]}, "turns": {"again": "Twice in a row: half damage", "fair": "Taking turns: +30%", "any": "Take turns hitting it", "both": "Both of you at once: counts for both", "who": "{who}’s turn to hit it", "you": "Your turn to hit it", "solo": ["Your hero’s turn to hit it", "Your friends’ turn to hit it"]}, "says": {"lost": "Nothing to say", "again": ["You’ve had your turn.", "I saw that.", "Was it your turn? No.", "Don’t make me stop this fight.", "And what about the others?"], "fair": ["Thank you.", "See? It isn’t hard.", "That’s nice. Go on.", "One each. Lovely.", "I may cry."], "fine": ["Hm. Fair enough.", "Balanced. I have nothing to say.", "Look at that. Even."], "both": ["You did it together. Good.", "At least you’re honest.", "I like it when you own up."], "left": ["And the other one just stood there.", "How brave of the rest of you.", "So it was only one of you. I see."]}, "habits": {"oso": "Every third turn it yawns. If nobody hits it that turn, it falls asleep, and on the next one every blow is critical.", "juez": "Wants everybody to take turns. The same player hitting it twice in a row does half. Right after the other one, it’s 30% more. Anything you do together counts for both.", "solo": "Wants everybody to take turns. Your hero counts as one side and your friends as the other: the same side twice in a row does half, and changing sides does 30% more."}, "hints": {"near": "The bees sting everybody next to that person, but not that person. Enemies too, so go and stand next to one.", "share": "You can’t dodge the blame, but everybody on a pink tile with a ring takes a part of it. Stand together.", "scales": "Count your people on each side of the pink line. The side with more gets hurt. Whoever is on the line doesn’t count. If they’re equal, the guardian loses its turn.", "hush": "Leave it alone for a turn and it falls asleep. While it sleeps, every blow is critical. End the turn next to it, both of you, and you tuck it in: the Together bar fills by half.", "turns": ["Take turns. Twice in a row from the same player does half damage. Right after the other one, you hit harder.", "Take turns between your hero and your friends, and you hit harder. The same side twice in a row does half."]}},
+  "trophiesOf": {"oso": [["Shh.", "I didn’t say anything."], ["It’s snoring.", "That’s you."], ["Quick, before it wakes up.", "Why are we whispering?"], ["Can we keep it?", "We can’t even keep plants."]], "juez": [["He started it.", "I did not."], ["Two chairs. One each.", "Mine’s wobbly."], ["We’re very sorry.", "Smile less."], ["It was a tie.", "It was not."]]},
+  "words": ["I’ll go first.", "Stay behind me.", "If I fall, it was {b}’s fault.", "Nobody touch anything.", "We should have eaten first.", "I have a plan. It’s not a good one.", "Remember: I’m the pretty one.", "Dibs on the loot.", "If this goes wrong, tell everybody that I was winning.", "I’ve left the stove on.", "For Snowmere! And for the soup.", "Whatever happens, {b}, you still owe me.", "It’s smaller than I remember.", "On three. One…"],
+  "sorry": {"title": "Anything to say about it?", "yes": "Sorry", "no": "I regret nothing", "said": "{a} says sorry.", "proud": "{a} regrets nothing.", "first": ["Sorry about last night. I brought cookies.", "About last night. It was a bit my fault. Cookie?"], "still": ["I regret nothing.", "The ears suit me, actually.", "I’d do it again."]},
+  "sleeper": {"back": ["Very funny.", "How long was I out?", "I can’t feel my nose.", "Who gave me a carrot?"], "done": "{a} turned you into a snowman"},
+  "arm": ["I can’t feel my arm.", "Finally.", "I was starting to think you’d never do it.", "I’ve been like this since the last fight."],
+    "captions": [
+   ["{b} blinked.", "It’s the lens."],
+   ["{b} moved.", "I was breathing."],
+   ["Nobody was ready.", "I was born ready."],
+   ["That’s my good side.", "Which one is that?"],
+   ["This is the good one.", "There were others?"],
+   ["One for the wall.", "Facing the wall."],
+   ["{b} counted to three out loud.", "Somebody had to."],
+   ["I look taller here.", "You’re on a rock."],
+   ["Seconds before the snowball.", "What snowball?"],
+   ["I said act natural.", "This is me acting natural."],
+   ["{b} owes me forty gold.", "Forty is a strong word."],
+   ["Send this to nobody.", "Already sent."],
+   ["Wait, who’s holding the camera?", "I thought you were."],
+   ["We look like heroes.", "From far away."],
+   ["Is my hair all right?", "Define all right."],
+   ["Delete it.", "It’s going on a mug."],
+   ["That was the rehearsal.", "That was the photo."],
+   ["We should do this every year.", "We should do this sitting down."],
+   ["I said cheese.", "I said wait."],
+   ["You can’t even tell we were lost.", "We were lost?"],
+   ["Squeeze in.", "That’s my foot."],
+   ["I’m the one on the left.", "That’s a tree."],
+   ["Ten out of ten.", "Eight. It’s the light."],
+   ["Nobody is going to believe this.", "Nobody asked."],
+   ["Remember this one.", "I’m trying to forget it."],
+   ["Is it on?", "It’s been on the whole time."]
+  ],
+  "trophies": [
+   [
+    ["We did it. Look surprised.", "This is my surprised face."],
+    ["It’s still warm.", "Don’t lick it."],
+    ["I carried it.", "For four steps."],
+    ["Shh. It’s asleep.", "Then why are we whispering at it?"]
+   ],
+   [
+    ["You had it from the front.", "And you had it from the back."],
+    ["One for the archive.", "Final entry: we won."],
+    ["I had a plan.", "I was there. You didn’t."],
+    ["Don’t touch anything.", "Too late."]
+   ],
+   [
+    ["Is it over?", "Almost. Smile."],
+    ["We came a long way.", "My feet know."],
+    ["Whatever happens now.", "We go home after."]
+   ]
+  ],
+    "brace": { "own": ["Ha!", "I’m fine!", "Ow. Fine.", "Is that all?"], "friend": ["Got you!", "I’ve got you!", "Easy!", "Lean on me!"] },
+    "help": ["A hand? Anybody?", "I’m down here!", "It’s very cold on this floor.", "No hurry. Take your time. Really.", "Could somebody step over here, please?", "I can see up your nose from here.", "I’ve made friends with an ant."],
+    "secrets": {
+   "one": "The secrets are out",
+   "both": "Two very good secrets",
+   "none": "So much for the secrets",
+   "list": [
+    {"id": "last", "k": "", "text": "get the last blow of this fight.", "after": "get the last blow"},
+    {"id": "gift", "k": "", "text": "make sure that {b} gets the last blow of this fight.", "after": "leave the last blow to {b}"},
+    {"id": "near", "k": "", "text": "be right next to {b} when this fight ends.", "after": "end up right next to {b}"},
+    {"id": "far", "k": "", "text": "be at least five tiles away from {b} when this fight ends.", "after": "end up as far away from {b} as possible"},
+    {"id": "snow", "k": "snowfight", "text": "hit {b} with two snowballs during this fight.", "after": "hit {b} with two snowballs"},
+    {"id": "toss", "k": "toss", "text": "toss somebody in this fight.", "after": "throw somebody through the air"},
+    {"id": "soft", "k": "dmg", "text": "do less damage than {b} in this fight.", "after": "do less damage than {b}"},
+    {"id": "hard", "k": "taken", "text": "get hurt more than {b} in this fight. On purpose, if you have to.", "after": "get hurt more than {b}"}
+   ]
+  },
+  "meal": {
+   "title": "Dinner for {b}",
+   "solo": "Dinner before you go",
+   "dishes": [
+    {"id": "chili", "name": "Chili that smokes", "desc": "The cook wears gloves.", "icon": "fire", "to": "str:1", "fan": "valiente"},
+    {"id": "abc", "name": "Alphabet soup", "desc": "Yesterday’s spelled “run”. Somebody ran.", "icon": "book", "to": "mag:1", "fan": "curioso"},
+    {"id": "potatoes", "name": "Potatoes, all of them", "desc": "A mountain with butter on top.", "icon": "shield", "to": "def:1", "fan": "prudente"},
+    {"id": "broth", "name": "Broth for a cold", "desc": "Nobody has a cold. It’s just in case.", "icon": "tea", "to": "res:2", "fan": "compasivo"},
+    {"id": "tower", "name": "A cake with nine tiers", "desc": "Eight are for show. The ninth is on fire.", "icon": "crown", "to": "hp:4", "fan": "ambicioso"},
+    {"id": "coffee", "name": "Coffee, no dinner", "desc": "It’s dark, it’s hot, it hums.", "icon": "flash", "to": "spd:1", "fan": "ambicioso"},
+    {"id": "fish", "name": "The fish that got away", "desc": "It didn’t get very far.", "icon": "hook", "to": "mp:4", "fan": "curioso"},
+    {"id": "bread", "name": "Bread, warm", "desc": "It was supposed to be for later.", "icon": "cookie", "to": "hp:4", "fan": "compasivo"},
+    {"id": "eggs", "name": "Eleven boiled eggs", "desc": "There were twelve.", "icon": "dice", "to": "def:1", "fan": "valiente"},
+    {"id": "sprouts", "name": "Sprouts", "desc": "They’re good for you. That’s all anybody says about them.", "icon": "roots", "to": "res:2", "fan": "prudente"}
+   ],
+   "fan": ["{dish}! How did you know?", "{dish}. Nobody talk to me for five minutes.", "{dish}. I take back everything I’ve said about you."],
+   "eat": ["{dish}. You shouldn’t have. Really.", "I’m eating it. I’m not enjoying it, but I’m eating it.", "{dish}? Wait until it’s my turn to order.", "It’s not bad. Don’t write that down."],
+   "teach": ["Watch my hands. No, the other hand.", "I’ll show you once. All right, twice.", "Nobody taught me this. It shows, but it works."]
+  },
+    "carry": {
+     "title": "Who carried whom?",
+     "mine": "I carried {b}",
+     "yours": "{b} carried me",
+     "theirs": "We both did",
+     "both": "You both say you did the carrying. Which leaves the question of who was being carried.",
+     "cross": "Each of you says it was the other one. That’s disgustingly nice. Do it again.",
+     "agree": "{a} did the carrying, and {b} admits it. {a} would like that in writing.",
+     "noble": "{a} says you did it together. {b} has a different memory of tonight.",
+     "sneaky": "{a} says you did it together. {b} says it was all {a}. Somebody hug somebody.",
+     "theirs2": "Together. There was never any doubt.",
+     "wait": "Your secret for now. {b} is still thinking."
+    },
+  "next": {
+   "feather": "There was still a dawn feather in the bag. It gets somebody back on their feet.",
+   "spark": "Together was full, and nobody pressed it.",
+   "potion": "There were still {n} potions in the bag."
+  },
+  "blame": {
+   "title": "Whose fault was it?",
+   "wait": "Your secret for now. {b} is still thinking.",
+   "mine": "Mine", "yours": "{b}’s", "theirs": "{foe}",
+   "both": "You both said “mine”. That’s the nicest thing that has happened all night.",
+   "cross": "You blame each other. Oriana has asked you to take this outside.",
+   "agree": "{b} says it was {a}. So does {a}. {a} starts the next night in rabbit ears.",
+   "noble": "{a} takes the blame. {b} says it was {foe}. {b} is being nice. Remember this.",
+   "sneaky": "{a} says it was {b}. {b} says it was {foe}. {foe} has no comment.",
+   "theirs2": "It was {foe}, obviously. The two of you were magnificent.",
+   "none": "That wasn’t anybody’s fault. It was dark."
+  },
+  "advice": {
+   "yes": [
+    "{b} was right. Don’t tell them.",
+    "Fine. We’ll do it {b}’s way.",
+    "I was going to pick that one anyway.",
+    "If this goes wrong, it was {b}’s idea."
+   ],
+   "no": [
+    "{b} had other ideas. {b} always does.",
+    "Thank you, {b}. No.",
+    "I heard you, {b}. I just didn’t listen.",
+    "{b} will say they told me so."
+   ]
+  },
+  "deeds": {"stir": ["couldn’t leave a sleeping bear alone", "woke it up when it was nearly asleep"], "strike": "went bowling with a friend", "jinx": "read {b}’s mind", "push": "sent somebody off the edge", "up": "picked somebody up off the floor", "snowfight": "hit {b} with a snowball {times} instead of helping", "pinz": ["worked together with {b} {times}", "had somebody surrounded {times}, with a little help from {b}"], "flown": "was thrown {times} and said nothing", "toss": ["threw people around", "never asked anybody whether they wanted to fly"], "falls": "had a little nap on the floor", "kills": ["sent {n} of them home", "had the last word with {n} of them", "took care of {n} and is being very modest about it", "beat {n} of them and would do it again", "put {n} of them to bed", "showed {n} of them the door", "had a quiet word with {n} of them", "talked {n} of them into early retirement", "left {n} of them with a story to tell", "says {n} of them started it"], "dmg": ["did {n} damage and wants everybody to know", "did {n} damage, mostly on purpose", "hit things until they stopped. {n} damage"], "none": ["kept everybody’s spirits up", "supervised", "had a plan, and kept it to themselves", "was there for emotional support", "held the lantern. Somebody has to", "kept everybody company"]},
+  "waiting": {"throw": "Throw a snowball at {b}", "done": "{a} is a snowman. Now you can go", "you": "You’re a snowman. That’s what you get for taking so long"},
+  "hurry": [["Any time now.", "No rush. Well. Some rush.", "I’m right here, whenever.", "Is it still loading?"], ["I’ve named every tree. That one’s Susan.", "My tea has gone cold. I don’t even have tea.", "I could have walked there and back.", "The enemies are asking about you."], ["I can feel something growing.", "I had a birthday just now. Nobody noticed.", "Tell my family I waited."]],
+  "beard": ["It’s down to my knees now.", "I’ve grown a beard. It’s nice, actually.", "I was young when you started this turn."],
+  "jinx": ["You owe me a hot chocolate!", "I was about to say that!", "Get out of my head!", "I said it first!"],
+  "below": ["Hey! Over here!", "You! Yes, you, with the face!", "I’m not done yet!", "Look at me when I’m lying down!", "Behind you! No, the other behind!", "Is that all you’ve got? I’m fine down here!"],
+  "bout": {"title": "Best of three", "text": "What you voted stands. This is about the ears.", "want": "{b} in the ears", "over": "Best of three: {a}", "sub": ["{b} asked for this.", "{b} should have left it at one."], "log": "You settled it with the lantern, best of three. {a}, {n}. {b} would rather not talk about it."},
+  "replies": {"treat": {"title": "{who} made you a marshmallow.", "options": [{"text": "It’s perfect", "say": ["It’s perfect. I’m not sharing.", "Mmmf. Hot. Perfect. Hot.", "Whoever made this should be in charge."], "back": ["I know. Close your mouth.", "You’re welcome. Again.", "Don’t get used to it."]}, {"text": "Mine will be better", "say": ["Mine will be better.", "Not bad, for a first try.", "Step aside. Watch this."], "back": ["We’ll see about that.", "Big words for somebody with no stick.", "The fire’s right there."]}]}, "spoilt": {"title": "{who} set fire to your marshmallow.", "options": [{"text": "I can’t see", "say": ["I can’t see anything.", "Is it still burning? Is it me?", "My eyebrows. Where are my eyebrows?"], "back": ["That’s an improvement.", "You look like a chimney.", "Hold still. No, that’s worse."]}, {"text": "Delicious", "say": ["Delicious. Notes of coal.", "Compliments to the chef.", "I’ve had worse. Yours, last winter."], "back": ["There’s another one if you want.", "You’ve got something on your… everything.", "You’re taking this very well."]}]}, "bout": {"title": "Twice. {who} beat you twice.", "options": [{"text": "Best of five?", "say": ["Best of five?", "Five. Best of five. It’s only fair.", "I was warming up."], "back": ["No.", "Look at your ears and ask me again.", "Tomorrow. Maybe."]}, {"text": "It flickered", "say": ["It flickered. You saw it flicker.", "The wind did that.", "My finger slipped. All of my fingers slipped."], "back": ["Of course it did.", "Poor finger.", "I’ll have it looked at."]}, {"text": "Well played", "say": ["Fine. Well played.", "You’re fast. Annoying, but fast."], "back": ["Thank you. Hop along.", "I know. Both."]}]}, "hurry": {"title": "{who} has grown a beard.", "options": [{"text": "Art takes time", "say": ["Art takes time.", "You can’t rush a masterpiece.", "Shh. I’m doing math."], "back": ["So do beards.", "I’ll be in the museum by then.", "It’s two plus two."]}, {"text": "Nearly there!", "say": ["Nearly there!", "Two more minutes!", "I’ve narrowed it down to six plans."], "back": ["You said that last winter.", "I’m braiding it now.", "I’ve heard that one before."]}, {"text": "It suits you", "say": ["It suits you.", "Keep it.", "Very wise. Very distinguished."], "back": ["I know. I’m still waiting.", "Flattery won’t end your turn.", "Thank you. Hurry up."]}]}, "up": {"title": "{who} got you back on your feet.", "options": [{"text": "My hero!", "say": ["My hero!", "You came back for me!", "I saw a tunnel. And you, running. You run funny."], "back": ["Always.", "You owe me one.", "Don’t make a habit of it."]}, {"text": "About time", "say": ["Took you long enough.", "I was starting to like it down there.", "I counted the clouds. Twice."], "back": ["I stopped for a snack.", "You’re welcome!", "I can put you back."]}, {"text": "I was resting", "say": ["I was resting my eyes.", "It was a tactic. They never saw it coming.", "I dropped something. I was looking for it."], "back": ["With your face?", "Of course you were.", "Did you find it?"]}]}, "quiet": {"title": "{who} fights without a word.", "options": [{"text": "Write their battle cry", "cry": 1, "say": [], "back": []}, {"text": "Leave them alone", "say": ["Some people let their work talk.", "The strong, silent type. Finally.", "Let’s keep it that way."], "back": ["…", "I was concentrating.", "I was holding my breath."]}]}, "minded": {"title": "{who} looked after your people.", "options": [{"text": "Well done, you", "say": ["Thank you. Really.", "I leave for two minutes and it goes better without me.", "You remembered to feed them, right?"], "back": ["Anytime.", "They’re very well behaved. Unlike you.", "I taught them a song."]}, {"text": "Never touch my hero again", "say": ["Never touch my hero again.", "Why is my hat on backwards?", "I can feel your fingerprints."], "back": ["I barely touched them.", "They asked me to adopt them.", "You’re welcome!"]}]}, "cried": {"title": "{who} wrote that for you.", "options": [{"text": "I love it", "say": ["I love it. I’d follow me anywhere.", "It’s perfect. I hate how perfect it is.", "I felt taller when I said it."], "back": ["I know my audience.", "It took me an hour.", "It sounded better in my head. No, wait. It didn’t."]}, {"text": "Now I write yours", "cry": 1, "say": [], "back": []}, {"text": "Never again", "off": 1, "say": ["Never again.", "I’m not saying that twice.", "Who writes these?"], "back": ["You said it so well.", "Fine. I’ll write a worse one.", "Half the forest heard you."]}]}, "dare": {"title": "{who} dares you", "options": [{"text": "I accept", "say": ["Challenge accepted.", "Consider it done.", "Watch and learn."], "back": ["I’ll be watching.", "That’s what they all say.", "Write that down, somebody."]}, {"text": "That’s low", "say": ["That’s low, even for you.", "You’ve been waiting all year for this.", "I’m telling Oriana."], "back": ["I know.", "I have a list.", "Merry Christmas!"]}]}, "prank": {"title": "Somebody drew on you.", "options": [
+    {"text": "Who did this?", "say": ["Who did this?", "I had a perfectly good face.", "I KNEW I heard giggling."], "back": ["No idea. Awful. Who would do that?", "It suits you.", "The camera never lies."]},
+    {"text": "You’ll pay for this", "say": ["You’ll pay for this.", "Next time. You won’t see it coming.", "Enjoy it while it lasts."], "back": ["Worth it.", "I’m not scared. Much.", "You’d have to catch me first."]},
+    {"text": "I look better like this", "say": ["I look better like this, actually.", "Leave it on. I mean it.", "Finally, somebody got my good side."], "back": ["You do. That’s what worries me.", "I’m having it framed.", "You really, really do."]}
+   ]},
+   "told": {"title": "You wanted the other one.", "options": [{"text": "I told you so", "say": ["I told you so.", "I’d like it written down that I said so.", "I’m not going to say anything. I’m just going to stand here. Like this.", "Remember who voted for the other one?"], "back": ["Yes, yes.", "Nobody likes a know-it-all.", "It’s going in your diary, isn’t it?"]}, {"text": "You were right", "say": ["All right. You were right. Enjoy it.", "Fine. Good call.", "That hurt to say, so I’ll say it once: you were right."], "back": ["Say it again?", "I’ll remember this day.", "Louder, for the people at the back."]}, {"text": "Best of three!", "bout": 1, "say": ["Best of three!", "That one didn’t count. Best of three.", "Again. Right now. Best of three."], "back": ["You’ll regret this.", "If you insist.", "I’ve got all night."]}]}, "dinner": {"title": "So? What was for dinner?", "options": [{"text": "I brought you a plate", "plate": 5, "say": ["I brought you a plate. Don’t look too closely at the green part.", "Here. I had to fight for this one.", "It was still warm when I left the kitchen."], "back": ["You’re my favorite. Don’t tell anybody.", "Is there gravy? There’s gravy!", "I take back everything I said."]}, {"text": "There was none left", "say": ["There was none left. I checked. Twice. With a fork.", "It was terrible. You didn’t miss anything. Don’t go in there.", "Somebody ate your share. We may never know who."], "back": ["I can SEE the gravy on your sleeve.", "I held off a whole winter for you. With a stick.", "This will come up at every dinner from now on."]}, {"text": "Don’t ask", "say": ["Don’t ask. There was a discussion about the potatoes.", "We don’t talk about what happened to the pudding.", "Somebody asked me when I’m getting a real job. I said: lamplighter."], "back": ["I heard it from here.", "Was it the potatoes again?", "And you left me out here. With the QUIET part."]}]}, "thanks": {"title": "What do you say?", "options": [{"text": "I love it!", "say": ["I love it!", "How did you know?", "I’m never taking it off."], "back": ["I knew it!", "I wrapped it myself. You can tell by the corners."]}, {"text": "Oh. Thanks.", "say": ["Oh. Thanks. It’s… very you.", "A present. For me. Which you chose. On purpose.", "Oh! It’s… Oh."], "back": ["I kept the receipt.", "You hate it. I can see your ears.", "It looked better in the shop."]}, {"text": "That’s mine!", "say": ["Hold on. Isn’t this mine?", "I’ve seen this before. In MY bag.", "You wrapped my own things."], "back": ["It’s the thought that counts.", "You weren’t using it."]}]}},
+  "snow": {
+   "hit": [
+    "Hey!",
+    "My ear!",
+    "You’ll pay for that.",
+    "That one had ice in it.",
+    "Right down the collar!",
+    "I was TALKING.",
+    "My hat!",
+    "Lucky shot.",
+    "Cold. Cold, cold, cold.",
+    "That’s going in my diary."
+   ],
+   "miss": [
+    "Missed!",
+    "Not even close.",
+    "Was that for the tree?",
+    "My grandmother throws harder.",
+    "Too slow."
+   ]
+  },
+  "hold": {
+   "wriggled": ["That’s all the struggling I’ve got!", "I’ve lost a boot. Worth it.", "It’s tickling me now!"],
+   "ciervo": "Roots close around {who}",
+   "custodio": "Light sets hard around {who}",
+   "farolera": "A lantern shuts around {who}",
+   "two": "The other player has to stand next to {who}. Or hit the guardian so hard that it lets go.",
+   "one": "Put somebody right next to {who}. Or hit the guardian so hard that it lets go.",
+   "done": "Got you!",
+   "loose": "It lets go!",
+   "looseSub": "That one hurt. It forgets what it was about to do.",
+   "label": "Holding",
+   "thanks": ["I was just getting comfortable.", "I had it under control.", "Never let go. Seriously.", "I was about to do that."]
+  },
+  "idle": {"feather": "the feather nobody used", "spark": "the full Together bar", "potion": "the potions in the bag"}, "recall": {"title": "Where were we?", "fight": "In the middle of a fight, turn {n}.", "safe": "Safe and warm, with nothing chasing you.", "road": "On the way, with nobody chasing you right now.", "before": "Before you left", "health": "{a} of {b} health left", "choose": "You still have to choose: {x}", "move": "Still to move: {l}", "theirs": "You’ve done your part. It’s {b}’s move", "out": "Nothing left to do here. Pick a way out", "go": "Now I remember", "last": "{b}’s last words: “{t}”"}, "bench": {"title": "Sitting down", "sub": "Both of you, for once.", "log": "You sat down together for five minutes. It was longer."}, "wish": {"title": "One coin, one wish", "how": "Nobody hears it before the night is over. Not even {b}.", "alone": "Nobody hears it before the night is over.", "hint": "I wish…", "give": "Drop it in", "random": "Help me think", "made": "Plink. It’s down there now", "told": "{a} has made a wish. Don’t ask", "both": "Two wishes at the bottom of the same well", "end": "What you wished for", "picks": ["A sunrise", "One more hour of tonight", "Snow tomorrow", "The last cookie", "A dog", "To win one snowball fight", "That nobody falls down any more stairs", "The same again next year", "A bigger bag", "Ten minutes of quiet. With you", "That {b} stops stealing my kills", "For {b} to get what {b} wished for"]}, "quote": {"title": "The last thing somebody heard tonight", "by": "{a}, to {foe}"}, "brb": {"title": "Be right back", "how": "{b} can move your people until you’re back. Tap the screen when you are.", "alone": "Tap the screen when you’re back.", "since": "for {t}", "yours": "You can move their people", "award": ["Missed the good part", "{n} minutes with a sign up"], "signs": [{"k": "dinner", "icon": "cookie", "text": "Dinner", "sign": "At dinner", "is": "{a} has been called to dinner.", "back": "{a} is back from dinner, after {t}"}, {"k": "phone", "icon": "chat", "text": "Somebody’s calling me", "sign": "On the phone", "is": "{a} is on the phone. It’s probably an aunt.", "back": "{a} has hung up, after {t}. Everybody sends hugs"}, {"k": "bath", "icon": "boots", "text": "Never mind where", "sign": "Don’t ask", "is": "{a} has gone somewhere. Don’t ask.", "back": "{a} is back, after {t}. Nobody asked"}, {"k": "eyes", "icon": "moon", "text": "Just resting my eyes", "sign": "Not asleep", "is": "{a} is only resting their eyes.", "back": "{a} was not asleep, for {t}"}]}, "cry": {"title": "What should {b} shout?", "how": "{b} shouts it on every critical hit, and when they finish off the last enemy. They won’t know what it says until it’s out.", "alone": "Your hero shouts it on every critical hit, and when they finish off the last enemy.", "give": "Perfect", "random": "Pick one for me", "hint": "For…", "write": "Write their battle cry", "again": "Change their battle cry", "own": "Write a battle cry", "over": "Battle cry", "mine": "Your battle cry, by {b}", "kept": "Done. {b} will find out when it’s too late", "told": "{a} has written your battle cry. You’ll find out", "picks": ["For the snacks!", "Sorry! Sorry! SORRY!", "This one’s for the socks!", "Mind your head!", "I have no idea what I’m doing!", "Behold! My elbow!", "Merry Christmas, you turnip!", "Is anybody filming this?", "I learned that from a goose!", "Bedtime!", "My sibling says hi!", "Hug attack!", "That’s for the last cookie!", "You’ve got something on your face!"]}, "hot": {
+   "name": "The present",
+   "title": "Something is ticking",
+   "sub": "{who} is holding a present, and it’s counting down. Throw it!",
+   "again": "Another one! {who} has it",
+   "roll": "It rolls over here",
+   "soon": "Boom next turn",
+   "now": "Boom this turn",
+   "boomBy": "Boom",
+   "from": "From {who}, with love",
+   "kept": "{who} was still holding it",
+   "to2": "Throw it to… (they may throw it back)",
+   "has": "{who} has it",
+   "mine": "Throw it here!",
+   "here": ["Here! Throw it here!", "Me! I’m open!", "Give it to me. I have an idea.", "Over here! What could go wrong?"],
+   "passed": ["Hot potato", "handed over a ticking present", "handed over {n} ticking presents"],
+   "to": "Throw it to",
+   "none": "Nobody within 2 tiles",
+   "wait": "{who} still has the present. They can throw it, or not.",
+   "thrown": "{who} already threw it once",
+   "tip": "It hurts whoever has it and everybody next to them. Throw it up to 2 tiles, once each per turn. Enemies can catch it too.",
+   "dud": "The present stops ticking. It was only a firecracker, and you get to keep it",
+   "award": ["Special delivery", "an enemy who got what they were given", "{n} enemies who got what they were given"],
+   "friend": ["What do you mean, “hold this”?", "Oh no you don’t.", "I don’t want it!", "Is it for me? It’s TICKING.", "Why do I always get the loud ones?", "Take it back. Take it BACK."],
+   "foe": ["For me? You shouldn’t have.", "Aww. … Wait.", "Is that… ticking?", "I didn’t get you anything.", "Ooh, it’s heavy."],
+   "back": ["Return to sender!", "No, no. I insist.", "It’s not my size.", "You first.", "I couldn’t possibly accept."],
+   "boom": ["I’m fine. I can’t hear you, but I’m fine.", "My eyebrows!", "Nobody say anything.", "Next year, socks.", "It was the thought that counted."]
+  },
+  "enough": ["You know what? Keep it.", "I’ve just remembered it’s my birthday.", "There were six of us this morning. I’m going home.", "Nobody’s paying me for this. Nobody’s even ASKED.", "All right. All right! You win. Merry whatever.", "I have a mother, you know. She’s expecting me for dinner.", "This looked so much easier on paper.", "Tell them I fought bravely."],
+  "lights": {
+   "award": [
+    "In the spotlight",
+    "lit up the guardian"
+   ],
+   "title": "Two lights fall",
+   "two": "End the turn with one of you on each, and the guardian loses its turn.",
+   "one": "End the turn with someone on each, and the guardian loses its turn.",
+   "done": "Blinded!",
+   "doneSub": "The light blinds the guardian. It loses its turn.",
+   "label": "Lights"
+  },
+  "shake": {
+   "first": [
+    "It rattles. Just the once, as if it knew.",
+    "Something slides from one side to the other. Slowly.",
+    "It weighs more than it looks."
+   ],
+   "weapon": "Long, thin, and heavier at one end. It isn’t a book.",
+   "head": "Round and hollow. If you knock, it knocks back.",
+   "body": "Soft. It could be a blanket. Please don’t let it be a blanket.",
+   "charm": "Tiny. It rolls all the way around the box and comes back.",
+   "use": "It gurgles. It smells a little sweet, too.",
+   "more": [
+    "You hold it up to the light. It’s a box.",
+    "You put your ear to it. From across the room, {who} pretends not to look.",
+    "That’s how things get broken.",
+    "Something inside gave a small crack. Kidding. Probably.",
+    "Christmas is about patience. Allegedly."
+   ]
+  },
+  "dinner": [
+   {
+    "name": "Cinnamon buns, straight from the oven",
+    "price": 60,
+    "hp": 3,
+    "line": "Careful, they’re… too late."
+   },
+   {
+    "name": "Lantern soup for everyone",
+    "price": 100,
+    "hp": 4,
+    "line": "Is it supposed to glow?"
+   },
+   {
+    "name": "The inn’s Sunday roast",
+    "price": 140,
+    "hp": 6,
+    "line": "It isn’t even Sunday. Is it Sunday?"
+   }
+  ],
+  "boot": {
+   "title": "Fishing contest",
+   "end": "{who} wears the boot until you leave.",
+   "none": "Not one fish between the two of you. It’s a tie."
+  }
+ },
+ "peddler": {
+  "name": "Quill, slightly lost",
+  "look": {
+   "species": "nocthar",
+   "skin": 4,
+   "hair": 2,
+   "hairColor": 6,
+   "c1": 5,
+   "c2": 3
+  },
+  "prof": "picaro",
+  "lines": [
+   "Same road, different century. Don’t ask. Do buy something.",
+   "Up there, coins are no good to anybody. Spend them here, with somebody you know.",
+   "Give her my regards. She still has my good lantern."
+  ]
+ },
+ "mercy": {
+  "title": "One lantern was still lit",
+  "sub": "Once a night.",
+  "lines": [
+   {
+    "text": "At the bottom of the bag, something is still glowing. There’s a note tied to it, in very careful handwriting."
+   },
+   {
+    "who": "Pipa",
+    "text": "“This is my spare. If you’re reading this, somebody fell over. I bet it was {who}.”"
+   },
+   {
+    "text": "It was {who}."
+   }
+  ]
+ }
 }
