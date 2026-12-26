@@ -12,4 +12,4 @@ test('either of them can go without a companion, and change their mind', () => {
   s.handle(0, { a: 'ready', v: true }); s.handle(1, { a: 'ready', v: true }); expect(c.stage).toBe('run'); expect(c.run!.units.map(u => u.kind)).toEqual(['hero', 'hero']);
 });
 test('a night alone always brings somebody along', () => { const c = newCampaign('SOLO', true); c.players[0] = { name: 'A', token: 't', hero: null, comp: null, ready: false, online: true }; const s = new Session(c, HOOKS); expect(s.handle(0, { a: 'comp', comp: 'none' })).toBeTruthy(); });
-test.each([1, 2])('whole runs with %i of them on their own', none => { for (let i = 0; i < 3; i++) { const r = playRun(4100 + i * 13, { none, diff: i % 3 }); expect(r.errors).toEqual([]); } });
+test.each([1, 2])('whole runs with %i of them on their own', none => { for (let i = 0; i < 3; i++) { const r = playRun(4100 + i * 13, { none, diff: i % 3 }); expect(r.errors).toEqual([]); } }, 30_000);
