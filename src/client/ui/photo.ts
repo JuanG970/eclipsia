@@ -1,4 +1,5 @@
 import { sfx } from '../audio';
+import { SMALL } from '../art/pix';
 import { cfg, G, run, saveCfg } from '../game/app';
 import { gestures } from '../game/tags';
 import story from '../../shared/content/story.json';
@@ -65,7 +66,7 @@ const PAPER = { edge: 44, foot: 238 };
 /** White paper around the picture, with room underneath for what the two of them have to say. */
 async function frame(pic: HTMLCanvasElement, at: Record<string, Spot>, px: number, said: { who: string; text: string }[]): Promise<Blob | null> {
   const W = 1080, M = PAPER.edge, w = W - M * 2, H = Math.round(w * pic.height / pic.width), c = document.createElement('canvas'), g = c.getContext('2d')!; c.width = W; c.height = H + M + PAPER.foot; g.fillStyle = '#f7f1e3'; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = pic.width > w; g.drawImage(pic, M, M, w, H); g.imageSmoothingEnabled = false;
-  for (const [p, { k, big }] of Object.entries(pranks)) { const u = run()!.units.find(q => q.kind === 'hero' && q.owner === 1 - +p), q = u && at[u.id]; if (!q) continue; const z = px * H, s = z * (big ? 2 : 1), a = stamp(k), [dx, dy] = PRANK[k].at; g.save(); g.translate(M + q.x * w, M + q.fy * H - (q.sat ? 20 : 26) * z); g.scale(q.left ? -s : s, s); const k2 = big ? 2 : 1, foot = k === 'ears' ? a.height / 2 : 0; g.drawImage(a, Math.round(dx / k2 - a.width / 2), Math.round((dy + foot) / k2 - foot - a.height / 2)); g.restore(); }
+  for (const [p, { k, big }] of Object.entries(pranks)) { const u = run()!.units.find(q => q.kind === 'hero' && q.owner === 1 - +p), q = u && at[u.id]; if (!q) continue; const z = px * H, s = z * (big ? 2 : 1), a = stamp(k), [dx, dy] = PRANK[k].at; g.save(); g.translate(M + q.x * w, M + q.fy * H - (q.sat ? (SMALL ? 14 : 20) : SMALL ? 17 : 26) * z); g.scale(q.left ? -s : s, s); const k2 = big ? 2 : 1, foot = k === 'ears' ? a.height / 2 : 0; g.drawImage(a, Math.round(dx / k2 - a.width / 2), Math.round((dy + foot) / k2 - foot - a.height / 2)); g.restore(); }
   for (const e of gestures()) { const q = at[e.id]; if (q && e.img.complete) g.drawImage(e.img, M + q.x * w - 45, M + q.y * H - 96, 90, 90); } g.strokeStyle = '#d8ccb4'; g.lineWidth = 3; g.strokeRect(M, M, w, H);
   const font = getComputedStyle(document.documentElement).getPropertyValue('--tit') || 'sans-serif', text = (t: string, y: number, size: number, col: string) => { g.fillStyle = col; let z = size; do g.font = `${z}px ${font}`; while (g.measureText(t).width > w && --z > 20); g.fillText(t, W / 2, y); };
   said.forEach((q, i) => {

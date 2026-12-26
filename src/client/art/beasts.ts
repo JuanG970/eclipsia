@@ -1,4 +1,4 @@
-import { Pix } from './pix';
+import { Pix, SMALL, Small } from './pix';
 import { FOOT } from './people';
 import type { Frame } from './people';
 interface Def { w: number; h: number; foot?: number; draw: (p: Pix, m: M) => void }
@@ -149,7 +149,7 @@ const B: Record<string, Def> = {
     if (!back) { for (const e of [x - 2, x + 6]) { p.line(e - 2, y - 25, e + 1, y - 26 + (e > x + 2 ? 1 : 0), ink); p.rect(e - 1, y - 21, 2, 2, ink); p.line(e - 2, y - 22, e + 2, y - 22, '#c8b8a8'); p.line(e - 1, y - 16, e + 1, y - 16, '#a888b0'); p.line(e - 3, y - 19, e + 3, y - 19, trim); p.line(e - 2, y - 18, e + 2, y - 18, '#bfe8ff', 90); } p.line(x, y - 13, x + 5, y - 13, '#8a5a5a'); if (at > 0 || cast) p.rect(x + 1, y - 13, 4, 3, ink); }
   } },
   bee: { w: 40, h: 46, draw(p, m) {
-    const { cx, f, at, st, back } = m, x = cx + at * 5, y = f - 19 + m.br * 2; p.ball(x - 5, y - 9 - st * 2, 4, 7, '#d8f0ff', { glow: 70 }); p.ball(x + 1, y - 10 + st * 2, 4.4, 7.4, '#f0faff', { glow: 90 }); p.limb(x - 9, y + 2, x - 14, y + 4, 2, 0.5, '#2a2030'); p.ball(x - 2, y, 9, 7, '#f0b830'); for (const o of [-7, -2]) for (let i = -7; i <= 7; i++) if (p.get(x + o, y + i) >= 0) { p.px(x + o, y + i, '#3a2a30'); p.px(x + o + 1, y + i, '#3a2a30'); } p.ball(x + 6, y - 1, 5.4, 5.2, '#5a4030'); p.line(x + 7, y - 6, x + 9, y - 10, '#2a2030'); p.line(x + 9, y - 5, x + 12, y - 8, '#2a2030');
+    const { cx, f, at, st, back } = m, x = cx + at * 5, y = f - 19 + m.br * 2; p.ball(x - 5, y - 9 - st * 2, 4, 7, '#d8f0ff', { glow: 70 }); p.ball(x + 1, y - 10 + st * 2, 4.4, 7.4, '#f0faff', { glow: 90 }); p.limb(x - 9, y + 2, x - 14, y + 4, 2, 0.5, '#2a2030'); p.ball(x - 2, y, 9, 7, '#f0b830'); for (const o of [-7, -2]) for (let i = -7; i <= 7; i++) if (p.on(x + o, y + i)) { p.px(x + o, y + i, '#3a2a30'); p.px(x + o + 1, y + i, '#3a2a30'); } p.ball(x + 6, y - 1, 5.4, 5.2, '#5a4030'); p.line(x + 7, y - 6, x + 9, y - 10, '#2a2030'); p.line(x + 9, y - 5, x + 12, y - 8, '#2a2030');
     if (!back) { p.rect(x + 5, y - 3, 2, 3, '#fff8e0', 120); p.rect(x + 9, y - 3, 2, 3, '#fff8e0', 120); p.px(x + 6, y - 2, '#1a1420'); p.px(x + 10, y - 2, '#1a1420'); p.line(x + 4, y - 5, x + 7, y - 4, '#1a1420'); p.line(x + 11, y - 5, x + 9, y - 4, '#1a1420'); } if (at > 0) p.limb(x - 9, y + 2, x - 4, y + 9, 1.6, 0.6, '#2a2030');
   } },
   lamplighter: { w: 96, h: 108, draw(p, m) {
@@ -164,9 +164,14 @@ const B: Record<string, Def> = {
 export const BEASTS = Object.keys(B);
 /** The ones with a drawing of their own for lying down, so nobody has to sink them into the ground. */
 export const CURLS = ['bear'];
+/** Guardians that stand on their own four legs: at rest they breathe, and their feet stay where they are. */
+const HOOVES = ['stag', 'bear'];
 export function beast(id: string, fr: Frame, back: boolean): Pix {
-  const d = B[id], p = new Pix(d.w, d.h), f = d.h - (FOOT === 51 ? 5 : 5);
-  d.draw(p, { cx: Math.floor(d.w / 2) - 1, f, back, br: fr === 'idle1' ? 1 : fr === 'walk1' || fr === 'walk3' ? -1 : 0, st: fr === 'walk0' ? 1 : fr === 'walk2' ? -1 : fr === 'idle1' ? 0.5 : 0, at: fr === 'wind' ? -1 : fr === 'hit' ? 1 : fr === 'hurt' ? -0.7 : 0, hurt: fr === 'hurt', cast: fr === 'cast', fr });
+  const d = B[id], f = d.h - (FOOT === 51 ? 5 : 5), p = SMALL ? new Small(d.w, d.h, sizeOf(id), Math.floor(d.w / 2) - 1, f) : new Pix(d.w, d.h); p.plain = SMALL;
+  d.draw(p, { cx: Math.floor(d.w / 2) - 1, f, back, br: fr === 'idle1' ? 1 : fr === 'walk1' || fr === 'walk3' ? -1 : 0, st: fr === 'walk0' ? 1 : fr === 'walk2' ? -1 : fr === 'idle1' && !HOOVES.includes(id) ? 0.5 : 0, at: fr === 'wind' ? -1 : fr === 'hit' ? 1 : fr === 'hurt' ? -0.7 : 0, hurt: fr === 'hurt', cast: fr === 'cast', fr });
   return p.outline();
 }
+/** How much of its paper each of them takes, so that nobody looms over a hero more than they should. */
+const SIZE: Record<string, number> = { cat: 1, sprout: 1, shard: 1, bee: 0.95, wisp: 0.95, toad: 0.9, wolf: 0.9, gerald: 0.9 };
+export const sizeOf = (id: string) => SIZE[id] ?? (B[id].h > 90 ? 0.86 : 0.8);
 export const beastSize = (id: string) => ({ w: B[id].w, h: B[id].h, foot: B[id].h - 5 });

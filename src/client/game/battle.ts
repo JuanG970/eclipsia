@@ -13,9 +13,11 @@ import { G, mine, run, unit } from './app';
 import { setTargets } from './tags';
 
 export interface Row { u: Unit; f?: Forecast; /** reached through the water */ zap?: boolean; heal?: number; text?: string }
-export interface Aim { kind: 'skill' | 'item' | 'use' | 'toss'; skill?: SkillDef; item?: Item; x: number; y: number; stand: Pt; stands: Pt[]; rows: Row[]; cells: Pt[]; label: string; /** where the skill itself leaves the attacker */ land?: Pt; /** barrels and crystals it sets off */ bang?: ReturnType<typeof bursts> }
+export interface Aim { kind: 'skill' | 'item' | 'use' | 'toss'; skill?: SkillDef; item?: Item; x: number; y: number; stand: Pt; stands: Pt[]; rows: Row[]; cells: Pt[]; label: string; /** where the skill itself leaves the attacker */ land?: Pt; /** barrels and crystals it sets off */ bang?: ReturnType<typeof bursts>; /** which way they will look once it is done, when the player has something to say about it */ f?: number }
 const THINGS: Record<string, string> = { crystal: 'crystal', crate: 'crate', barrel: 'barrel', rock: 'rock' };
 const same = (a: Pt, b: Pt) => a.x === b.x && a.y === b.y;
+/** What the syrup takes away. */
+const ILL: string[] = ['burn', 'poison', 'frozen', 'slow', 'mark', 'stun', 'root', 'acid'];
 
 /** Everything a player can plan during a fight. The numbers come from the same code the server runs. */
 class BattleCtl {
@@ -49,11 +51,27 @@ class BattleCtl {
   next(back = false) { const l = this.todo(); if (!l.length) return; const i = l.findIndex(u => u.id === this.sel); this.select(l[(i + (back ? -1 : 1) + l.length) % l.length].id); sfx('elige'); }
   setMode(m: string, item: Item | null = null) {
     const u = this.me; if (!u || !this.open) return; if (this.mode === m && (!item || item.uid === this.item?.uid) && m !== 'item') { if (this.aim) { this.confirm(); return; } this.cancel(); return; }
-    this.aim = null; this.going = null; this.mode = m; this.item = item; sfx('elige'); if (m === 'face' || m === 'bolsa') { this.targets = []; if (m === 'face') this.see(u); this.draw(); return; }
+    if (m === 'item' && item) { this.useItem(u, item); return; } this.aim = null; this.going = null; this.mode = m; this.item = item; sfx('elige'); if (m === 'face' || m === 'bolsa') { this.targets = []; if (m === 'face') this.see(u); this.draw(); return; }
     this.targets = this.findTargets(u, m); const sk = m === 'item' ? null : skillOf(u, m); if (sk && sk.shape.startsWith('self')) { this.plan({ x: u.x, y: u.y }); return; } if (!this.targets.length || (sk?.kind === 'attack' && sk.target !== 'tile' && !this.targets.some(p => unitOn(p)))) toast(sk?.heal ? 'Nobody in reach needs healing' : sk?.duo ? `Get within ${DUO_REACH} tiles of each other, with an enemy in range` : 'Nobody in reach from here', 'aim'); this.draw();
   }
+  /** Whoever could use this right now, the one who needs it most first. */
+  itemTargets(it: Item): Pt[] {
+    const u = this.me, d = ITEMS[it.id].use; if (!u || !d) return []; const was = this.item; this.item = it; const l = this.findTargets(u, 'item'); this.item = was; const c = this.ctx(), P = itemPower(c, u, it.id);
+    const want = (p: Pt) => { const t = unitOn(p); if (!t) return 9; if (d.throwDmg) { const n = rough(c, t, P.dmg); return n >= t.hp ? -t.hp : 1 - n / t.hp; } if (d.revive) return 0; if (d.heal) return t.hp / maxHp(t) - (d.cure && t.st.some(s => ILL.includes(s.id)) ? 1 : 0); if (d.mp) return t.mp / (maxMp(t) || 1); return t === u ? 0 : 1; };
+    return l.sort((a, b) => want(a) - want(b));
+  }
+  /** Why nobody can use this right now, in words. */
+  idle(it: Item): string {
+    const d = ITEMS[it.id].use!, us = run()!.units.filter(q => q.team === 0); if (d.throwDmg) return 'No enemy within 4 tiles'; if (d.revive) return us.some(q => q.down) ? 'Too far from whoever is down' : 'Nobody is down'; const up = us.filter(alive);
+    if (d.heal && !d.mp) return up.some(q => q.hp < maxHp(q) || (d.cure && q.st.some(s => ILL.includes(s.id)))) ? 'Nobody hurt is close enough' : 'Nobody is hurt'; if (d.mp && !d.heal) return up.some(q => q.mp < maxMp(q)) ? 'Nobody who needs it is close enough' : 'Nobody needs mana'; return 'Nobody close enough';
+  }
+  /** Something from the bag is in hand: it goes straight to whoever needs it most, and one more tap uses it. */
+  private useItem(u: Unit, it: Item) {
+    const l = this.itemTargets(it); this.aim = null; this.going = null; this.look = null; this.targets = []; if (!l.length) { this.item = null; this.mode = 'bolsa'; toast(this.idle(it), ITEMS[it.id].icon); this.draw(); return; }
+    this.mode = 'item'; this.item = it; this.targets = l; this.plan(l[0]);
+  }
   /** Steps back once. Returns false when there was nothing to undo. */
-  cancel(): boolean { if (this.aim || this.going) { this.aim = null; this.going = null; const s = this.me && this.mode && this.mode !== 'attack' ? skillOf(this.me, this.mode) : null; if (s?.shape.startsWith('self')) return this.cancel(); this.draw(); return true; } if (this.mode) { this.mode = ''; this.item = null; const u = this.me; this.targets = u ? this.findTargets(u, 'attack') : []; this.draw(); return true; } if (this.look) { this.look = null; this.back(); this.draw(); return true; } const u = this.me; if (u?.prev && !u.acted) { this.undo(); return true; } if (this.sel) { this.select(null); return true; } return false; }
+  cancel(): boolean { if (this.item) { this.setMode('bolsa'); return true; } if (this.aim || this.going) { this.aim = null; this.going = null; const s = this.me && this.mode && this.mode !== 'attack' ? skillOf(this.me, this.mode) : null; if (s?.shape.startsWith('self')) return this.cancel(); this.draw(); return true; } if (this.mode) { this.mode = ''; this.item = null; const u = this.me; this.targets = u ? this.findTargets(u, 'attack') : []; this.draw(); return true; } if (this.look) { this.look = null; this.back(); this.draw(); return true; } const u = this.me; if (u?.prev && !u.acted) { this.undo(); return true; } if (this.sel) { this.select(null); return true; } return false; }
 
   /** What the selected unit could do with the other player, once the gauge is full. */
   pairs() { const u = this.me; if (!u || u.acted || (run()!.spark || 0) < SPARK) return []; const c = this.ctx(), near = duos(c, u); return duos(c, u, true).map(q => { const n = near.find(n => n.sk.id === q.sk.id); return { ...(n || q), far: !n || !this.findTargets(u, q.sk.id).length }; }); }
@@ -78,7 +96,7 @@ class BattleCtl {
     return `${t.name} lands here${t.acted ? '' : ' and still gets their turn'}.${l.length ? ' ' + l.join('. ') + '.' : ''}`;
   }
   // ───────── options ─────────
-  private itemOk(c: Ctx, u: Unit, from: Pt, it: Item, p: Pt): boolean { const d = ITEMS[it.id].use!, n = dist(from, p), t = c.units.find(o => o.x === p.x && o.y === p.y); if (d.throwDmg) return n >= 1 && n <= 4 && los(c.map, from, p) && (!!(t && t.team !== u.team && alive(t)) || !!BREAKABLE[at(c.map, p.x, p.y)?.o as 'crate']); if (n > 1 || !t || t.team !== u.team) return false; if (d.revive) return t.down; if (t.down) return false; return !d.heal || !!d.mp || !!d.cure || !!d.status || t.hp < maxHp(t); }
+  private itemOk(c: Ctx, u: Unit, from: Pt, it: Item, p: Pt): boolean { const d = ITEMS[it.id].use!, n = dist(from, p), t = c.units.find(o => o.x === p.x && o.y === p.y); if (d.throwDmg) return n >= 1 && n <= 4 && los(c.map, from, p) && (!!(t && t.team !== u.team && alive(t)) || !!BREAKABLE[at(c.map, p.x, p.y)?.o as 'crate']); if (n > 1 || !t || t.team !== u.team) return false; if (d.revive) return t.down; if (t.down) return false; return !!d.status || (!!d.cure && t.st.some(s => ILL.includes(s.id))) || (!!d.heal && t.hp < maxHp(t)) || (!!d.mp && t.mp < maxMp(t)); }
   /** Tiles worth touching for this order, from any place the unit can still walk to. */
   findTargets(u: Unit, m: string): Pt[] {
     const out = new Map<number, Pt>(), r = run()!; if (u.acted) return [];
@@ -112,15 +130,15 @@ class BattleCtl {
     const u = this.me; if (!u) return false; const stands = this.standsFor(u, p); if (!stands.length) return false; const here = same(p, u), sk = this.item ? null : skillOf(u, this.mode || 'attack')!;
     let s = keep && stands.find(q => same(q, keep)); if (!s) s = sk && sk.kind === 'attack' ? stands.map(q => ({ q, v: this.score(u, sk, q, here ? q : p) })).sort((a, b) => b.v - a.v)[0].q : stands.find(q => same(q, u)) || [...stands].sort((a, b) => (this.reach.get(key(a.x, a.y))?.cost || 0) - (this.reach.get(key(b.x, b.y))?.cost || 0))[0];
     const q = here ? s : p; let rows: Row[] = [], cells: Pt[] = [q], land: Pt | undefined; if (sk) ({ rows, cells, land } = this.rowsFor(u, sk, s, q)); else { const d = ITEMS[this.item!.id].use!, t = unitOn(q) || (here ? u : undefined), P = itemPower(this.ctx(), u, this.item!.id); if (t) rows = [{ u: t, heal: d.heal ? Math.min(maxHp(t) - t.hp, P.heal) : undefined, text: d.revive ? 'Gets up with half health' : d.throwDmg ? `${rough(this.ctx(), t, P.dmg)} damage` : d.mp ? `+${Math.min(maxMp(t) - t.mp, P.mp)} mana` : d.cure ? 'Removes bad effects' : d.status ? STATUS[d.status].desc : undefined }]; }
-    this.aim = { kind: this.item ? 'item' : 'skill', skill: sk || undefined, item: this.item || undefined, x: q.x, y: q.y, stand: s, stands, rows, cells, land, bang: this.bangs(u, s, q, sk), label: this.item ? ITEMS[this.item.id].name : !rows.length && sk!.id === 'attack' ? `Break the ${THINGS[at(run()!.scene.map, q.x, q.y)?.o || ''] || 'obstacle'}` : sk!.name }; this.going = null; sfx('elige'); this.draw(); return true;
+    const was = this.aim; this.aim = { ...(was?.f !== undefined && same(was, q) ? { f: was.f } : {}), kind: this.item ? 'item' : 'skill', skill: sk || undefined, item: this.item || undefined, x: q.x, y: q.y, stand: s, stands, rows, cells, land, bang: this.bangs(u, s, q, sk), label: this.item ? ITEMS[this.item.id].name : !rows.length && sk!.id === 'attack' ? `Break the ${THINGS[at(run()!.scene.map, q.x, q.y)?.o || ''] || 'obstacle'}` : sk!.name }; this.going = null; sfx('elige'); this.draw(); return true;
   }
   /** Seals, chests and fallen friends. */
   usable(p: Pt): string | null { const r = run()!, t = at(r.scene.map, p.x, p.y), d = r.units.find(q => q.team === 0 && q.down && same(q, p)); return d ? (r.vows?.includes('down') || (d.flags?.ups || 0) >= 3 ? null : `Help ${d.name} up`) : t?.o === 'seal' ? 'Close the seal' : t?.o === 'chest' ? 'Open' : null; }
   planUse(p: Pt): boolean { const u = this.me, l = this.usable(p); if (!u || !l || u.acted) return false; const st = this.stops(u).filter(s => dist(s, p) === 1); if (!st.length) return false; const s = st.find(q => same(q, u)) || st.sort((a, b) => a.cost - b.cost)[0]; this.aim = { kind: 'use', x: p.x, y: p.y, stand: { x: s.x, y: s.y }, stands: st.map(q => ({ x: q.x, y: q.y })), rows: [], cells: [p], label: l }; this.going = null; sfx('elige'); this.draw(); return true; }
   confirm() {
     const a = this.aim, u = this.me; if (!u || !this.open) return; if (!a) { if (this.going) this.move(this.going); return; }
-    const o = { u: u.id, x: a.x, y: a.y, go: same(a.stand, u) ? undefined : a.stand, at: this.when }; // walking and acting travel together: if the way is blocked, nothing happens
-    if (a.kind === 'toss') G.send({ a: 'toss', u: u.id, who: this.tossed!, x: a.x, y: a.y, at: this.when }); else if (a.kind === 'use') G.send({ a: 'interact', ...o }); else if (a.kind === 'item') G.send({ a: 'item', uid: a.item!.uid, ...o }); else G.send({ a: 'act', skill: a.skill!.id, ...o });
+    const o = { u: u.id, x: a.x, y: a.y, go: same(a.stand, u) ? undefined : a.stand, f: a.f, at: this.when }; // walking and acting travel together: if the way is blocked, nothing happens
+    if (a.kind === 'toss') G.send({ a: 'toss', u: u.id, who: this.tossed!, x: a.x, y: a.y, f: a.f, at: this.when }); else if (a.kind === 'use') G.send({ a: 'interact', ...o }); else if (a.kind === 'item') G.send({ a: 'item', uid: a.item!.uid, ...o }); else G.send({ a: 'act', skill: a.skill!.id, ...o });
     this.acted = u.id; this.lock(); this.aim = null; this.going = null; this.mode = ''; this.item = null; this.targets = []; sfx('confirma'); this.draw();
   }
   /** The turn this phone is looking at. An order that arrives late must not spend the next one. */
@@ -132,6 +150,9 @@ class BattleCtl {
   /** Where to look so that whoever can reach this unit finds it facing them; null when nobody can. */
   best: number | null = null; /** there is still somebody this unit could hit */ could = false;
   private guess(u: Unit): number | null { const r = run()!, W = [0, 0, 0, 0]; let any = false; for (const e of r.units) if (e.team === 1 && alive(e) && this.threat(e).some(p => same(p, u))) { any = true; W[dirTo(u, e)] += 10 / Math.max(1, dist(u, e)); } return any ? W.indexOf(Math.max(...W)) : null; }
+  /** Which way they will be looking once this is done: at whatever they do, unless the player says otherwise. */
+  get aimF(): number { const a = this.aim!, u = this.me!, s = a.land || a.stand; return a.f ?? (same(s, a) ? (a.land ? dirTo(a.stand, a.land) : u.f) : dirTo(s, a)); }
+  turnTo(f: number) { if (!this.aim) return; this.aim.f = f; sfx('elige'); this.draw(); }
   /** Ends this unit's turn. The question of which way to face only comes up when somebody could hit it. */
   rest() { const u = this.me; if (!u || !this.open) return; this.best = this.guess(u); this.could = !this.mode && this.targets.some(p => unitOn(p)?.team === 1); if (this.best !== null || this.could) { this.setMode('face'); calm('#abajo .fila', 450); return; } const near = run()!.units.filter(q => q.team === 1 && alive(q)).sort((a, b) => dist(u, a) - dist(u, b))[0]; this.wait(near ? dirTo(u, near) : u.f); }
   wait(f: number) { const u = this.me; if (!u || !this.open) return; calm('#abajo', 500); /* the next one's “Wait” is under the same finger */ this.acted = u.id; this.lock(); G.send({ a: 'wait', u: u.id, f, at: this.when }); this.mode = ''; sfx('confirma'); this.draw(); }
@@ -209,7 +230,7 @@ class BattleCtl {
     if (u && this.open && !u.acted) {
       se = [u]; const sk = this.item ? null : skillOf(u, this.mode || 'attack'), good = this.mode === 'toss' || (this.item ? !ITEMS[this.item.id].use!.throwDmg : sk && sk.kind !== 'attack' && sk.target !== 'enemy' && sk.target !== 'tile');
       if (!this.mode) { mv = this.stops(u).filter(s => !same(s, u)); if (u.moved) mv = []; } if (good) hl = this.targets; else at_ = this.targets; if (!this.mode && !this.going && weapon(u).min <= 1) { gold = this.duets(u); mv = mv.filter(p => !gold.some(q => same(p, q))); } if (this.mode === 'toss' && !this.aim) { gold = this.lanes; hl = hl.filter(p => !gold.some(q => same(p, q))); }
-      const a = this.aim; if (a) { mv = []; dim = a.stands.filter(s => !same(s, a.stand)); if (!same(a.stand, u)) { path = pathOf(this.reach, a.stand.x, a.stand.y).slice(1); se = [u, a.stand]; } if (a.land) se = [...se, a.land]; const gd = a.kind === 'use' || a.kind === 'toss' || (a.kind === 'item' ? !ITEMS[a.item!.id].use!.throwDmg : a.skill!.kind !== 'attack' && a.skill!.target !== 'enemy'); if (gd) ah = a.cells; else ar = a.cells; hl = []; at_ = []; }
+      const a = this.aim; if (a) { mv = []; dim = a.stands.filter(s => !same(s, a.stand)); if (!same(a.stand, u)) { path = pathOf(this.reach, a.stand.x, a.stand.y).slice(1); se = [u, a.stand]; } if (a.land) se = [...se, a.land]; const gd = a.kind === 'use' || a.kind === 'toss' || (a.kind === 'item' ? !ITEMS[a.item!.id].use!.throwDmg : a.skill!.kind !== 'attack' && a.skill!.target !== 'enemy'); if (gd) ah = a.cells; else ar = a.cells; const rest = a.kind === 'item' ? this.targets.filter(q => !a.cells.some(z => same(z, q)) && !same(q, u)) : []; hl = gd ? rest : []; at_ = gd ? [] : rest; }
       if (this.going) path = pathOf(this.reach, this.going.x, this.going.y).slice(1);
       if (this.mode === 'face') { mv = []; at_ = []; }
     }
@@ -228,6 +249,7 @@ class BattleCtl {
       const at_ = this.aim, id = this.tossed; this.mode = ''; this.aim = null; this.reach = this.moves(u); if (this.tossable().some(q => q.id === id)) { this.startToss(id!, true); if (at_ && this.targets.some(q => same(q, at_))) this.planToss(at_, true); return; } toast(`${unit(id)?.name || 'Your friend'} isn’t next to you anymore`, 'boots');
     }
     if (u && this.mode.startsWith('duo_') && !this.pairs().some(q => q.sk.id === this.mode)) { this.mode = ''; this.aim = null; toast((run()!.spark || 0) < SPARK ? 'You’ve just done that one together' : 'You can’t do that together right now', 'link'); } // the other one was faster, or fell
+    if (u && this.item && !run()!.bag.some(q => q.uid === this.item!.uid)) { this.item = run()!.bag.find(q => q.id === this.item!.id) || null; if (!this.item) { this.aim = null; this.mode = ''; toast('That was the last one', 'bag'); } } // the other one got there first
     if (u) { const keep = this.aim, m = this.mode, it = this.item, g = this.going; this.reach = this.moves(u); this.targets = this.findTargets(u, m && m !== 'face' && m !== 'bolsa' ? m : 'attack'); if (keep && keep.kind !== 'use') { this.mode = m; this.item = it; if (!this.plan(same(keep, u) ? u : keep, keep.stand)) this.aim = null; } if (g && !this.reach.has(key(g.x, g.y))) this.going = null; if (back && !this.aim && !G.world.byHand) this.see(this.going || u); } // the camera went to look at somebody else's blow
     this.draw();
   }

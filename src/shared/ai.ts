@@ -11,6 +11,8 @@ interface Plan { x: number; y: number; skill?: string; tx?: number; ty?: number;
 export const soreOf = (c: Ctx, u: Unit) => (u.flags?.mood === 2 && u.flags.sore ? c.units.find(h => h.team === 0 && alive(h) && h.owner * 2 + (h.kind === 'hero' ? 1 : 2) === u.flags!.sore) : undefined);
 /** Scores every reachable tile and every useful action from it. Shared by enemies and by the helper that plays absent heroes. */
 export function plan(c: Ctx, u: Unit): Plan {
+  // a guardian stands its ground: it only walks when it can't get at anybody from where it is, or when the ground itself hurts
+  const heavy = !!u.boss && u.team === 1, floor = at(c.map, u.x, u.y)?.s; if (heavy && !u.moved && floor !== 'fire' && floor !== 'poison') { u.moved = true; const p = plan(c, u); u.moved = false; if (p.skill) return p; }
   const ox = u.x, oy = u.y, foes = c.units.filter(o => o.team !== u.team && alive(o)), pals = c.units.filter(o => o.team === u.team && alive(o));
   const reach = u.moved ? new Map([[key(u.x, u.y), { x: u.x, y: u.y, cost: 0, prev: -1 }]]) : moveRange(c, u);
   const tn = has(u, 'taunt'), taunter = tn && foes.find(f => num(f) === tn.p), ai = u.ai || 'hero';
@@ -33,7 +35,7 @@ export function plan(c: Ctx, u: Unit): Plan {
     if (u.team === 0 && hurtF > 0.6) base += near * 0.6;
     if (pals.some(p => p !== u && dist(p, n) === 1)) base += u.team === 0 ? 0.8 : 0.3;
     if (ai === 'tank' && pals.some(p => p !== u && p.ai !== 'tank' && dist(p, n) <= 2 && foes.some(f => dist(f, n) < dist(f, p)))) base += 1.6; // stands between the party and its own
-    base -= n.cost * 0.05;
+    base -= n.cost * (heavy ? 1.2 : 0.05); // and then no further than it has to
     const idle = base - (df.get(key(n.x, n.y)) ?? 60) * (ai === 'healer' ? 0.4 : 0.9);
     if (idle - 14 > best.score) best = { x: n.x, y: n.y, score: idle - 14 };
     for (const sk of skills) {
@@ -153,7 +155,7 @@ export function enemyPhase(c: Ctx, over: () => boolean) {
     if (u.boss) bossTurn(c, u); if (handBack(c, u) || ownTurn(c, u)) { if (over()) return; continue; }
     const seen = c.ev.length; runUnit(c, u); if (over()) return; if (u.boss) follow(c);
     if (alive(u)) unstick(c, u, c.ev.slice(seen).some(e => e.e === 'act'));
-    if (u.boss && b.turn % 2 === 0 && u.phase2 && alive(u)) { u.acted = u.moved = false; runUnit(c, u); if (over()) return; }
+    if (u.boss && b.turn % 2 === 0 && u.phase2 && alive(u)) { u.acted = false; u.moved = true; /* the second blow comes from where it stands */ if (!plan(c, u).skill) { u.acted = true; continue; } c.ev.push({ e: 'float', u: u.id, text: 'Again!', color: '#ffc08a' }); runUnit(c, u); if (over()) return; }
   }
   endPhase(c, 1);
 }

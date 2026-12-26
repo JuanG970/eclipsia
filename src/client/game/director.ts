@@ -114,7 +114,7 @@ export class Director {
       case 'move': { if (!v) return; const p = e.path[e.path.length - 1];
         if (!inBattle) { void walk(w, e.u, e.path, 5.4, () => sfx('paso', 0.4)).then(() => { if (!v.moving) v.f = e.f; }); return; }
         if (e.path.length === 1) { const far = Math.abs(p.x - v.x) + Math.abs(p.y - v.y); sfx('salto'); if (far > 0) await arc(w, v, p, 0.3, far > 1 ? 1.4 : 0.4); v.f = e.f; return; }
-        if (v.team === 1 || v.owner !== G.you) this.follow(p); await walk(w, e.u, e.path, 7.5, () => sfx('paso', 0.5)); v.f = e.f; return; }
+        if (v.team === 1 || v.owner !== G.you) this.follow(p); const big = !!(v.u as Unit).boss; /* something that size takes its time, and everybody feels it */ await walk(w, e.u, e.path, big ? 4.2 : 7.5, () => { sfx('paso', big ? 1 : 0.5); if (big && !cfg.calm) w.shakeAmt = Math.max(w.shakeAmt, 0.1); }); v.f = e.f; return; }
       case 'face': if (v) v.f = e.f; return;
       case 'act': return DUOS[e.skill] && v && this.mate ? this.together(e, v, this.mate) : this.act(e, v);
       case 'duo': { const m = w.units.get(e.by); if (!v || !m) return; this.mate = m; w.clearOverlays(['move', 'attack', 'path', 'select', 'cursor', 'dim', 'heal', 'areaheal']); for (const q of [v, m]) { pose(q, 'cast', 1.6); fx.ring(w, q, q.owner !== G.you ? 0x58d0ff : 0xffc850, 1.6, 0.6); fx.sparkle(w, q, q.owner !== G.you ? 0x9ae0ff : 0xffe08a, 16); } duck(0.25, 2.2); sfx('junta'); if (navigator.vibrate) navigator.vibrate([20, 40, 20]); highFive(); if (G.solo || v.owner === G.you) struck(e.skill); /* one of them gets to name it, and the other one can change it in the journal */ await wait(cutin(v.u as Unit, m.u as Unit, moveName(e.skill))); return; }

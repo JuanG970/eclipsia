@@ -10,15 +10,21 @@ export function ramp(h: string): Ramp {
   let r = cache.get(h); if (r) return r; const c = hex(h), sh: RGB = [28, 18, 62], li: RGB = [255, 244, 206];
   r = [mix(c, sh, 0.62), mix(c, sh, 0.34), c, mix(c, li, 0.26), mix(c, li, 0.55)].map(v => pack(v[0] | 0, v[1] | 0, v[2] | 0)); cache.set(h, r); return r;
 }
+/** The smaller, simpler figures. Off until the people they were drawn for have said that they like them. */
+export const SMALL = import.meta.env?.VITE_SMALL === '1';
 export class Pix {
   d: Int32Array; // -1 = empty
   glow: Uint8Array;
   constructor(public w: number, public h: number) { this.d = new Int32Array(w * h).fill(-1); this.glow = new Uint8Array(w * h); }
   get(x: number, y: number) { return x < 0 || y < 0 || x >= this.w || y >= this.h ? -1 : this.d[y * this.w + x]; }
+  /** Has anything been drawn there? */
+  on(x: number, y: number) { return this.get(Math.round(x), Math.round(y)) >= 0; }
   set(x: number, y: number, c: number, g = 0) { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= this.w || y >= this.h) return; this.d[y * this.w + x] = c; this.glow[y * this.w + x] = g; }
   px(x: number, y: number, h: string, g = 0) { const c = hex(h); this.set(x, y, pack(c[0], c[1], c[2]), g); }
   del(x: number, y: number) { if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.d[Math.round(y) * this.w + Math.round(x)] = -1; }
-  private tone(r: Ramp, l: number, x: number, y: number) { const v = (l * 0.5 + 0.5) * 4.6 + ((x + y) & 1 ? 0.12 : -0.12); return r[Math.max(0, Math.min(4, Math.round(v)))]; }
+  /** Three flat tones instead of five with a weave between them, for figures that have to be read at a glance. */
+  plain = false;
+  private tone(r: Ramp, l: number, x: number, y: number) { if (this.plain) return r[l < -0.3 ? 1 : l < 0.42 ? 2 : 3]; const v = (l * 0.5 + 0.5) * 4.6 + ((x + y) & 1 ? 0.12 : -0.12); return r[Math.max(0, Math.min(4, Math.round(v)))]; }
   /** Shaded ellipse. */
   ball(cx: number, cy: number, rx: number, ry: number, col: string, o: { clip?: (x: number, y: number) => boolean; flat?: number; glow?: number } = {}) {
     const r = ramp(col);
@@ -59,4 +65,17 @@ export class Pix {
   blit(o: Pix, ox: number, oy: number, flip = false) { for (let y = 0; y < o.h; y++) for (let x = 0; x < o.w; x++) { const c = o.d[y * o.w + x]; if (c >= 0) this.set(ox + (flip ? o.w - 1 - x : x), oy + y, c, o.glow[y * o.w + x]); } }
   rgba(): Uint8ClampedArray { const o = new Uint8ClampedArray(this.w * this.h * 4); for (let i = 0; i < this.d.length; i++) { const c = this.d[i]; if (c < 0) continue; o[i * 4] = c >> 16; o[i * 4 + 1] = (c >> 8) & 255; o[i * 4 + 2] = c & 255; o[i * 4 + 3] = 255; } return o; }
   glowRgba(): Uint8ClampedArray { const o = this.rgba(); for (let i = 0; i < this.d.length; i++) { const g = this.glow[i] / 255; o[i * 4] *= g; o[i * 4 + 1] *= g; o[i * 4 + 2] *= g; o[i * 4 + 3] = 255; } return o; }
+}
+/** Paper on which everything comes out smaller, shrunk towards the ground under the figure, with every edge still a whole pixel. */
+export class Small extends Pix {
+  constructor(w: number, h: number, private k: number, private ox: number, private oy: number) { super(w, h); }
+  private X(x: number) { return this.ox + (x - this.ox) * this.k; }
+  private Y(y: number) { return this.oy + (y - this.oy) * this.k; }
+  override on(x: number, y: number) { return super.on(this.X(x), this.Y(y)); }
+  override px(x: number, y: number, h: string, g = 0) { super.px(this.X(x), this.Y(y), h, g); }
+  override shade(x: number, y: number, t = 0.35) { super.shade(this.X(x), this.Y(y), t); }
+  override light(x: number, y: number, t = 0.35) { super.light(this.X(x), this.Y(y), t); }
+  override ball(cx: number, cy: number, rx: number, ry: number, col: string, o: { clip?: (x: number, y: number) => boolean; flat?: number; glow?: number } = {}) { const c = o.clip; super.ball(this.X(cx), this.Y(cy), rx * this.k, ry * this.k, col, c ? { ...o, clip: (x, y) => c(this.ox + (x - this.ox) / this.k, this.oy + (y - this.oy) / this.k) } : o); }
+  override limb(x0: number, y0: number, x1: number, y1: number, r0: number, r1: number, col: string, g = 0) { super.limb(this.X(x0), this.Y(y0), this.X(x1), this.Y(y1), r0 * this.k, r1 * this.k, col, g); }
+  override poly(pts: number[][], col: string, o: { lx?: number; ly?: number; base?: number; glow?: number } = {}) { super.poly(pts.map(([x, y]) => [this.X(x), this.Y(y)]), col, o); }
 }

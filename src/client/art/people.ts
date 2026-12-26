@@ -14,7 +14,7 @@ export const FRAMES: Frame[] = ['idle0', 'idle1', 'walk0', 'walk1', 'walk2', 'wa
 export interface Dress { look: Look; prof: string; weapon: string; metal?: string; /** for the nights when everybody’s head is twice the size */ big?: boolean }
 /** Extra room above, for heads like that. */
 export const UP = 20;
-const GOLD = '#e0ab4a', STEEL = '#b8c4d6', LEATHER = '#7a4f34', DARK = '#33293f';
+export const GOLD = '#e0ab4a', STEEL = '#b8c4d6', LEATHER = '#7a4f34', DARK = '#33293f';
 
 /** Person in three-quarter view, facing right. `back` draws them from behind. */
 export function person(d: Dress, fr: Frame, back: boolean): Pix {
@@ -52,12 +52,12 @@ export function person(d: Dress, fr: Frame, back: boolean): Pix {
   return (d.big ? enlarged(p, top, Math.round(hx), Math.round(shY + 1)) : p).outline();
 }
 /** The same body with twice the head, growing from the neck. */
-function enlarged(p: Pix, top: Pix, x: number, y: number): Pix {
+export function enlarged(p: Pix, top: Pix, x: number, y: number): Pix {
   const o = new Pix(FW, FH + UP); o.blit(p, 0, UP);
   for (let j = 0; j < o.h; j++) for (let i = 0; i < FW; i++) { const sx = x + Math.floor((i - x) / 2), sy = y + Math.floor((j - UP - y) / 2), c = top.get(sx, sy); if (c >= 0) o.set(i, j, c, top.glow[sy * FW + sx]); }
   return o;
 }
-function head(p: Pix, d: Dress, x: number, y: number, skin: string, hair: string, c1: string, c2: string, back: boolean, fr: Frame) {
+export function head(p: Pix, d: Dress, x: number, y: number, skin: string, hair: string, c1: string, c2: string, back: boolean, fr: Frame) {
   const L = d.look, sp = L.species, pr = d.prof, st = L.hair % 8;
   // hair behind
   if (!back && [3, 4, 5, 7].includes(st)) { if (st === 4 || st === 7) p.ball(x - 2, y + 4, st === 7 ? 7 : 5.6, st === 7 ? 6 : 7.5, hair); if (st === 3) { p.limb(x - 5, y - 2, x - 9, y + 5, 2.4, 1.2, hair); } if (st === 5) { p.limb(x - 4, y + 3, x - 7, y + 12, 1.9, 1.2, hair); p.px(x - 7, y + 11, c2); } }
@@ -153,7 +153,7 @@ function trim(p: Pix, pr: string, cx: number, shY: number, hipY: number, tw: num
   if (pr === 'cronoguardian') { p.poly([[cx - 7, shY + 2], [cx - 6, shY - 4], [cx - 2, shY + 1]], c1); p.poly([[cx + 7, shY + 2], [cx + 6.6, shY - 3], [cx + 3, shY + 1]], c1); if (!back) { p.line(cx + 1, shY, cx + 1, hipY - 3, ac); p.px(cx - 2, shY + 3, GOLD); p.px(cx - 2, shY + 6, GOLD); p.px(cx + 4, shY + 3, GOLD); p.px(cx + 4, shY + 6, GOLD); } else { p.ball(cx, shY + 5, 3.4, 3.4, GOLD); p.ball(cx, shY + 5, 2.2, 2.2, '#fff2c0'); p.px(cx, shY + 5, '#5a3a22'); p.px(cx, shY + 4, '#5a3a22'); p.px(cx + 1, shY + 5, '#5a3a22'); } }
   if (pr === 'armonista') { p.limb(cx - 4, shY, cx + 4, shY, 2, 2, '#f4ecd8'); if (!back) p.poly([[cx - 1, shY + 1], [cx + 4, shY + 1], [cx + 1.4, shY + 6]], '#f4ecd8'); }
 }
-function cape(p: Pix, pr: string, cx: number, shY: number, hipY: number, c1: string, c2: string, fr: Frame, front: boolean) {
+export function cape(p: Pix, pr: string, cx: number, shY: number, hipY: number, c1: string, c2: string, fr: Frame, front: boolean) {
   const w = fr.startsWith('walk') ? 2 : fr === 'hit' ? 4 : 0, col = pr === 'espadachin' ? c2 : pr === 'guardian' ? c1 : pr === 'picaro' ? DARK : pr === 'arquero' ? c1 : pr === 'cronoguardian' ? c1 : ''; if (!col) return;
   const len = pr === 'guardian' || pr === 'cronoguardian' ? hipY + 5 : pr === 'espadachin' ? hipY + 3 : hipY;
   if (!front) p.poly([[cx - 5, shY], [cx + 3, shY], [cx - 2, len], [cx - 8 - w, len + (w ? -1 : 0)]], col, { base: -0.25 });
@@ -161,8 +161,8 @@ function cape(p: Pix, pr: string, cx: number, shY: number, hipY: number, c1: str
 }
 const quiver = (p: Pix, x: number, y: number) => { p.limb(x - 2, y - 2, x + 2, y + 8, 2.2, 1.8, LEATHER); for (const o of [-3.4, -1.6, 0]) { p.px(x + o, y - 5, '#f4ecd8'); p.px(x + o, y - 4, '#d86a5a'); } };
 const shield = (p: Pix, x: number, y: number, c: string, c2: string) => { p.poly([[x - 6, y - 7], [x + 6, y - 7], [x + 6, y + 3], [x, y + 10], [x - 6, y + 3]], STEEL); p.poly([[x - 4.4, y - 5.4], [x + 4.6, y - 5.4], [x + 4.6, y + 2.4], [x, y + 7.6], [x - 4.4, y + 2.4]], c); p.line(x, y - 5, x, y + 6, c2); p.line(x - 4, y - 1, x + 4, y - 1, c2); };
-function drawWeapon(p: Pix, w: string, x: number, y: number, a: number, metal: string, fr: Frame) {
-  const c = Math.cos(a), s = Math.sin(a), P = (d: number, o = 0) => [x + c * d - s * o, y + s * d + c * o] as const;
+export function drawWeapon(p: Pix, w: string, x: number, y: number, a: number, metal: string, fr: Frame, k = 1) {
+  const c = Math.cos(a), s = Math.sin(a), P = (d: number, o = 0) => [x + c * d * k - s * o, y + s * d * k + c * o] as const;
   const bar = (d0: number, d1: number, r0: number, r1: number, col: string, g = 0) => { const [a0, b0] = P(d0), [a1, b1] = P(d1); p.limb(a0, b0, a1, b1, r0, r1, col, g); };
   switch (w) {
     case 'sword': bar(-3, 0, 0.8, 0.8, LEATHER); bar(2, 14, 1.4, 0.6, metal); { const [q, r] = P(2, -2.6), [t, u] = P(2, 2.6); p.limb(q, r, t, u, 0.8, 0.8, GOLD); } break;

@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { Pix } from './pix';
+import { Pix, SMALL } from './pix';
 import { person, FRAMES, FW, FH, FOOT, CX, UP, Dress, Frame, ON_FACE } from './people';
-import { beast, beastSize } from './beasts';
+import { beast, beastSize, sizeOf } from './beasts';
+import { mini } from './minis';
 import { TOPS, TS, tileSide, tileTop } from './scenery';
 import { ITEMS, SETS } from '../../shared/content';
 import story from '../../shared/content/story.json';
@@ -13,7 +14,7 @@ export function texOf(c: HTMLCanvasElement, srgb = true): THREE.CanvasTexture { 
 /** A texture made straight from the pixels, with no canvas in between, so it can always be sent to the graphics chip again. The rows go bottom up, which is how WebGL counts them. */
 export function texFrom(d: Uint8ClampedArray, w: number, h: number): THREE.DataTexture { const o = new Uint8Array(d.length), n = w * 4; for (let y = 0; y < h; y++) o.set(d.subarray(y * n, (y + 1) * n), (h - 1 - y) * n); const t = new THREE.DataTexture(o, w, h); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; }
 export const pixTex = (p: Pix, glow = false) => texFrom(glow ? p.glowRgba() : p.rgba(), p.w, p.h);
-export interface Sheet { map: THREE.DataTexture; glow: THREE.DataTexture; w: number; h: number; foot: number; cx: number; alpha: Uint8Array; tw: number; th: number }
+export interface Sheet { map: THREE.DataTexture; glow: THREE.DataTexture; w: number; h: number; foot: number; /** from the ground to the top of an average figure of this kind */ tall: number; cx: number; alpha: Uint8Array; tw: number; th: number }
 /** A piece of a sheet, read back from the pixels of its texture. */
 function cut(s: Sheet, x: number, y: number, w: number, h: number): ImageData { const o = new ImageData(w, h), d = s.map.image.data as Uint8Array; for (let j = 0; j < h; j++) { const i = ((s.th - 1 - y - j) * s.tw + x) * 4; o.data.set(d.subarray(i, i + w * 4), j * w * 4); } return o; }
 let pad: HTMLCanvasElement | null = null;
@@ -45,10 +46,10 @@ export function hatOf(u: Partial<Unit> & Partial<Npc>): HTMLCanvasElement | null
 export function sheetOf(u: Partial<Unit> & Partial<Npc>): Sheet {
   const d = dressOf(u); let s = sheets.get(d.key); if (s) { sheets.delete(d.key); sheets.set(d.key, s); return s; }
   const up = d.dress?.big ? UP : 0, sz = d.beast ? beastSize(d.beast) : { w: FW, h: FH + up, foot: FOOT + up }, all = new Pix(sz.w * FRAMES.length, sz.h * 2);
-  FRAMES.forEach((f, i) => { for (const b of [false, true]) all.blit(d.beast ? beast(d.beast, f, b) : person(d.dress!, f, b), i * sz.w, b ? sz.h : 0); });
+  FRAMES.forEach((f, i) => { for (const b of [false, true]) all.blit(d.beast ? beast(d.beast, f, b) : (SMALL ? mini : person)(d.dress!, f, b), i * sz.w, b ? sz.h : 0); });
   if (d.snow) snowy(all);
   const rg = all.rgba(), alpha = new Uint8Array(all.w * all.h); for (let i = 0; i < alpha.length; i++) alpha[i] = rg[i * 4 + 3];
-  s = { map: texFrom(rg, all.w, all.h), glow: pixTex(all, true), w: sz.w, h: sz.h, foot: sz.foot, cx: d.beast ? Math.floor(sz.w / 2) - 1 : CX, alpha, tw: all.w, th: all.h }; sheets.set(d.key, s);
+  s = { map: texFrom(rg, all.w, all.h), glow: pixTex(all, true), w: sz.w, h: sz.h, foot: sz.foot, tall: !SMALL ? sz.foot : d.beast ? sz.foot * sizeOf(d.beast) : 40 + up, cx: d.beast ? Math.floor(sz.w / 2) - 1 : CX, alpha, tw: all.w, th: all.h }; sheets.set(d.key, s);
   if (sheets.size > KEEP) { const [k, o] = sheets.entries().next().value!; o.map.dispose(); o.glow.dispose(); sheets.delete(k); } return s; // trying on clothes makes a new one each time, and phones have little room for canvases
 }
 /** Turns a drawing into the same thing made of snow: only the light and the shadows stay. */

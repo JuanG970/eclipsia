@@ -36,9 +36,11 @@ export function activeBonuses(u: Unit): SetBonus[] {
   const bl = blendOf(u); if (bl) out.push(bl.b); return out;
 }
 const KEYS: Stat[] = ['hp', 'mp', 'str', 'mag', 'def', 'res', 'spd', 'skl', 'mov', 'jump'];
+/** Somebody who came without a companion takes more knocking down. */
+export const LONE = 1.35;
 /** Final stats of a unit: base + gear, times set multipliers, plus passives and statuses. */
 export function stats(u: Unit, c: Ctx | null = null): FullStats {
-  const s = { ...u.base, crit: 0, eva: 0, dmg: 0, critMult: 2, flags: new Set<string>(), heal: 1 } as FullStats;
+  const s = { ...u.base, crit: 0, eva: 0, dmg: 0, critMult: 2, flags: new Set<string>(), heal: 1 } as FullStats; if (u.flags?.lone) s.hp = Math.round(s.hp * LONE);
   for (const g of Object.values(u.gear)) {
     if (!g) continue; const d = ITEMS[g.id];
     if (d.crit) s.crit += d.crit;

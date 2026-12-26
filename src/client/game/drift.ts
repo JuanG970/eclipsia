@@ -16,7 +16,7 @@ function heap(w: World, id: string): Cap {
   for (const [r, y] of [[0.27, 0], [0.22, 0.13], [0.15, 0.26]]) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r), mat); m.position.y = y; g.add(m); }
   w.addDyn(g, dt => {
     const v = w.units.get(id); if (!c.on || !v || v.dead || (v.u as { down?: boolean }).down) { if (v) { const p = v.root.position; w.parts.burst(p.x, p.y + 1.45 * v.big, p.z, 10 + 10 * c.n, 0xffffff, { speed: 1.9, up: 1.8, grav: 5, life: 0.6, size: 0.09 }); } c.on = false; for (const m of g.children as THREE.Mesh[]) m.geometry.dispose(); mat.dispose(); return false; }
-    c.k += (c.n - c.k) * Math.min(1, dt * 1.5); g.position.copy(v.root.position); const a = w.yaw + Math.PI / 4; g.position.x += Math.sin(a) * 0.3; g.position.z += Math.cos(a) * 0.3; g.position.y += 1.52 * v.big + 0.12; /* a little nearer than they are, or their hat would hide it */
+    c.k += (c.n - c.k) * Math.min(1, dt * 1.5); g.position.copy(w.along(v.root.position, 1.52 * v.big)); const a = w.ang; g.position.x += Math.sin(a) * 0.3; g.position.z += Math.cos(a) * 0.3; g.position.y += 0.12; /* a little nearer than they are, or their hat would hide it */
     g.scale.setScalar(1 + 0.1 * c.k); g.children.forEach((m, i) => { const s = Math.max(0.001, Math.min(1, c.k - i)); m.scale.set(1.15 * s, (i ? 0.75 : 0.5) * s * YS, 1.15 * s); }); return true;
   });
   return c;

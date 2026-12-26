@@ -8,7 +8,9 @@ npx tsc -p . > $L/tsc 2>&1 && echo clean >> $L/tsc & npx vitest run --root . > $
 judge "types" tsc clean "error"; judge "tests" tests "Tests .* passed" "failed"; judge "build" build "built dist 2026-12-26T01:00:00.000Z" "rror"; grep -q loadRun dist/game/assets/*.js && { OK=0; say "FAIL  dev handles in the bundle"; }; grep -qE "static ?\{" dist/game/assets/*.js && { OK=0; say "FAIL  older iPhones can't read the bundle"; }
 # 2. bots on one side, the release and its saves on the other
 (for d in 0 1 2; do npx tsx tests/sim.ts 60 $d > $L/sim$d 2>&1; done) & BOTS=$!
-(cd dist && SHIFT=-129600000 HOST=127.0.0.1 PORT=3790 DATA_DIR=$(mktemp -d) exec node --import ../tools/rehearse/shift.mjs server.js >/dev/null) & P=$!; sleep 1.5; node dist/check-lock.mjs http://127.0.0.1:3790 > $L/lock 2>&1; kill $P; judge "locked before the hour" lock "OK: locked" "FAIL"
+# the clock a day and a half back for both, and then the real one
+(cd dist && SHIFT=-129600000 HOST=127.0.0.1 PORT=3790 DATA_DIR=$(mktemp -d) exec node --import ../tools/rehearse/shift.mjs server.js >/dev/null) & P=$!; (cd dist && HOST=127.0.0.1 PORT=3791 DATA_DIR=$(mktemp -d) exec node server.js >/dev/null) & P2=$!; sleep 1.5; SHIFT=-129600000 node --import ./tools/rehearse/shift.mjs dist/check-lock.mjs http://127.0.0.1:3790 > $L/lock 2>&1; node dist/check-lock.mjs http://127.0.0.1:3791 > $L/lock2 2>&1; kill $P $P2; judge "the lock follows the real clock" lock2 "OK: (locked|open)" "FAIL"
+judge "locked before the hour" lock "OK: locked" "FAIL"
 [ -n "$1" ] && { node tools/rehearse/update.mjs "$1" dist > $L/update 2>&1; judge "update in the middle of a fight" update "update: OK" "FAIL"; }
 npx tsx tools/rehearse/saves.ts $L/rooms > $L/saves 2>&1; cp -r $L/rooms $L/rooms2
 (cd tools/rehearse; [ -n "$1" ] && node rollback.mjs $L/rooms "$1" 3783 > $L/rollback 2>&1 & node rollback.mjs $L/rooms2 "$PWD/../../dist" 3784 > $L/rooms.log 2>&1 & wait)
