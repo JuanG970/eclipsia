@@ -10,8 +10,6 @@ export function ramp(h: string): Ramp {
   let r = cache.get(h); if (r) return r; const c = hex(h), sh: RGB = [28, 18, 62], li: RGB = [255, 244, 206];
   r = [mix(c, sh, 0.62), mix(c, sh, 0.34), c, mix(c, li, 0.26), mix(c, li, 0.55)].map(v => pack(v[0] | 0, v[1] | 0, v[2] | 0)); cache.set(h, r); return r;
 }
-/** The smaller, simpler figures. Off until the people they were drawn for have said that they like them. */
-export const SMALL = import.meta.env?.VITE_SMALL === '1';
 export class Pix {
   d: Int32Array; // -1 = empty
   glow: Uint8Array;

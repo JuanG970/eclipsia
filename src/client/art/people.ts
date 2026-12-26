@@ -16,41 +16,6 @@ export interface Dress { look: Look; prof: string; weapon: string; metal?: strin
 export const UP = 20;
 export const GOLD = '#e0ab4a', STEEL = '#b8c4d6', LEATHER = '#7a4f34', DARK = '#33293f';
 
-/** Person in three-quarter view, facing right. `back` draws them from behind. */
-export function person(d: Dress, fr: Frame, back: boolean): Pix {
-  const p = new Pix(FW, FH), L = d.look, sp = L.species, skin = (SKINS[sp] || SKINS.aureliano)[L.skin % 8], hair = HAIR[L.hairColor % 10], c1 = CLOTH[L.c1 % 10], c2 = CLOTH[L.c2 % 10], pr = d.prof;
-  const robe = ['hechicero', 'sanador', 'geomante', 'armonista'].includes(pr), bulk = (pr === 'guardian' ? 1.4 : 0) + (sp === 'ferrano' ? 1 : 0) - (sp === 'aeritho' ? 0.4 : 0);
-  let bob = fr === 'idle1' ? 1 : fr === 'walk1' || fr === 'walk3' ? -1 : 0, lean = 0, la = [0, 0], ra = [0, 0], ll = 0, rl = 0, wAng = -1.15, crouch = 0;
-  if (fr === 'walk0') { ll = 3; rl = -3; la = [-2, -1]; ra = [2, -1]; } if (fr === 'walk2') { ll = -3; rl = 3; la = [2, -1]; ra = [-2, -1]; }
-  if (fr === 'wind') { lean = -2; ra = [-4, -6]; la = [2, -2]; wAng = -2.5; ll = -2; rl = 2; } if (fr === 'hit') { lean = 3; ra = [6, -3]; la = [-2, 0]; wAng = -0.05; ll = -3; rl = 4; crouch = 1; }
-  if (fr === 'cast') { ra = [3, -8]; la = [-3, -7]; wAng = -1.45; bob = -1; } if (fr === 'hurt') { lean = -3; ra = [3, -3]; la = [-3, -3]; crouch = 1; wAng = -0.4; } if (fr === 'sit') { crouch = 6; ra = [2, 2]; la = [-1, 2]; wAng = -0.2; }
-  const hipY = FOOT - 9 + crouch, shY = hipY - 10 + (fr === 'sit' ? 0 : bob), cx = CX + lean * 0.5, hx = CX + lean, hy = shY - 7;
-  const hand = (s: 1 | -1) => (s > 0 ? [cx + 6.5 + bulk + ra[0], shY + 8.5 + ra[1]] : [cx - 6.5 - bulk + la[0], shY + 8.5 + la[1]]);
-  const weaponAt = () => { const [x, y] = hand(1); drawWeapon(p, d.weapon, x, y, back ? wAng - 0.15 : wAng, d.metal || STEEL, fr); };
-  const arm = (s: 1 | -1) => { const [x, y] = hand(s), sx = cx + s * (4.8 + bulk), ex = (sx + x) / 2 + s * 0.8, ey = (shY + 1.5 + y) / 2; const sl = robe || pr === 'cronoguardian' ? c1 : pr === 'guardian' ? STEEL : c1; p.limb(sx, shY + 1.8, ex, ey, 2.3, 2, sl); p.limb(ex, ey, x, y, 1.9, robe ? 2.5 : 1.6, robe ? c1 : pr === 'arquero' || pr === 'explorador' ? LEATHER : sl); p.ball(x, y, 1.5, 1.5, pr === 'guardian' ? DARK : skin); if (robe) p.line(x - 1.6, y - 1.6, x + 1.6, y - 1.6, c2 === c1 ? GOLD : c2); };
-  // things behind the body
-  if (!back) { cape(p, pr, cx, shY, hipY, c1, c2, fr, false); if (pr === 'explorador') { p.ball(cx - 7, shY + 5, 4, 5.5, '#8a6238'); p.limb(cx - 11, shY - 1, cx - 3, shY - 2, 1.6, 1.6, c2); } if (pr === 'arquero') quiver(p, cx - 6, shY); }
-  if (back) { weaponAt(); arm(1); } else arm(-1);
-  // legs
-  const boot = pr === 'guardian' ? STEEL : pr === 'sanador' ? '#a8784a' : LEATHER, pants = pr === 'picaro' ? DARK : pr === 'guardian' ? '#5a6780' : '#5a4a58';
-  if (fr === 'sit') { p.limb(cx - 2, hipY, cx + 6, hipY + 1.5, 2.6, 2.2, robe ? c1 : pants); p.limb(cx + 6, hipY + 1.5, cx + 7.5, hipY + 3.2, 2.2, 2, boot); p.limb(cx - 3, hipY + 1, cx + 3, hipY + 2.5, 2.6, 2.2, robe ? c1 : pants); p.ball(cx + 4, hipY + 3, 2.4, 1.7, boot); }
-  else { const leg = (s: number, o: number) => { const x = CX + s * (2.6 + bulk * 0.5), fx = x + o, lift = fr.startsWith('walk') && o < 0 ? 1.5 : 0; p.limb(x + lean * 0.3, hipY, fx, FOOT - 4 - lift, 2.5 + bulk * 0.3, 2.1, pants); p.limb(fx, FOOT - 5 - lift, fx, FOOT - 2 - lift, 2.3, 2.3, boot); p.ball(fx + (back ? 0 : 1), FOOT - 1.4 - lift, 3, 1.6, boot); }; leg(-1, ll); leg(1, rl); }
-  // torso
-  const tw = 5.2 + bulk;
-  if (robe) { const by = fr === 'sit' ? hipY + 3 : FOOT - 3; p.poly([[cx - tw, shY], [cx + tw, shY], [cx + tw + 0.6, hipY - 2], [CX + tw + 2.4 + rl * 0.3, by], [CX - tw - 2.4 + ll * 0.3, by], [cx - tw - 0.6, hipY - 2]], c1, { lx: 1 }); for (let x = -tw - 2; x <= tw + 2; x++) { p.px(CX + x + (x > 0 ? rl : ll) * 0.3, by - 1, c2 === c1 ? GOLD : c2); } p.shade(CX - 2, by - 3); p.shade(CX - 2, by - 4); p.shade(CX + 3, by - 3); p.shade(CX + 3, by - 5); p.shade(CX + 3, by - 4); if (!back) { p.line(cx + 1, shY + 1, cx + 1, by - 2, c2 === c1 ? GOLD : c2); } }
-  else { p.poly([[cx - tw, shY], [cx + tw + 0.5, shY], [cx + tw - 0.4, hipY + 1], [cx - tw + 0.6, hipY + 1]], pr === 'guardian' ? STEEL : c1, { lx: 1 }); p.poly([[cx - tw + 0.4, hipY - 1], [cx + tw, hipY - 1], [cx + tw + 1, hipY + 4], [cx - tw - 0.6, hipY + 4]], pr === 'guardian' ? c1 : pr === 'alquimista' ? '#c8a878' : c1, { lx: 1, base: -0.15 }); }
-  p.rect(Math.round(cx - tw), hipY - 2, Math.round(tw * 2) + 1, 2, robe ? (c2 === c1 ? GOLD : c2) : LEATHER); if (!back) { p.px(cx + 1, hipY - 2, GOLD); p.px(cx + 2, hipY - 2, GOLD); p.px(cx + 1, hipY - 1, '#a8762c'); }
-  trim(p, pr, cx, shY, hipY, tw, c1, c2, back);
-  if (back) { cape(p, pr, cx, shY, hipY, c1, c2, fr, true); if (pr === 'explorador') { p.ball(cx - 0.5, shY + 5, 5.5, 6, '#8a6238'); p.limb(cx - 5, shY - 1, cx + 5, shY - 1, 1.8, 1.8, c2); p.line(cx - 3, shY + 5, cx + 2, shY + 5, '#5a3a22'); } if (pr === 'arquero') quiver(p, cx + 2, shY); }
-  if (back) arm(-1);
-  // neck + head
-  p.limb(hx, shY - 1, hx, shY + 0.5, 1.8, 2, skin);
-  const top = d.big ? new Pix(FW, FH) : p; head(top, d, hx, hy, skin, hair, c1, c2, back, fr);
-  if (pr === 'guardian') { const [x, y] = hand(-1); if (!back) shield(p, x - 1, y - 3, c1, c2); else shield(p, x - 1, y - 3, '#6a5a4a', c2); }
-  if (!back) { arm(1); weaponAt(); if (d.weapon === 'lute' || d.weapon === 'bow' || d.weapon === 'spear' || d.weapon === 'staff') { const [x, y] = hand(1); p.ball(x, y, 1.5, 1.5, pr === 'guardian' ? DARK : skin); } }
-  const up = d.big ? UP : 0; if (fr === 'down') { const q = new Pix(FW, FH + up), s = person(d, 'hurt', false); for (let y = 0; y < s.h; y++) for (let x = 0; x < FW; x++) { const c = s.d[y * FW + x]; if (c >= 0) { const nx = y - up - 6 + (up ? 8 : 0), ny = up + FOOT - 8 + Math.round((x - CX) * 0.55); q.set(nx, ny, c); } } return q.outline(); }
-  return (d.big ? enlarged(p, top, Math.round(hx), Math.round(shY + 1)) : p).outline();
-}
 /** The same body with twice the head, growing from the neck. */
 export function enlarged(p: Pix, top: Pix, x: number, y: number): Pix {
   const o = new Pix(FW, FH + UP); o.blit(p, 0, UP);
@@ -140,27 +105,12 @@ const HAT_ART: Record<string, (p: Pix, x: number, y: number, back: boolean, fr: 
   crown: (p, x, y) => { p.poly([[x - 7, y - 4], [x - 8.6, y - 13], [x - 4.4, y - 9], [x - 2.6, y - 15.6], [x + 0.4, y - 9.4], [x + 3.4, y - 15.6], [x + 5.2, y - 9], [x + 9.4, y - 13], [x + 7.8, y - 4]], '#4a3f96', { lx: 0.6 }); p.line(x - 7, y - 4, x + 7, y - 4, '#e8c060'); p.line(x - 7, y - 5, x + 7, y - 5, '#ffe49a'); for (const [a, b] of [[-8.6, -13.6], [-2.6, -16.2], [3.4, -16.2], [9.4, -13.6]]) p.ball(x + a, y + b, 1.4, 1.4, '#dfe8ff', { glow: 240 }); for (const [a, b] of [[-4, -7], [0, -7], [4, -7], [-1, -10], [3, -11]]) p.px(x + a, y + b, '#ffffff', 220); },
   halo: (p, x, y) => { for (let i = 0; i < 40; i++) { const a = i * Math.PI / 20; p.px(x + Math.cos(a) * 8, y - 12 + Math.sin(a) * 2.6, i % 4 ? '#ffe88a' : '#ffffff', 240); } for (const [a, b] of [[-10, -15], [0, -17], [10, -15]]) p.px(x + a, y + b, '#fff2b0', 200); },
 };
-function trim(p: Pix, pr: string, cx: number, shY: number, hipY: number, tw: number, c1: string, c2: string, back: boolean) {
-  const ac = c1 === c2 ? '#f0e4c4' : c2;
-  if (pr === 'guardian') { p.ball(cx - tw - 0.8, shY + 1.2, 3.4, 3, STEEL); p.ball(cx + tw + 0.8, shY + 1.2, 3.4, 3, STEEL); p.poly([[cx - 2.6, shY + 1], [cx + 3.4, shY + 1], [cx + 2.6, hipY + 3], [cx - 1.8, hipY + 3]], c1); if (!back) { p.px(cx, shY + 4, ac); p.px(cx + 1, shY + 4, ac); p.px(cx, shY + 5, ac); p.px(cx + 1, shY + 5, ac); p.px(cx - 1, shY + 5, ac); p.px(cx + 2, shY + 5, ac); } }
-  if (pr === 'espadachin') { if (!back) { p.line(cx + 1, shY + 1, cx + 1, hipY - 3, ac); p.poly([[cx - 4, shY], [cx + 5, shY], [cx + 1, shY + 3]], ac); } p.limb(cx - 4, shY, cx + 4, shY, 1.5, 1.5, ac); }
-  if (pr === 'arquero') { p.line(cx - 4, shY + 1, cx + 4, hipY - 3, LEATHER); p.line(cx - 4, shY + 2, cx + 3, hipY - 3, LEATHER); p.limb(cx - 4, shY, cx + 4, shY, 1.3, 1.3, ac); }
-  if (pr === 'picaro') { p.limb(cx - 5, shY + 0.4, cx + 5, shY + 0.4, 1.9, 1.7, c1); if (!back) { p.line(cx - 3, shY + 3, cx + 3, hipY - 3, ac); p.px(cx - 1, shY + 5, STEEL); p.px(cx + 1, shY + 7, STEEL); } }
-  if (pr === 'alquimista') { if (!back) { p.poly([[cx - 3, shY + 2], [cx + 4, shY + 2], [cx + 5, hipY + 4], [cx - 4, hipY + 4]], '#d8c096'); p.shade(cx, hipY + 2); p.ball(cx - 4, hipY - 0.4, 1.3, 1.5, '#ff8a5a', { glow: 140 }); p.ball(cx + 4.6, hipY - 0.4, 1.3, 1.5, '#7ff0b0', { glow: 140 }); } else { p.line(cx - 4, shY + 1, cx + 3, hipY - 3, '#d8c096'); p.line(cx + 3, shY + 1, cx - 4, hipY - 3, '#d8c096'); } }
-  if (pr === 'explorador') { p.limb(cx - 4, shY + 0.4, cx + 4, shY + 0.4, 1.7, 1.7, c2); if (!back) { p.line(cx - 3, shY + 2, cx - 3, hipY - 3, LEATHER); p.line(cx + 4, shY + 2, cx + 4, hipY - 3, LEATHER); } }
-  if (pr === 'sanador' && !back) { p.poly([[cx - 1, shY + 2], [cx + 3.4, shY + 2], [cx + 3.4, FOOT - 5], [cx - 1, FOOT - 5]], ac); p.px(cx + 1, shY + 5, '#fff6d0', 160); p.px(cx + 1, shY + 6, '#fff6d0', 160); p.px(cx, shY + 5, '#fff6d0', 160); p.px(cx + 2, shY + 5, '#fff6d0', 160); }
-  if (pr === 'geomante') { p.poly([[cx - 7, shY], [cx + 7, shY], [cx + 8.4, shY + 6], [cx, shY + 9], [cx - 8.4, shY + 6]], ac); for (let i = -7; i <= 7; i += 2) p.px(cx + i, shY + 5, c1); }
-  if (pr === 'cronoguardian') { p.poly([[cx - 7, shY + 2], [cx - 6, shY - 4], [cx - 2, shY + 1]], c1); p.poly([[cx + 7, shY + 2], [cx + 6.6, shY - 3], [cx + 3, shY + 1]], c1); if (!back) { p.line(cx + 1, shY, cx + 1, hipY - 3, ac); p.px(cx - 2, shY + 3, GOLD); p.px(cx - 2, shY + 6, GOLD); p.px(cx + 4, shY + 3, GOLD); p.px(cx + 4, shY + 6, GOLD); } else { p.ball(cx, shY + 5, 3.4, 3.4, GOLD); p.ball(cx, shY + 5, 2.2, 2.2, '#fff2c0'); p.px(cx, shY + 5, '#5a3a22'); p.px(cx, shY + 4, '#5a3a22'); p.px(cx + 1, shY + 5, '#5a3a22'); } }
-  if (pr === 'armonista') { p.limb(cx - 4, shY, cx + 4, shY, 2, 2, '#f4ecd8'); if (!back) p.poly([[cx - 1, shY + 1], [cx + 4, shY + 1], [cx + 1.4, shY + 6]], '#f4ecd8'); }
-}
 export function cape(p: Pix, pr: string, cx: number, shY: number, hipY: number, c1: string, c2: string, fr: Frame, front: boolean) {
   const w = fr.startsWith('walk') ? 2 : fr === 'hit' ? 4 : 0, col = pr === 'espadachin' ? c2 : pr === 'guardian' ? c1 : pr === 'picaro' ? DARK : pr === 'arquero' ? c1 : pr === 'cronoguardian' ? c1 : ''; if (!col) return;
   const len = pr === 'guardian' || pr === 'cronoguardian' ? hipY + 5 : pr === 'espadachin' ? hipY + 3 : hipY;
   if (!front) p.poly([[cx - 5, shY], [cx + 3, shY], [cx - 2, len], [cx - 8 - w, len + (w ? -1 : 0)]], col, { base: -0.25 });
   else { p.poly([[cx - 5.6, shY], [cx + 5.6, shY], [cx + 6.4, len], [cx - 7 - w, len]], col); for (let y = shY + 4; y < len - 1; y++) { p.shade(cx - 2, y, 0.25); p.shade(cx + 3, y, 0.25); } if (pr === 'guardian') { p.px(cx, shY + 6, c2); p.px(cx - 1, shY + 7, c2); p.px(cx + 1, shY + 7, c2); p.px(cx, shY + 8, c2); } }
 }
-const quiver = (p: Pix, x: number, y: number) => { p.limb(x - 2, y - 2, x + 2, y + 8, 2.2, 1.8, LEATHER); for (const o of [-3.4, -1.6, 0]) { p.px(x + o, y - 5, '#f4ecd8'); p.px(x + o, y - 4, '#d86a5a'); } };
-const shield = (p: Pix, x: number, y: number, c: string, c2: string) => { p.poly([[x - 6, y - 7], [x + 6, y - 7], [x + 6, y + 3], [x, y + 10], [x - 6, y + 3]], STEEL); p.poly([[x - 4.4, y - 5.4], [x + 4.6, y - 5.4], [x + 4.6, y + 2.4], [x, y + 7.6], [x - 4.4, y + 2.4]], c); p.line(x, y - 5, x, y + 6, c2); p.line(x - 4, y - 1, x + 4, y - 1, c2); };
 export function drawWeapon(p: Pix, w: string, x: number, y: number, a: number, metal: string, fr: Frame, k = 1) {
   const c = Math.cos(a), s = Math.sin(a), P = (d: number, o = 0) => [x + c * d * k - s * o, y + s * d * k + c * o] as const;
   const bar = (d0: number, d1: number, r0: number, r1: number, col: string, g = 0) => { const [a0, b0] = P(d0), [a1, b1] = P(d1); p.limb(a0, b0, a1, b1, r0, r1, col, g); };

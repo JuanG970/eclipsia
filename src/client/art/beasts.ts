@@ -1,5 +1,4 @@
-import { Pix, SMALL, Small } from './pix';
-import { FOOT } from './people';
+import { Pix, Small } from './pix';
 import type { Frame } from './people';
 interface Def { w: number; h: number; foot?: number; draw: (p: Pix, m: M) => void }
 /** Motion values for a frame: breathing, stride, attack (-1 wind-up, 1 strike). */
@@ -167,7 +166,7 @@ export const CURLS = ['bear'];
 /** Guardians that stand on their own four legs: at rest they breathe, and their feet stay where they are. */
 const HOOVES = ['stag', 'bear'];
 export function beast(id: string, fr: Frame, back: boolean): Pix {
-  const d = B[id], f = d.h - (FOOT === 51 ? 5 : 5), p = SMALL ? new Small(d.w, d.h, sizeOf(id), Math.floor(d.w / 2) - 1, f) : new Pix(d.w, d.h); p.plain = SMALL;
+  const d = B[id], f = d.h - 5, p = new Small(d.w, d.h, sizeOf(id), Math.floor(d.w / 2) - 1, f); p.plain = true;
   d.draw(p, { cx: Math.floor(d.w / 2) - 1, f, back, br: fr === 'idle1' ? 1 : fr === 'walk1' || fr === 'walk3' ? -1 : 0, st: fr === 'walk0' ? 1 : fr === 'walk2' ? -1 : fr === 'idle1' && !HOOVES.includes(id) ? 0.5 : 0, at: fr === 'wind' ? -1 : fr === 'hit' ? 1 : fr === 'hurt' ? -0.7 : 0, hurt: fr === 'hurt', cast: fr === 'cast', fr });
   return p.outline();
 }

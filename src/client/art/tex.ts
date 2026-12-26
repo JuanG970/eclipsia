@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { Pix, SMALL } from './pix';
-import { person, FRAMES, FW, FH, FOOT, CX, UP, Dress, Frame, ON_FACE } from './people';
+import { Pix } from './pix';
+import { FRAMES, FW, FH, FOOT, CX, UP, Dress, Frame, ON_FACE } from './people';
 import { beast, beastSize, sizeOf } from './beasts';
 import { mini } from './minis';
 import { TOPS, TS, tileSide, tileTop } from './scenery';
@@ -46,24 +46,24 @@ export function hatOf(u: Partial<Unit> & Partial<Npc>): HTMLCanvasElement | null
 export function sheetOf(u: Partial<Unit> & Partial<Npc>): Sheet {
   const d = dressOf(u); let s = sheets.get(d.key); if (s) { sheets.delete(d.key); sheets.set(d.key, s); return s; }
   const up = d.dress?.big ? UP : 0, sz = d.beast ? beastSize(d.beast) : { w: FW, h: FH + up, foot: FOOT + up }, all = new Pix(sz.w * FRAMES.length, sz.h * 2);
-  FRAMES.forEach((f, i) => { for (const b of [false, true]) all.blit(d.beast ? beast(d.beast, f, b) : (SMALL ? mini : person)(d.dress!, f, b), i * sz.w, b ? sz.h : 0); });
+  FRAMES.forEach((f, i) => { for (const b of [false, true]) all.blit(d.beast ? beast(d.beast, f, b) : mini(d.dress!, f, b), i * sz.w, b ? sz.h : 0); });
   if (d.snow) snowy(all);
   const rg = all.rgba(), alpha = new Uint8Array(all.w * all.h); for (let i = 0; i < alpha.length; i++) alpha[i] = rg[i * 4 + 3];
-  s = { map: texFrom(rg, all.w, all.h), glow: pixTex(all, true), w: sz.w, h: sz.h, foot: sz.foot, tall: !SMALL ? sz.foot : d.beast ? sz.foot * sizeOf(d.beast) : 40 + up, cx: d.beast ? Math.floor(sz.w / 2) - 1 : CX, alpha, tw: all.w, th: all.h }; sheets.set(d.key, s);
+  s = { map: texFrom(rg, all.w, all.h), glow: pixTex(all, true), w: sz.w, h: sz.h, foot: sz.foot, tall: d.beast ? sz.foot * sizeOf(d.beast) : 40 + up, cx: d.beast ? Math.floor(sz.w / 2) - 1 : CX, alpha, tw: all.w, th: all.h }; sheets.set(d.key, s);
   if (sheets.size > KEEP) { const [k, o] = sheets.entries().next().value!; o.map.dispose(); o.glow.dispose(); sheets.delete(k); } return s; // trying on clothes makes a new one each time, and phones have little room for canvases
 }
 /** Turns a drawing into the same thing made of snow: only the light and the shadows stay. */
 const SNOW = [[52, 74, 124], [84, 112, 166], [122, 152, 200], [158, 184, 220], [196, 214, 236]];
 function snowy(p: Pix) { for (let i = 0; i < p.d.length; i++) { const c = p.d[i]; if (c < 0) continue; const l = ((c >> 16) & 255) * 0.35 + ((c >> 8) & 255) * 0.5 + (c & 255) * 0.15, q = SNOW[Math.min(4, Math.floor(Math.sqrt(l / 255) * 5))]; p.d[i] = (q[0] << 16) | (q[1] << 8) | q[2]; p.glow[i] = 0; } }
-/** Portrait for the interface: a crop of the idle frame. */
+/** Portrait for the interface: a crop of the idle frame, or somebody from their hat to their boots. */
 export function portrait(u: Partial<Unit> & Partial<Npc>, scale = 3, full = false): HTMLCanvasElement {
-  const s = sheetOf(u), c = document.createElement('canvas'), pw = full ? s.w : Math.min(s.w, 30), ph = full ? s.h : Math.min(s.h, 28); c.width = pw * scale; c.height = ph * scale; const g = c.getContext('2d', SOFT)!, src = cell(s); g.imageSmoothingEnabled = false;
+  const s = sheetOf(u), c = document.createElement('canvas'), pw = full ? 32 : Math.min(s.w, 30), ph = full ? 37 : Math.min(s.h, 28); c.width = pw * scale; c.height = ph * scale; const g = c.getContext('2d', SOFT)!, src = cell(s); g.imageSmoothingEnabled = false;
   if (!full && s.h > 60) { // something this size would only show its horns: step back until the head and shoulders fit
     let x0 = s.w, x1 = 0, y0 = s.h, y1 = 0; for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) if (s.alpha[y * s.tw + x]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     const q = s.h === FH + UP ? 46 : Math.max(30, Math.min(x1 - x0 + 3, (y1 - y0) * 0.72)), k = ph / pw; g.imageSmoothingEnabled = q > pw * scale; g.drawImage(src, Math.max(0, Math.min(s.w - q, s.cx + 4 - q / 2)), Math.max(0, y0 - 1), q, q * k, 0, 0, c.width, c.height); return c;
   }
   const b = s.alpha; let top = s.h; for (let y = 0; y < s.h && top === s.h; y++) for (let x = 0; x < s.w; x++) if (b[y * s.tw + x]) { top = y; break; }
-  const sy = full ? 0 : Math.max(0, Math.min(s.h - ph, top)), sx = full ? 0 : Math.max(0, Math.min(s.w - pw, s.cx + (u.sprite && !u.sprite.startsWith('h:') ? 4 : 1) - pw / 2)); g.drawImage(src, sx, sy, pw, ph, 0, 0, c.width, c.height); return c;
+  const sy = full ? s.foot + 2 - ph : Math.max(0, Math.min(s.h - ph, top)), sx = Math.max(0, Math.min(s.w - pw, s.cx + (u.sprite && !u.sprite.startsWith('h:') ? 4 : 1) - pw / 2)); g.drawImage(src, sx, sy, pw, ph, 0, 0, c.width, c.height); return c;
 }
 export const frameIx = (f: Frame) => FRAMES.indexOf(f);
 export interface Atlas { map: THREE.Texture; glow: THREE.Texture; top(t: string, v: number): number[]; side(t: string, lip: boolean): number[] }

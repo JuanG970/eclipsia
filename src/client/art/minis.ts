@@ -1,5 +1,5 @@
 import { Pix } from './pix';
-import { cape, CLOTH, CX, DARK, Dress, drawWeapon, enlarged, FH, FOOT, Frame, FW, GOLD, HAIR, head, LEATHER, SKINS, STEEL, UP } from './people';
+import { cape, CLOTH, CX, DARK, Dress, drawWeapon, enlarged, FH, FOOT, Frame, FW, GOLD, HAIR, head, LEATHER, SKINS, STEEL } from './people';
 
 /** The same people, three quarters of a tile tall: a big head on a short body, flat colours, and one thing each to know them by. */
 export function mini(d: Dress, fr: Frame, back: boolean): Pix {
