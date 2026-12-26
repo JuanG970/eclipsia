@@ -4,12 +4,11 @@ import { ache, B4, blendOf, Ctx, maxHp, maxMp, perk, rank, ROUGH, setCounts, ski
 import { ASPECT_NAME, BEATS, BLENDS, DUOS, EL_NAME, ENEMIES, ITEMS, PROFS, REACTIONS, SETS, SKILLS, SPECIES, STATUS, TRAITS, TWISTS } from '../../shared/content';
 import { STATN } from '../../shared/session';
 import type { Item, ItemDef, SkillDef, Unit } from '../../shared/types';
-import { night, portrait } from '../art/tex';
+import { portrait } from '../art/tex';
 import { h, icon } from './dom';
 import { ST_ICON } from '../game/tags';
 import { G, run } from '../game/app';
-const faces = new Map<string, HTMLCanvasElement>();
-export function face(u: Partial<Unit>, scale = 2): HTMLCanvasElement { const k = [u.id, u.prof, u.species, JSON.stringify(u.look || u.sprite), u.gear?.weapon?.id, u.comp, u.boot, u.silly, u.flakes, night.heads, scale].join('|'); let c = faces.get(k); if (!c) { if (faces.size > 80) faces.clear(); c = portrait(u, scale); faces.set(k, c); } const n = document.createElement('canvas'); n.width = c.width; n.height = c.height; n.getContext('2d')!.drawImage(c, 0, 0); n.className = 'cara'; return n; }
+export function face(u: Partial<Unit>, scale = 2): HTMLCanvasElement { const c = portrait(u, scale); c.className = 'cara'; return c; }
 export const bar = (v: number, m: number, cls: string, after?: number) => h('div.barra.' + cls, null, after !== undefined && after < v ? h('b', { style: `width:${Math.max(0, (v / m) * 100)}%` }) : null, h('i', { style: `width:${Math.max(0, Math.min(100, ((after ?? v) / m) * 100))}%` }), after !== undefined && after > v ? h('u', { style: `left:${(v / m) * 100}%;width:${((after - v) / m) * 100}%` }) : null);
 export const btn = (l: string, f: () => void, cls = 'n', o: any = {}) => h('button.boton.' + cls, { onclick: f, 'data-k': l, ...o }, l);
 /** What this pair calls one of their moves for two. */

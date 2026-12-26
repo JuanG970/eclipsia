@@ -18,7 +18,7 @@ export const iconUrl = (n: string) => ICONS[n] || ICONS.star;
 /** The same drawing, big, with the pixels of everything else on the screen. */
 export const pixels = (n: string, size: number, px = 26) => {
   const c = h('canvas.pixelado') as HTMLCanvasElement, i = new Image(); c.width = c.height = px; c.style.width = c.style.height = size + 'px';
-  i.onload = () => { const x = c.getContext('2d')!; x.drawImage(i, 0, 0, px, px); const d = x.getImageData(0, 0, px, px); for (let k = 3; k < d.data.length; k += 4) d.data[k] = d.data[k] > 110 ? 255 : 0; x.putImageData(d, 0, 0); };
+  i.onload = () => { const x = c.getContext('2d', { willReadFrequently: true })!; x.drawImage(i, 0, 0, px, px); const d = x.getImageData(0, 0, px, px); for (let k = 3; k < d.data.length; k += 4) d.data[k] = d.data[k] > 110 ? 255 : 0; x.putImageData(d, 0, 0); };
   i.src = iconUrl(n); return c;
 };
 export const icon = (n: string, size = 28, cls = '') => { const i = document.createElement('img'); i.src = iconUrl(n); i.width = i.height = size; i.alt = ''; i.draggable = false; i.className = 'ico ' + cls; return i; };

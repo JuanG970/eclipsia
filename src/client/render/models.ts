@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { Pix } from '../art/pix';
-import { texOf, canvasOf } from '../art/tex';
+import { pixTex } from '../art/tex';
 /** Small boxy props built as real geometry with painted pixel textures. */
 const mats = new Map<string, THREE.MeshLambertMaterial>();
-function paint(k: string, w: number, h: number, f: (p: Pix) => void): THREE.MeshLambertMaterial { let m = mats.get(k); if (m) return m; const p = new Pix(w, h); f(p); m = new THREE.MeshLambertMaterial({ map: texOf(canvasOf(p)), emissiveMap: texOf(canvasOf(p, true)), emissive: 0xffffff, emissiveIntensity: 1.3 }); mats.set(k, m); return m; }
+function paint(k: string, w: number, h: number, f: (p: Pix) => void): THREE.MeshLambertMaterial { let m = mats.get(k); if (m) return m; const p = new Pix(w, h); f(p); m = new THREE.MeshLambertMaterial({ map: pixTex(p), emissiveMap: pixTex(p, true), emissive: 0xffffff, emissiveIntensity: 1.3 }); mats.set(k, m); return m; }
 const planks = (c: string, w = 24, h = 24, step = 6, trim?: string) => paint(`pl${c}${w}${h}${step}${trim || ''}`, w, h, p => { p.rect(0, 0, w, h, c); for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) { if (y % step === 0) p.shade(x, y, 0.5); else if (y % step === 1) p.light(x, y, 0.2); if ((x * 7 + y * 13) % 29 === 0) p.shade(x, y, 0.2); } if (trim) { for (let i = 0; i < w; i++) { p.px(i, 0, trim); p.px(i, 1, trim); p.px(i, h - 1, trim); p.px(i, h - 2, trim); } for (let i = 0; i < h; i++) { p.px(0, i, trim); p.px(1, i, trim); p.px(w - 1, i, trim); p.px(w - 2, i, trim); } } });
 const flat = (c: string, g = 0) => paint('f' + c + g, 8, 8, p => { p.rect(0, 0, 8, 8, c, g); for (let i = 0; i < 6; i++) p.shade((i * 5) % 8, (i * 3) % 8, 0.12); });
 const stoneM = (c: string) => paint('st' + c, 24, 24, p => { p.rect(0, 0, 24, 24, c); for (let y = 0; y < 24; y += 6) { for (let x = 0; x < 24; x++) { p.shade(x, y, 0.45); p.light(x, y + 1, 0.2); } for (let k = 0; k < 6; k++) { p.shade(((y / 6) % 2 ? 6 : 0) + 4, y + k, 0.45); p.shade(((y / 6) % 2 ? 6 : 0) + 16, y + k, 0.45); } } });

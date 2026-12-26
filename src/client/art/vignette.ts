@@ -6,7 +6,7 @@ import { beast } from './beasts';
 import { Pix } from './pix';
 import { PROPS } from './scenery';
 import type { Frame } from './people';
-import { canvasOf, frameIx, sheetOf } from './tex';
+import { canvasOf, cell, dressOf, sheetOf, SOFT } from './tex';
 
 /** Small paintings for the encounters: the place, what is in the way, and the two of them looking at it. */
 const W = 176, H = 66, GROUND = 54;
@@ -29,14 +29,14 @@ const THINGS: Record<string, Draw> = {
 const FACES: Look[] = Array.from({ length: 6 }, (_, i) => ({ species: ['aureliano', 'ferrano', 'nocthar'][i % 3], skin: (i * 2) % 5, hair: (i * 3 + 1) % 8, hairColor: (i * 5) % 8, c1: (i * 3 + 2) % 10, c2: (i * 7) % 10 }));
 /** Somebody as they look in an old picture. Done by hand, because not every phone can filter a canvas. */
 const OLD = new Map<string, HTMLCanvasElement>();
-function faded(src: HTMLCanvasElement, x: number, w: number, hh: number): HTMLCanvasElement {
-  const id = (src as { _id?: string })._id ??= String(Math.random()), k = id + x; let c = OLD.get(k); if (c) return c; c = document.createElement('canvas'); c.width = w; c.height = hh; const g = c.getContext('2d')!; g.drawImage(src, x, 0, w, hh, 0, 0, w, hh);
+function faded(k: string, src: HTMLCanvasElement): HTMLCanvasElement {
+  const w = src.width, hh = src.height; let c = OLD.get(k); if (c) return c; c = document.createElement('canvas'); c.width = w; c.height = hh; const g = c.getContext('2d', SOFT)!; g.drawImage(src, 0, 0);
   const d = g.getImageData(0, 0, w, hh), a = d.data; for (let i = 0; i < a.length; i += 4) { const l = a[i] * 0.3 + a[i + 1] * 0.59 + a[i + 2] * 0.11; for (let j = 0; j < 3; j++) a[i + j] = (l * 0.75 + a[i + j] * 0.25) * 0.72; } g.putImageData(d, 0, 0); if (OLD.size > 12) OLD.clear(); OLD.set(k, c); return c;
 }
 /** Something that is already drawn somewhere else in the game, or one of the things above. */
 function thing(art: string, g: CanvasRenderingContext2D, x: number, y: number, beat: number, us: Partial<Unit>[]) {
-  if (art === 'earlier') { us.slice(0, 2).forEach((u, i) => { const s = sheetOf(u), k = x - 12 + i * 24; g.save(); g.translate(k, y - s.foot); g.scale(-1, 1); g.drawImage(faded(s.canvas, frameIx('sit') * s.w, s.w, s.h), -s.cx, 0); g.restore(); }); return; }
-  if (art === 'queue') { const fr = frameIx(beat ? 'idle1' : 'idle0'); FACES.forEach((look, i) => { const s = sheetOf({ look, prof: ['armonista', 'sanador', 'explorador', 'alquimista'][i % 4], gear: undefined }); g.drawImage(s.canvas, fr * s.w, 0, s.w, s.h, x - 44 + i * 15 - s.cx, y - s.foot - (i % 2), s.w, s.h); }); return; }
+  if (art === 'earlier') { us.slice(0, 2).forEach((u, i) => { const s = sheetOf(u), k = x - 12 + i * 24; g.save(); g.translate(k, y - s.foot); g.scale(-1, 1); g.drawImage(faded(dressOf(u).key, cell(s, 'sit')), -s.cx, 0); g.restore(); }); return; }
+  if (art === 'queue') { const fr = beat ? 'idle1' : 'idle0'; FACES.forEach((look, i) => { const s = sheetOf({ look, prof: ['armonista', 'sanador', 'explorador', 'alquimista'][i % 4], gear: undefined }); g.drawImage(cell(s, fr), x - 44 + i * 15 - s.cx, y - s.foot - (i % 2)); }); return; }
   const p = new Pix(W, H); if (THINGS[art]) THINGS[art](p, x, y); else if (art === 'wolf' || art === 'last') { const b = beast(art === 'last' ? ENEMIES[BOSS_IDS[2]].sprite! : 'wolf', beat ? 'idle1' : 'idle0', false); p.blit(b, x - b.w / 2, art === 'last' ? -15 /* taller than the picture: her face and her lantern matter more than her feet */ : y - b.h + 6, true); } else { const d = (PROPS[art] || PROPS.lantern)(1); p.blit(d.pix, Math.round(x - d.pix.w / 2), y - d.foot); }
   g.drawImage(canvasOf(p.outline()), 0, 0);
 }
@@ -64,7 +64,7 @@ class Stage {
   /** One of the two, with their feet at x, y. */
   who(i: number, x: number, y: number, f: Frame = this.beat(i) ? 'idle1' : 'idle0', flip = false) {
     const u = this.us[i]; if (!u) return; const s = sheetOf(u), g = this.g; g.fillStyle = '#0b071866'; if (y >= GROUND) g.fillRect(Math.round(x) - 8, Math.round(y) - 1, 17, 2);
-    g.save(); g.translate(Math.round(x), Math.round(y) - s.foot); if (flip) g.scale(-1, 1); g.drawImage(s.canvas, frameIx(f) * s.w, 0, s.w, s.h, -s.cx, 0, s.w, s.h); g.restore();
+    g.save(); g.translate(Math.round(x), Math.round(y) - s.foot); if (flip) g.scale(-1, 1); g.drawImage(cell(s, f), -s.cx, 0); g.restore();
   }
   beat(i = 0) { return ((this.t + i * 2) >> 2) & 1; }
   hop(i = 0, h = 6) { return Math.abs(Math.sin((this.t + i * 3) * 0.42)) * h; }
@@ -97,7 +97,7 @@ const plates = (tilt: number) => (s: Stage) => { // -1: the first one goes up, 1
 const riding = (first: number) => (s: Stage) => { const y = GROUND + 2 + Math.round(Math.sin(s.t * 0.9)), x = 92; for (let i = 0; i < 9; i++) { s.g.fillStyle = '#ffffffaa'; s.g.fillRect(((i * 53 - s.t * 13) % (W + 40) + W + 40) % (W + 40) - 20, 8 + i * 6, 16, 1); } s.X = x; s.who(1 - first, x - 12, y - 7, 'cast'); s.who(first, x + 6, y - 7, 'sit'); s.Y = y + 4; s.thing(); s.burst(x - 26, y + 2, 12, ICE, 26); };
 const crash = (what: 'tree' | 'ditch') => (s: Stage) => { s.X = 116; if (what === 'tree') { const d = PROPS.pine(1); s.pix(p => p.blit(d.pix, 142 - (d.pix.w >> 1), GROUND + 5 - d.foot)); } s.thing(-6, 2, true); s.who(0, 38, GROUND + 6, 'hurt'); s.who(1, 66, GROUND + 5, 'down'); s.rise(40, 18, 3, ['#  #', ' ## ', ' ## ', '#  #'], '#ffe08a'); gift(s, 92, GROUND + 7); };
 /** Four small pictures of the two of them, as they came out of the slot. */
-const strip = (f: Frame[]) => (s: Stage) => { s.thing(18); s.both(); const g = s.g, x = 84, n = Math.min(4, 1 + (s.t >> 3)); if (s.t < 34 && s.t % 8 === 0) { g.fillStyle = '#ffffffcc'; g.fillRect(0, 0, W, H); } g.fillStyle = '#f4ecd8'; g.fillRect(x, 3, 26, n * 15 + 2); for (let k = 0; k < n; k++) { g.save(); g.beginPath(); g.rect(x + 2, 5 + k * 15, 22, 13); g.clip(); g.fillStyle = ['#4a5a8a', '#6a4a8a', '#3a6a6a', '#8a5a4a'][k]; g.fillRect(x + 2, 5 + k * 15, 22, 13); [0, 1].forEach(i => { const u = s.us[i]; if (!u) return; const q = sheetOf(u), fr = f[(k + i * (k === 3 ? 1 : 0)) % f.length]; g.save(); g.translate(x + 8 + i * 10, 5 + k * 15 + (fr === 'hurt' ? 2 : 0)); if (i) g.scale(-1, 1); g.drawImage(q.canvas, frameIx(fr) * q.w, 0, q.w, q.h, -q.cx, -(q.foot - 25), q.w, q.h); g.restore(); }); g.restore(); } };
+const strip = (f: Frame[]) => (s: Stage) => { s.thing(18); s.both(); const g = s.g, x = 84, n = Math.min(4, 1 + (s.t >> 3)); if (s.t < 34 && s.t % 8 === 0) { g.fillStyle = '#ffffffcc'; g.fillRect(0, 0, W, H); } g.fillStyle = '#f4ecd8'; g.fillRect(x, 3, 26, n * 15 + 2); for (let k = 0; k < n; k++) { g.save(); g.beginPath(); g.rect(x + 2, 5 + k * 15, 22, 13); g.clip(); g.fillStyle = ['#4a5a8a', '#6a4a8a', '#3a6a6a', '#8a5a4a'][k]; g.fillRect(x + 2, 5 + k * 15, 22, 13); [0, 1].forEach(i => { const u = s.us[i]; if (!u) return; const q = sheetOf(u), fr = f[(k + i * (k === 3 ? 1 : 0)) % f.length]; g.save(); g.translate(x + 8 + i * 10, 5 + k * 15 + (fr === 'hurt' ? 2 : 0)); if (i) g.scale(-1, 1); g.drawImage(cell(q, fr), -q.cx, -(q.foot - 25)); g.restore(); }); g.restore(); } };
 const END: Record<string, (s: Stage) => void> = {
   'muro/a': laughing(0), 'muro/b': laughing(1), 'muro/nadie': s => { s.thing(); s.pix(p => { eyes(p, s.X, s.Y, false); p.ball(s.X, s.Y - 11, 11, 6, '#8f8aa4'); p.line(s.X - 5, s.Y - 11, s.X + 5, s.Y - 11, '#2a2038'); }); s.both(undefined, 0, 15); s.rise(150, 22, 3, ZED, '#c8d8ff'); },
   'trineo/a/0': riding(0), 'trineo/b/0': riding(1), 'trineo/a/1': crash('tree'), 'trineo/b/1': crash('ditch'), 'trineo/pie': s => { s.X = 88; const k = (s.t * 5) % 300; s.both(((s.t >> 1) & 3) === 0 ? 'walk0' : ((s.t >> 1) & 3) === 1 ? 'walk1' : ((s.t >> 1) & 3) === 2 ? 'walk2' : 'walk3'); s.thing(k - 150, Math.sin(s.t * 0.8) * 2); if (k < 260) s.burst(k - 86, GROUND + 2, 8, ICE, 20); },
@@ -116,7 +116,7 @@ const END: Record<string, (s: Stage) => void> = {
 };
 /** `after` is `encounter/choice/outcome`, once they have chosen, and `mood` is what it was like for them. */
 export function vignette(art: string, area: number, us: Partial<Unit>[], after?: string, mood = 'plain'): HTMLElement {
-  const c = h('canvas.estampa', { width: W, height: H, role: 'presentation' }) as HTMLCanvasElement, g = c.getContext('2d')!, back = backdrop(area), flakes = Array.from({ length: area === 1 ? 10 : 22 }, () => [Math.random() * W, Math.random() * H, 0.5 + Math.random()]), s = new Stage(g, us, art); g.imageSmoothingEnabled = false;
+  const c = h('canvas.estampa', { width: W, height: H, role: 'presentation' }) as HTMLCanvasElement, g = c.getContext('2d', SOFT)!, back = backdrop(area), flakes = Array.from({ length: area === 1 ? 10 : 22 }, () => [Math.random() * W, Math.random() * H, 0.5 + Math.random()]), s = new Stage(g, us, art); g.imageSmoothingEnabled = false;
   const play = after ? END[after] || END[after.split('/').slice(0, 2).join('/')] || MOOD[mood] || MOOD.plain : MOOD.plain;
   const draw = () => {
     g.drawImage(back, 0, 0); s.X = 126; s.Y = GROUND + 3; play(s);

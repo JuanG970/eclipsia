@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import type { World } from '../render/world';
 import { YS } from '../render/world';
+import { SOFT } from '../art/tex';
 import { spd, tween, wait } from './anim';
 import type { Pt } from '../../shared/types';
 export const EL: Record<string, number> = { fuego: 0xff7a2a, hielo: 0x8fdcff, rayo: 0xffe860, viento: 0x9ff0d0, tierra: 0xc8965a, luz: 0xfff0b0, sombra: 0xa050ff, '': 0xf4ecd8 };
 const cache = new Map<string, THREE.Texture>();
-function tex(k: string, w: number, h: number, draw: (g: CanvasRenderingContext2D) => void) { let t = cache.get(k); if (!t) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')!); const q = new THREE.CanvasTexture(c); q.magFilter = THREE.NearestFilter; q.colorSpace = THREE.SRGBColorSpace; t = q; cache.set(k, t); } return t; }
+function tex(k: string, w: number, h: number, draw: (g: CanvasRenderingContext2D) => void) { let t = cache.get(k); if (!t) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d', SOFT)!); const q = new THREE.CanvasTexture(c); q.magFilter = THREE.NearestFilter; q.colorSpace = THREE.SRGBColorSpace; t = q; cache.set(k, t); } return t; }
 const slashT = () => tex('slash', 40, 40, g => { for (let y = 0; y < 40; y++) for (let x = 0; x < 40; x++) { const a = Math.hypot(x - 16, y - 22), b = Math.hypot(x - 11, y - 25); if (a < 18 && b > 17.5) { g.fillStyle = b > 20 ? '#ffffff' : '#ffffffaa'; g.fillRect(x, y, 1, 1); } } });
 const glowT = () => tex('glow', 16, 16, g => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x - 7.5, y - 7.5) / 8; if (d < 1) { g.fillStyle = `rgba(255,255,255,${(Math.floor((1 - d) * 5) / 5).toFixed(2)})`; g.fillRect(x, y, 1, 1); } } });
 const beamT = () => tex('beam', 16, 4, g => { for (let x = 0; x < 16; x++) { const d = 1 - Math.abs(x - 7.5) / 8; g.fillStyle = `rgba(255,255,255,${(Math.floor(d * 5) / 5).toFixed(2)})`; g.fillRect(x, 0, 1, 4); } });
